@@ -54,7 +54,12 @@ for (const name of [...Object.values(CHAPTER_FILES), BONUS_FILE, FLOOR_FILE, ADV
   DOOR.push(...m.DOOR);
 }
 
-const arg = process.argv[2];
+const arg = process.argv.slice(2).find((a) => !a.startsWith('--'));
+// Every croupier of a huge machine (Solitaire's) takes most of an hour to
+// check: past BIG_MACHINE croupiers, an even sample of BIG_SAMPLE is checked,
+// unless --every-croupier (passed on to the workers).
+const everyCroupier = isMainThread ? process.argv.includes('--every-croupier') : !!workerData.everyCroupier;
+const BIG_MACHINE = 300, BIG_SAMPLE = 40;
 const byName = Object.fromEntries(Object.entries(CHAPTER_FILES).map(([n, f]) => [f, Number(n)]));
 const onlyChapter = arg && (/^[1-5]$/.test(arg) ? Number(arg) : byName[arg]);
 const selected = (level) => !arg || level.id === arg ||
@@ -72,6 +77,7 @@ const check = (cond, msg) => { if (!cond) { failures++; console.log(`   FAIL ${m
 
 // Run every test; a machine "fails the level" if any test is not ok.
 const runAll = (level, cells, opts) => level.tests.map((t) => runTest({ cells }, t, level, opts));
+// (Stopping at the first test that fails.)
 const passesAll = (level, cells, opts) => level.tests.every((t) => runTest({ cells }, t, level, opts).ok);
 // A test's payouts as a sorted list of hand keys (compared like runTest does;
 // with their desks, on a floor with labelled desks). (In order, for a level
@@ -246,7 +252,9 @@ async function checkOneLevel(level, bonusSpecialsMap) {
     checkL(differs, `tests tell "${name}" apart from the real rule`);
   }
   const limit = { maxRounds: 4 * level.par.rounds + 200 };
+  const stride = cells.length > BIG_MACHINE && !everyCroupier ? Math.ceil(cells.length / BIG_SAMPLE) : 1;
   cells.forEach((c, i) => {
+    if (i % stride) return;
     const without = [...level.fixed, ...cells.filter((_, j) => j !== i)];
     checkL(!passesAll(level, without, limit), `removing ${c.fn ?? c.kind} at ${c.at} breaks the machine`);
   });
@@ -468,7 +476,7 @@ if (checked <= 8) {
   const bsObj = Object.fromEntries(bonusSpecials);
   const resultsById = new Map();
   await Promise.all(shards.map((shard) => new Promise((resolve, reject) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: { ids: shard, bonusSpecials: bsObj } });
+    const w = new Worker(new URL(import.meta.url), { workerData: { ids: shard, bonusSpecials: bsObj, everyCroupier } });
     w.once('message', (list) => {
       for (const r of list) resultsById.set(r.id, r);
       resolve();
