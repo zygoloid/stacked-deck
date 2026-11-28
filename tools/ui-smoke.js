@@ -27,6 +27,7 @@
 import { spawn, execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as L from '../src/levels.js';
@@ -188,7 +189,7 @@ async function runTracks(fns) {
   for (let i = 0; i < fns.length; i++) if (!order.includes(i)) order.push(i);
   let next = 0;
   try {
-    await Promise.all(Array.from({ length: Math.min(4, fns.length) }, async () => {
+    await Promise.all(Array.from({ length: Math.min(4, availableParallelism(), fns.length) }, async () => {
       while (next < order.length) {
         const idx = order[next++];
         const trackCheck = (cond, msg) => {
@@ -546,6 +547,34 @@ try {
   await page.waitForSelector('.modal.solutions');
   check(await page.locator('.modal.solutions .sc-pt').count() === 2 && await page.locator('.modal.solutions .sol-row').count() === 2, 'Solutions panel plots and lists both');
   check(await page.locator('.modal.solutions .sc-pt.current[data-index="0"]').count() === 1, 'the loaded machine is highlighted');
+  // Zooming and panning on the plot: zooming separates the points while keeping
+  // dot radii unchanged, dragging pans without loading a solution, and Reset
+  // zoom restores the full view.
+  {
+    const dotDist = () => page.$$eval('.modal.solutions .sc-pt .sc-dot', (ds) => {
+      const [a, b] = ds.map((d) => d.getBoundingClientRect());
+      return Math.hypot(a.left - b.left, a.top - b.top);
+    });
+    const d0 = await dotDist();
+    check(await page.locator('.modal.solutions .sc-svg.zoomed').count() === 0 &&
+      await page.locator('.modal.solutions .sc-zoom button[aria-label="Reset zoom"].hidden').count() === 1, 'plot starts unzoomed');
+    await page.click('.modal.solutions .sc-zoom button[aria-label="Zoom in"]');
+    await page.click('.modal.solutions .sc-zoom button[aria-label="Zoom in"]');
+    const d1 = await dotDist();
+    check(await page.locator('.modal.solutions .sc-svg.zoomed').count() === 1 &&
+      await page.locator('.modal.solutions .sc-zoom button[aria-label="Reset zoom"]:not(.hidden)').count() === 1 &&
+      d1 > d0 * 1.4, `zooming in on the plot separates points (${d0.toFixed(1)} -> ${d1.toFixed(1)} px)`);
+    const beforePan = await page.$eval('.modal.solutions .sc-pt[data-index="0"] .sc-dot', (d) => d.getBoundingClientRect().left);
+    const svgBox = await page.locator('.modal.solutions .sc-svg').boundingBox();
+    await page.mouse.move(svgBox.x + svgBox.width * 0.5, svgBox.y + svgBox.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(svgBox.x + svgBox.width * 0.5 + 36, svgBox.y + svgBox.height * 0.5 + 20, { steps: 4 });
+    await page.mouse.up();
+    const afterPan = await page.$eval('.modal.solutions .sc-pt[data-index="0"] .sc-dot', (d) => d.getBoundingClientRect().left);
+    check(await page.locator('.modal.solutions').count() === 1 && Math.abs(afterPan - beforePan) > 2, 'dragging a zoomed plot pans without loading a solution');
+    await page.click('.modal.solutions .sc-zoom button[aria-label="Reset zoom"]');
+    check(await page.locator('.modal.solutions .sc-svg.zoomed').count() === 0 && Math.abs((await dotDist()) - d0) < 1, 'Reset zoom restores the full plot');
+  }
   if (shots) await page.screenshot({ path: join(shots, '4c-solutions-panel.png') });
   await page.click('.modal.solutions .sol-row[data-index="1"] .sol-del'); // confirm accepted
   ls = (await page.evaluate(() => JSON.parse(localStorage.getItem('stacked-deck-v1')))).levels[FIRST];
@@ -555,6 +584,90 @@ try {
     (await page.textContent('.sol-btn')).trim() === 'Solutions (1)', 'deleted solution is gone from the plot, list and button');
   await page.keyboard.press('Escape');
   check(await page.locator('.modal.solutions').count() === 0, 'Esc closes the Solutions panel');
+
+  // Heatmap, friend colours, and highlighting a friend in the legend to prefer
+  // selecting points along their frontier (even on top of your own point).
+  {
+    await page.evaluate(async () => {
+      const { scatterPlot } = await import('/src/ui/scatter.js');
+      window.__plotPicks = 0;
+      const host = document.createElement('div');
+      host.id = 'test-scatter-host';
+      host.style.cssText = 'position:fixed;left:20px;top:20px;width:520px;z-index:99;background:#072a1a;padding:8px';
+      host.append(scatterPlot({
+        solutions: [{ croupiers: 5, rounds: 20, at: 1 }, { croupiers: 9, rounds: 28, at: 2 }],
+        par: { croupiers: 7, rounds: 24 },
+        others: [{ croupiers: 5, rounds: 20, count: 8 }, { croupiers: 7, rounds: 25, count: 1 }],
+        friends: [
+          { uid: 'f-ann', name: 'Ann', points: [{ croupiers: 5, rounds: 20 }, { croupiers: 8, rounds: 16 }] },
+          { uid: 'f-ben', name: 'Ben', points: [{ croupiers: 6, rounds: 19 }] },
+        ],
+        onPick: () => { window.__plotPicks++; },
+      }));
+      document.body.append(host);
+    });
+    const heatCheck = await page.evaluate(async () => {
+      const host = document.getElementById('test-scatter-host');
+      const heatG = host.querySelector('.sc-heat');
+      const imgEl = host.querySelector('.sc-heat image');
+      const overallD = host.querySelector('.sc-overall')?.getAttribute('d') ?? '';
+      const clipId = /^url\(#(.+)\)$/.exec(heatG?.getAttribute('clip-path') ?? '')?.[1];
+      const clipD = clipId ? document.getElementById(clipId)?.querySelector('path')?.getAttribute('d') ?? '' : '';
+      const im = new Image();
+      im.src = imgEl.getAttribute('href');
+      await im.decode();
+      const c = document.createElement('canvas');
+      c.width = im.width; c.height = im.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(im, 0, 0);
+      const svg = host.querySelector('svg');
+      const pt = host.querySelector('.sc-pt[data-index="0"] .sc-dot');
+      const ix = Math.round(((Number(pt.getAttribute('cx')) - Number(imgEl.getAttribute('x'))) / Number(imgEl.getAttribute('width'))) * (im.width - 1));
+      const iy = Math.round(((Number(pt.getAttribute('cy')) - Number(imgEl.getAttribute('y'))) / Number(imgEl.getAttribute('height'))) * (im.height - 1));
+      const hotAlpha = ctx.getImageData(ix, iy, 1, 1).data[3];
+      const bridgeAlpha = ctx.getImageData(Math.min(im.width - 1, ix + Math.round(im.width * 0.08)), iy, 1, 1).data[3];
+      return {
+        markers: host.querySelectorAll('.sc-others, .sc-other-pt').length,
+        hasImg: !!imgEl,
+        clippedToFrontier: !!overallD && clipD.startsWith(overallD) && clipD.endsWith('Z'),
+        hotAlpha,
+        bridgeAlpha,
+      };
+    });
+    check(heatCheck.markers === 0 && heatCheck.hasImg && heatCheck.clippedToFrontier &&
+      heatCheck.hotAlpha > 70 && heatCheck.bridgeAlpha > 30,
+      `everyone's scores draw a frontier-clipped grid-scaled heatmap with no point markers (${JSON.stringify(heatCheck)})`);
+    // Unhighlighted: a nearby friend point (Ben at 6,19) can be hovered directly,
+    // while the shared point (5,20) prefers your own solution and tags Ann.
+    const benBox = await page.locator('#test-scatter-host .sc-friends').nth(1).locator('.sc-friend-pt').boundingBox();
+    await page.mouse.move(benBox.x + benBox.width / 2, benBox.y + benBox.height / 2);
+    check(/Ben/.test(await page.textContent('#test-scatter-host .sc-tip:not(.hidden)')),
+      'nearby friend points can be hovered even near your own points');
+    const sharedBox = await page.locator('#test-scatter-host .sc-pt[data-index="0"] .sc-dot').boundingBox();
+    const sx = sharedBox.x + sharedBox.width / 2, sy = sharedBox.y + sharedBox.height / 2;
+    await page.mouse.move(sx, sy);
+    const tipBefore = await page.textContent('#test-scatter-host .sc-tip:not(.hidden)');
+    check(/Click to load it/.test(tipBefore) && /Ann/.test(tipBefore), 'unhighlighted shared point hovers your solution and notes the tied friend');
+    if (shots) await page.locator('#test-scatter-host').screenshot({ path: join(shots, '4d-scatter-heatmap.png') });
+    // Click Ann in the legend: highlights her frontier and prefers her point at (5,20).
+    await page.click('#test-scatter-host .sc-legend .lg-friend-row >> text=Ann');
+    check(await page.getAttribute('#test-scatter-host .sc-legend .lg-friend-row.on', 'aria-pressed') === 'true' &&
+      await page.locator('#test-scatter-host .sc-svg.sc-focus-friend .sc-friends.active').count() === 1,
+      'clicking a friend in the legend highlights their frontier');
+    await page.mouse.move(2, 2);
+    await page.mouse.move(sx, sy);
+    const tipHighlighted = await page.textContent('#test-scatter-host .sc-tip:not(.hidden)');
+    if (shots) await page.locator('#test-scatter-host').screenshot({ path: join(shots, '4e-scatter-highlight.png') });
+    await page.mouse.click(sx, sy);
+    check(/^Ann/.test(tipHighlighted) && /matches yours/.test(tipHighlighted) && (await page.evaluate(() => window.__plotPicks)) === 0,
+      'highlighting a friend prefers selecting points along their frontier over overlapping solutions');
+    // Click Ann again to unhighlight: clicking (5,20) loads your solution again.
+    await page.click('#test-scatter-host .sc-legend .lg-friend-row >> text=Ann');
+    await page.mouse.click(sx, sy);
+    check(await page.locator('#test-scatter-host .sc-svg.sc-focus-friend').count() === 0 && (await page.evaluate(() => window.__plotPicks)) === 1,
+      'clicking the highlighted friend again restores normal point selection');
+    await page.evaluate(() => document.getElementById('test-scatter-host')?.remove());
+  }
 
   // Next level is unlocked.
   const next = LEVELS[1];

@@ -754,9 +754,10 @@ export function openEditor(root, ctx, level) {
     let friends = [];
     let friendsLoading = false;
     let shown;
+    const plotState = {};
     const draw = (st) => {
       shown = st;
-      box.replaceChildren(scatterPlot({ ...opts, others: st?.points ?? [], friends }), note(st) ?? '',
+      box.replaceChildren(scatterPlot({ ...opts, others: st?.points ?? [], friends, state: plotState }), note(st) ?? '',
         friendsLoading ? h('p', { class: 'compare-note muted' }, 'Loading friends\' scores…') : '');
     };
     const refresh = () => {

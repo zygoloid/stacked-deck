@@ -61,6 +61,40 @@ export function readStats(node) {
 export const readFrontier = (node) => readStats({ points: Object.fromEntries(Object.keys(node ?? {}).map((k) => [k, 1])) }).points
   .map(({ croupiers, rounds }) => ({ croupiers, rounds }));
 
+// Palette for friends' frontiers on plots (distinct from gold, readable on felt).
+export const FRIEND_COLOURS = ['#6fb7ff', '#ff8a65', '#c792ea', '#5fd38d', '#f48fb1', '#80deea', '#dce775', '#9fa8da'];
+
+function hashKey(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+  return h;
+}
+
+// Give each friend a consistent `colour` across all floors: hashed from their
+// `uid` (falling back to `name` or index), stepping past collisions in sorted
+// key order so up to `palette.length` friends never share a colour.
+export function colourFriends(friends, palette = FRIEND_COLOURS) {
+  const list = (friends ?? []).map((f) => ({ ...f }));
+  if (!palette.length) return list;
+  const used = new Set();
+  for (const f of list) if (f.colour) used.add(f.colour);
+  const keyOf = (f, i) => String(f.uid ?? f.name ?? i);
+  const order = list.map((_, i) => i).filter((i) => !list[i].colour)
+    .sort((a, b) => (keyOf(list[a], a) < keyOf(list[b], b) ? -1 : keyOf(list[a], a) > keyOf(list[b], b) ? 1 : a - b));
+  for (const i of order) {
+    if (used.size >= palette.length) used.clear();
+    const start = hashKey(keyOf(list[i], i)) % palette.length;
+    let pick = palette[start];
+    for (let k = 0; k < palette.length; k++) {
+      const c = palette[(start + k) % palette.length];
+      if (!used.has(c)) { pick = c; break; }
+    }
+    list[i].colour = pick;
+    used.add(pick);
+  }
+  return list;
+}
+
 const AXES = ['croupiers', 'rounds'];
 const minOf = (points, k) => {
   const vs = points.map((p) => p?.[k]).filter(Number.isFinite);
@@ -105,9 +139,10 @@ export function bestRepairs(stats, best) {
 //             the player's own), or null when everyone's scores aren't known
 //             (`everyone` null: signed out, or not read yet)
 //   top:      the player's best equals the record
-//   beatenBy: [{ name, croupiers, rounds }]: friends who beat the player's
-//             best on some axis, with their best on each axis they beat it on
-//             (else null); for an unsolved floor, every friend who solved it
+//   beatenBy: [{ name, colour?, croupiers, rounds }]: friends who beat the
+//             player's best on some axis, with their best on each axis they
+//             beat it on (else null); for an unsolved floor, every friend who
+//             solved it
 // `everyone` is the floor's record from best/v{N} ({} when nobody has a
 // verified score there yet).
 export function standing({ best = null, par = null, everyone = null, friends = [] }) {
@@ -121,7 +156,9 @@ export function standing({ best = null, par = null, everyone = null, friends = [
     const theirs = Object.fromEntries(AXES.map((k) => [k, minOf(f.points ?? [], k)]));
     if (theirs.croupiers === null) continue;
     const beats = Object.fromEntries(AXES.map((k) => [k, !best || theirs[k] < best[k] ? theirs[k] : null]));
-    if (beats.croupiers !== null || beats.rounds !== null) out.beatenBy.push({ name: f.name ?? null, ...beats });
+    if (beats.croupiers !== null || beats.rounds !== null) {
+      out.beatenBy.push({ name: f.name ?? null, ...(f.colour ? { colour: f.colour } : {}), ...beats });
+    }
   }
   return out;
 }

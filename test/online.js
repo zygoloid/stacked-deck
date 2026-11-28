@@ -6,7 +6,7 @@ import { LEVELS, BONUS, ALL_LEVELS } from '../src/levels.js';
 import { RULES_VERSION } from '../src/engine.js';
 import { solutionHash } from '../src/score.js';
 import {
-  uploadCandidates, prepareUpload, submission, readStats, readFrontier, recordOf, readRecord, bestRepairs, standing, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS,
+  uploadCandidates, prepareUpload, submission, readStats, readFrontier, FRIEND_COLOURS, colourFriends, recordOf, readRecord, bestRepairs, standing, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS,
 } from '../src/online.js';
 
 const ALL = ALL_LEVELS;
@@ -153,3 +153,24 @@ console.log('standings ok');
   assert.deepStrictEqual(bestRepairs(null, null), {});
 }
 console.log('best known records ok');
+{
+  // Friend colours: deterministic by uid, independent of order and nickname,
+  // distinct up to the palette size, and kept when filtered to one floor.
+  const fs = [{ uid: 'uid-alice', name: 'Alice' }, { uid: 'uid-bob', name: 'Bob' }, { uid: 'uid-carol', name: 'Carol' }];
+  const c1 = colourFriends(fs);
+  const c2 = colourFriends([...fs].reverse());
+  assert.strictEqual(new Set(c1.map((f) => f.colour)).size, 3, 'distinct colours');
+  for (const f of c1) assert.strictEqual(c2.find((x) => x.uid === f.uid).colour, f.colour, 'order-independent');
+  const renamed = colourFriends([{ uid: 'uid-alice', name: 'Ace' }, fs[1], fs[2]]);
+  assert.strictEqual(renamed[0].colour, c1[0].colour, 'renaming keeps the same colour');
+  // A subset already coloured (as on a floor only Carol solved) keeps Carol's colour.
+  assert.strictEqual(colourFriends([c1[2]])[0].colour, c1[2].colour, 'floor subset keeps colour');
+  // Collision resolution: up to palette.length friends never collide even on a small palette.
+  const small = colourFriends(['a', 'b', 'c', 'd'].map((uid) => ({ uid })), ['#111', '#222', '#333', '#444']);
+  assert.strictEqual(new Set(small.map((f) => f.colour)).size, 4);
+  assert(FRIEND_COLOURS.length >= 6);
+  // standing() carries a friend's colour onto beatenBy when present.
+  const st = standing({ best: { croupiers: 5, rounds: 40 }, everyone: {}, friends: [{ name: 'Carol', colour: c1[2].colour, points: [{ croupiers: 3, rounds: 30 }] }] });
+  assert.strictEqual(st.beatenBy[0].colour, c1[2].colour);
+}
+console.log('friend colours ok');
