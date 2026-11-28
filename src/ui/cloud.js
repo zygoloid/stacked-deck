@@ -17,7 +17,7 @@ import {
 } from '../firebase-config.js';
 import { validateCells, scoreMachine, countCroupiers } from '../score.js';
 import {
-  uploadCandidates, prepareUpload, submission, readStats, readFrontier, readRecord, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS,
+  uploadCandidates, prepareUpload, submission, readStats, readFrontier, colourFriends, readRecord, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS,
 } from '../online.js';
 import { solutionsOf, recomputeBest, floorPrint } from './model.js';
 
@@ -463,10 +463,11 @@ export function createCloud({ save, persist, levels, ui }) {
     return (await fnM.httpsCallable(functions, name)(data)).data;
   }
 
-  // The account's friends, with their nicknames: [{ uid, name }]. Read at
-  // most every RESYNC_MS (someone may accept an invite meanwhile), after a
-  // change here, and whenever `reread` (the Friends dialog). If the friends
-  // differ from before, open plots redraw with them.
+  // The account's friends, with their nicknames and plot colours: [{ uid, name,
+  // colour }]. Read at most every RESYNC_MS (someone may accept an invite
+  // meanwhile), after a change here, and whenever `reread` (the Friends
+  // dialog). Colours are assigned over the whole friend list so each friend
+  // keeps the same colour on every floor's plot.
   function friends({ reread = false } = {}) {
     if (state !== 'signed-in') return Promise.resolve([]);
     if (reread || !fresh(friendList)) {
@@ -474,11 +475,12 @@ export function createCloud({ save, persist, levels, ui }) {
       const entry = { at: Date.now() };
       entry.list = withDb(async (dbM, db) => {
         const uids = Object.keys((await dbM.get(dbM.ref(db, `friends/${user.uid}`))).val() ?? {});
-        return Promise.all(uids.map(async (uid) => {
+        const raw = await Promise.all(uids.map(async (uid) => {
           let name = null;
           try { name = (await dbM.get(dbM.ref(db, `profiles/${uid}/name`))).val(); } catch { /* they removed us */ }
           return { uid, name: cleanName(name) || null };
         }));
+        return colourFriends(raw);
       });
       entry.list.then(async (list) => {
         const old = await before;

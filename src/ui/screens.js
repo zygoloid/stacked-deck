@@ -712,9 +712,10 @@ export function levelSelect(root, ctx, focus = null) {
   }
 
   // ---------- the chart beside a card ----------
-  let popFor = null, popPinned = false, popTimer = 0;
+  let popFor = null, popPinned = false, popTimer = 0, popPlotState = {};
   function showPop(lv, anchor, pin = false) {
     clearTimeout(popTimer);
+    if (popFor !== lv) popPlotState = {};
     popFor = lv;
     popPinned = pin;
     pop.replaceChildren(...popContent(lv));
@@ -749,6 +750,7 @@ export function levelSelect(root, ctx, focus = null) {
     pop.classList.add('hidden');
     popFor = null;
     popPinned = false;
+    popPlotState = {};
   }
   // Hovering: shown after a moment, and kept while the pointer moves onto it.
   function hoverPop(lv, anchor) {
@@ -785,11 +787,13 @@ export function levelSelect(root, ctx, focus = null) {
       h('table', { class: 'pop-table' },
         h('thead', {}, h('tr', {}, h('th'), h('th', {}, 'You'), h('th', {}, 'Par'), sd.record ? h('th', {}, 'Best known') : null)),
         h('tbody', {}, rows)),
-      sd.beatenBy.length ? h('ul', { class: 'pop-friends' }, sd.beatenBy.map((b) => h('li', {}, h('b', {}, b.name ?? 'A friend'), ': ',
+      sd.beatenBy.length ? h('ul', { class: 'pop-friends' }, sd.beatenBy.map((b) => h('li', {},
+        h('b', b.colour ? { style: { color: b.colour } } : {}, b.name ?? 'A friend'), ': ',
         AXES.filter((k) => b[k] !== null).map((k) => `${b[k]} ${k}`).join(', ')))) : null,
       // Clicking one of the player's points opens the floor with that machine.
       scatterPlot({
         solutions: st.solutions ?? [], par: lv.par, others: sc.stats?.points ?? [], friends: sc.friends, width: 340, height: 230,
+        state: popPlotState,
         onPick: ctx.openSolution ? (i) => { hidePop(); ctx.openSolution(lv, i); } : undefined,
       }),
       (st.solutions ?? []).length && ctx.openSolution ? h('p', { class: 'pop-note muted small' }, 'Click one of your points to open the floor with that machine.') : null,

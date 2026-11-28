@@ -161,7 +161,9 @@ export function friendsDialog(cloud) {
     const status = h('p', { class: 'muted small dlg-status' }, '');
     const showList = () => cloud.friends({ reread: true }).then((fs) => {
       list.replaceChildren(...(fs.length ? fs.map((f) => h('div', { class: 'friend-row' },
-        h('span', { class: 'friend-name' }, f.name ?? 'A player with no nickname yet'),
+        h('span', { class: 'friend-name' },
+          f.colour ? h('i', { class: 'lg-friend', style: { color: f.colour } }) : null,
+          f.name ?? 'A player with no nickname yet'),
         h('button', {
           class: 'btn ghost small', title: 'Stop being friends: neither of you sees the other\'s scores any more',
           onclick: async (e) => {

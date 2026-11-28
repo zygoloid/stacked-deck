@@ -190,7 +190,8 @@ try {
   await page.waitForSelector('svg.board');
   await page.click('.sol-btn');
   await page.waitForSelector('.modal.solutions .sc-overall', { timeout: 20000 });
-  check(await page.locator('.modal.solutions .sc-others circle').count() === 1, 'the plot draws everyone\'s scores');
+  check(await page.locator('.modal.solutions .sc-heat image').count() === 1 &&
+    await page.locator('.modal.solutions .sc-others').count() === 0, 'the plot draws everyone\'s scores as a heatmap');
   check(/1 player with this rules version/.test(await page.textContent('.modal.solutions .compare-note')), 'the note counts the players');
   if (shots) await page.locator('.modal.solutions').screenshot({ path: join(shots, 'o3-plot.png') });
   await page.keyboard.press('Escape');
@@ -323,19 +324,36 @@ try {
     sv.levels[id] = { cells };
     localStorage.setItem('stacked-deck-v1', JSON.stringify(sv));
   }, [LEVEL2, REF2]);
+  // Also give Alice an earlier-sorted friend (Ann) who solved LEVEL but NOT
+  // LEVEL2, to verify Carol keeps the exact same colour across every graph.
+  await owner('profiles/000-ann', 'PUT', { name: 'Ann' });
+  await owner(`friends/000-ann/${alice}`, 'PUT', true);
+  await owner(`friends/${alice}/000-ann`, 'PUT', true);
+  await owner(`scores/v${RULES_VERSION}/000-ann/${LEVEL}`, 'PUT', { [`${level.par.croupiers + 1}_${level.par.rounds + 2}`]: true });
   await page.goto(`${site}#/level/${LEVEL}`);
   await page.reload();
   await page.waitForSelector('svg.board');
   await until(async () => (await header().catch(() => '')) !== 'Signing in…', 5000);
   await page.click('.sol-btn');
   await page.waitForSelector('.modal.solutions .sc-friend', { timeout: 20000 });
-  check((await page.textContent('.modal.solutions .sc-friend-t')) === 'Carol' && /Carol/.test(await page.textContent('.modal.solutions .sc-legend')),
-    'a friend\'s frontier is drawn on the plot with their nickname');
+  const carolColourOf = (sel) => page.$$eval(`${sel} .sc-friends`, (gs) => {
+    const g = gs.find((el) => el.querySelector('.sc-friend-t')?.textContent === 'Carol');
+    return g?.querySelector('.sc-friend')?.getAttribute('stroke') ?? null;
+  });
+  const carolColour1 = await carolColourOf('.modal.solutions');
+  check(!!carolColour1 && /Carol/.test(await page.textContent('.modal.solutions .sc-legend')) &&
+    /Ann/.test(await page.textContent('.modal.solutions .sc-legend')),
+    'friends\' frontiers are drawn on the plot with their nicknames');
+  // Clicking Carol in the legend highlights her frontier on top of Alice's par point.
+  await page.click('.modal.solutions .sc-legend .lg-friend-row >> text=Carol');
+  check(await page.locator('.modal.solutions .sc-friends.active .sc-friend-t >> text=Carol').count() === 1,
+    'clicking a friend in the legend highlights their frontier');
   if (shots) await page.locator('.modal.solutions').screenshot({ path: join(shots, 'o8-friend-plot.png') });
   await page.keyboard.press('Escape');
 
-  // Carol solves the second floor while Alice's session is open; then Alice
-  // clears it too (no reload): her results plot has Carol's new frontier.
+  // Carol solves the second floor while Alice's session is open (Ann has NOT
+  // solved LEVEL2); then Alice clears it too (no reload): her results plot has
+  // Carol's new frontier in the exact same colour as on LEVEL.
   const prep2 = await prepareUpload(level2, REF2.slice().reverse());
   await owner(`solutions/${carol}/${LEVEL2}/${prep2.hash}`, 'PUT', { cells: prep2.json, at: Date.now(), rules: RULES_VERSION });
   await until(async () => (await owner(`scores/v${RULES_VERSION}/${carol}/${LEVEL2}`)) !== null);
@@ -345,13 +363,15 @@ try {
   await page.click('.speeds .sp:last-child');
   await page.waitForSelector('.modal.results', { timeout: 30000 });
   await page.waitForSelector('.modal.results .sc-friend', { timeout: 20000 }).catch(() => {});
+  const carolColour2 = await carolColourOf('.modal.results');
   check(await page.evaluate(() => window.sameSession) && (await page.locator('.modal.results .sc-friend-t').textContent().catch(() => '')) === 'Carol',
     'a friend\'s solve since their scores were last read shows on the plot after clearing that floor');
+  check(carolColour2 === carolColour1, `a friend keeps the same colour across graphs (${carolColour1} vs ${carolColour2})`);
   await page.keyboard.press('Escape');
 
   // Back on the floors list (every floor's stats and friends' scores read at
   // once): hovering that floor's card shows its chart, with Carol's frontier
-  // and the best known scores.
+  // (still in the same colour) and the best known scores.
   await page.evaluate(() => { location.hash = '#/'; });
   await page.waitForSelector(`a.tile[data-level="${LEVEL2}"]`);
   const popShows = await until(async () => {
@@ -359,11 +379,15 @@ try {
     await page.hover(`a.tile[data-level="${LEVEL2}"]`);
     await sleep(500);
     const pop = page.locator('.tile-pop:not(.hidden)');
-    return (await pop.locator('.sc-friend-t').textContent().catch(() => '')) === 'Carol' && /Best known/i.test(await pop.textContent().catch(() => ''));
+    return (await pop.locator('.sc-friend-t').textContent().catch(() => '')) === 'Carol' &&
+      (await carolColourOf('.tile-pop:not(.hidden)')) === carolColour1 &&
+      /Best known/i.test(await pop.textContent().catch(() => ''));
   }, 20000);
-  check(popShows && await page.evaluate(() => window.sameSession), 'hovering a card on the floors list shows its chart with a friend\'s frontier and the best known scores');
+  check(popShows && await page.evaluate(() => window.sameSession), 'hovering a card on the floors list shows its chart with a friend\'s frontier in their consistent colour and the best known scores');
   if (shots) await page.screenshot({ path: join(shots, 'o9-floors-chart.png') });
   await page.mouse.move(2, 2);
+  await owner(`friends/${alice}/000-ann`, 'DELETE');
+  await owner(`friends/000-ann/${alice}`, 'DELETE');
 
   // Carol ends the friendship from her Friends list: gone both ways.
   await carolPage.click('.btn.account');
