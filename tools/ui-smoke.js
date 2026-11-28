@@ -31,8 +31,9 @@ import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as L from '../src/levels.js';
-import { DIRS } from '../src/engine.js';
+import { DIRS, RULES_VERSION } from '../src/engine.js';
 import { floorLabel } from '../src/ui/floors.js';
+import { floorPrint } from '../src/ui/model.js';
 import { dealLabel } from '../src/ui/board.js';
 
 const { LEVELS } = L;
@@ -715,9 +716,23 @@ try {
     await page.hover(`a.tile[data-level="${FIRST}"]`);
     await page.waitForSelector('.tile-pop:not(.hidden) .sc-svg', { timeout: 3000 }).catch(() => {});
     check(await page.locator('.tile-pop:not(.hidden) .sc-pt').count() >= 1, 'hovering a cleared card shows its chart');
+    const adjClear = await page.evaluate((adjId) => {
+      const card = document.querySelector(`a.tile[data-level="${adjId}"]`)?.getBoundingClientRect();
+      const pop = document.querySelector('.tile-pop:not(.hidden)')?.getBoundingClientRect();
+      if (!card || !pop) return null;
+      const above = pop.top - card.top, below = card.bottom - pop.bottom;
+      const y = above >= below ? card.top + Math.min(24, above / 2) : card.bottom - Math.min(24, below / 2);
+      const hit = document.elementFromPoint(card.left + card.width / 2, y)?.closest('a.tile')?.dataset.level ?? null;
+      return { free: Math.round(Math.max(above, below)), hit };
+    }, LEVELS[1].id);
+    check(adjClear && adjClear.free >= 60 && adjClear.hit === LEVELS[1].id,
+      `side-placed chart leaves ${adjClear?.free}px of the adjacent card visible (${adjClear?.hit})`);
     await page.mouse.move(2, 2);
-    await page.waitForTimeout(300);
-    check(await page.locator('.tile-pop.hidden').count() === 1, 'the chart goes away on leaving the card');
+    await page.waitForTimeout(150);
+    const keptInGrace = await page.locator('.tile-pop:not(.hidden)').count() === 1;
+    await page.waitForTimeout(400);
+    check(keptInGrace && await page.locator('.tile-pop.hidden').count() === 1,
+      'the chart stays open briefly during its grace window, then goes away');
     // Clicking one of the player's points on it opens the floor with that machine.
     await page.hover(`a.tile[data-level="${FIRST}"]`);
     await page.waitForSelector('.tile-pop:not(.hidden) .sc-pt', { timeout: 3000 }).catch(() => {});
@@ -2192,6 +2207,80 @@ try {
     check(await page.locator(`a.tile[data-level="${lv.id}"]`).isVisible(), 'unfolding it shows the cards again');
   }
 
+  // In a folded hand forced to place its score chart beside the card, part of
+  // the adjacent card stays vertically visible and the grace window keeps the
+  // chart open when crossing or slipping onto another card.
+  {
+    const ch1 = LEVELS.filter((l) => (l.chapter ?? 1) === 1).map((l) => ({
+      id: l.id, title: l.title, par: l.par, fp: floorPrint(l), rules: RULES_VERSION,
+    }));
+    const prev = await page.evaluate((lvs) => {
+      const oldSave = localStorage.getItem('stacked-deck-v1');
+      const oldUi = localStorage.getItem('stacked-deck-ui');
+      const levels = {};
+      for (const l of lvs) {
+        const c = l.par?.croupiers ?? 3, r = l.par?.rounds ?? 10;
+        levels[l.id] = {
+          solved: true,
+          best: { croupiers: c, rounds: r },
+          solutions: [
+            { croupiers: c, rounds: r + 2, cells: [], at: 1, rules: l.rules, floor: l.fp },
+            { croupiers: c + 1, rounds: r, cells: [], at: 2, rules: l.rules, floor: l.fp },
+          ],
+        };
+      }
+      localStorage.setItem('stacked-deck-v1', JSON.stringify({ levels }));
+      return { oldSave, oldUi };
+    }, ch1);
+    await page.goto(`${base}?fan-chart`);
+    await page.waitForSelector('.tile');
+    const suit = page.locator('.chapter').first();
+    if (await suit.locator('.tiles.fan').count() === 0) {
+      await suit.locator('.ch-toggle').click();
+      await page.waitForTimeout(650);
+    }
+    await suit.evaluate((s) => s.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(100);
+    const b1 = await suit.locator('.tiles > *').nth(1).boundingBox();
+    await page.mouse.move(b1.x + 12, b1.y + b1.height * 0.35);
+    await page.waitForSelector('.tile-pop:not(.hidden) .sc-svg', { timeout: 3000 });
+    const popBox = await page.locator('.tile-pop').boundingBox();
+    const b2 = await suit.locator('.tiles > *').nth(2).boundingBox();
+    const freeAbove = popBox.y - b2.y, freeBelow = (b2.y + b2.height) - (popBox.y + popBox.height);
+    check(Math.max(freeAbove, freeBelow) >= 60,
+      `folded hand: side-placed chart leaves ${Math.round(Math.max(freeAbove, freeBelow))}px of adjacent cards vertically visible`);
+    const adjX = b2.x + b2.width * 0.45, adjY = freeAbove >= freeBelow ? b2.y + 28 : b2.y + b2.height - 28;
+    // Cross onto an adjacent card (activating it) and continue onto the chart within grace time.
+    await page.mouse.move(adjX, adjY, { steps: 3 });
+    await page.waitForTimeout(100);
+    const crossedId = await suit.locator('.tile-slot.shown a.tile').getAttribute('data-level');
+    await page.mouse.move(popBox.x + 80, popBox.y + 120, { steps: 3 });
+    await page.waitForTimeout(500);
+    const keptAfterCross = await page.locator('.tile-pop:not(.hidden) .pop-head > b').textContent();
+    check(crossedId && crossedId !== ch1[1].id && keptAfterCross === ch1[1].title,
+      `crossing activated card ${crossedId} onto the chart keeps ${ch1[1].title}'s chart open`);
+    // Zoom in, briefly slip off the chart onto an adjacent card, and return within grace time.
+    await page.click('.tile-pop .sc-zoom button[aria-label="Zoom in"]');
+    await page.mouse.move(adjX, adjY, { steps: 3 });
+    await page.waitForTimeout(120);
+    await page.mouse.move(popBox.x + 90, popBox.y + 120, { steps: 3 });
+    await page.waitForTimeout(500);
+    check(await page.locator('.tile-pop:not(.hidden) .sc-svg.zoomed').count() === 1 &&
+      (await page.locator('.tile-pop:not(.hidden) .pop-head > b').textContent()) === ch1[1].title,
+      'slipping off the chart onto another card and returning within the grace window preserves the open zoomed chart');
+    // Staying on another card past the grace window switches to that card's chart.
+    await page.mouse.move(adjX, adjY, { steps: 3 });
+    await page.waitForTimeout(520);
+    const switchedTo = await page.locator('.tile-pop:not(.hidden) .pop-head > b').textContent();
+    check(switchedTo && switchedTo !== ch1[1].title,
+      `staying on another card past the grace window switches the chart to "${switchedTo}"`);
+    await page.mouse.move(2, 2);
+    await page.evaluate(({ oldSave, oldUi }) => {
+      if (oldSave === null) localStorage.removeItem('stacked-deck-v1'); else localStorage.setItem('stacked-deck-v1', oldSave);
+      if (oldUi === null) localStorage.removeItem('stacked-deck-ui'); else localStorage.setItem('stacked-deck-ui', oldUi);
+    }, prev);
+  }
+
 
   // Floor numbering: every floor is labelled by its playing card.
   {
@@ -3198,6 +3287,7 @@ try {
     // .coach-veil has pointer-events: none during its flight.
     await kp.goto(`${base}?unlockall#/level/${FIRST}`);
     await kp.waitForSelector('.coach-card');
+    await kp.evaluate(() => new Promise(requestAnimationFrame));
     await kp.focus('.coach-card .coach-next');
     await kp.keyboard.press('Tab');
     const firstTab = await kp.evaluate(() => document.activeElement?.className ?? '');

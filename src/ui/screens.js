@@ -682,7 +682,7 @@ export function levelSelect(root, ctx, focus = null) {
     el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hoverPop(lv, el); });
     el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leavePop(); });
     el.addEventListener('focus', () => { if (el.matches(':focus-visible')) showPop(lv, el); });
-    el.addEventListener('blur', () => { if (!popPinned) hidePop(); });
+    el.addEventListener('blur', (e) => { if (!popPinned && !pop.contains(e.relatedTarget)) hidePop(); });
     return h('div', { class: 'tile-slot' }, el,
       h('button', {
         class: 'tile-chart', title: 'Scores chart', 'aria-label': `Scores chart for ${lv.title}`, tabindex: -1,
@@ -712,59 +712,90 @@ export function levelSelect(root, ctx, focus = null) {
   }
 
   // ---------- the chart beside a card ----------
+  const POP_OPEN_MS = 250, POP_GRACE_MS = 400;
   let popFor = null, popPinned = false, popTimer = 0, popPlotState = {};
+  const clampPop = () => {
+    const pad = 8 * uiScale(), vw = innerWidth, vh = innerHeight;
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
+    const curL = parseFloat(pop.style.left) || pad, curT = parseFloat(pop.style.top) || pad;
+    pop.style.left = `${Math.max(pad, Math.min(vw - pw - pad, curL))}px`;
+    pop.style.top = `${Math.max(pad, Math.min(vh - ph - pad, curT))}px`;
+  };
   function showPop(lv, anchor, pin = false) {
     clearTimeout(popTimer);
+    popTimer = 0;
     if (popFor !== lv) popPlotState = {};
     popFor = lv;
     popPinned = pin;
     pop.replaceChildren(...popContent(lv));
     pop.classList.remove('hidden');
+    const k = uiScale(), gap = 10 * k, pad = 8 * k;
     const r = anchor.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
-    const pw = pop.offsetWidth, ph = pop.offsetHeight, gap = 10;
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
     let left, top;
     // In a hand, beside the card would cover the cards after it (the ones
     // the pointer moves on to): below it, else above it, if either fits.
     const inHand = !!anchor.closest('.tiles.fan');
-    const below = r.bottom + gap + ph <= vh - 8, above = r.top - gap - ph >= 8;
+    const below = r.bottom + gap + ph <= vh - pad, above = r.top - gap - ph >= pad;
     if (inHand && (below || above)) {
       left = r.left + r.width / 2 - pw / 2;
       top = below ? r.bottom + gap : r.top - gap - ph;
-    } else if (r.right + gap + pw <= vw - 8 || r.left - gap - pw >= 8) {
-      left = r.right + gap + pw <= vw - 8 ? r.right + gap : r.left - gap - pw;
-      top = r.top + r.height / 2 - ph / 2;
+    } else if (r.right + gap + pw <= vw - pad || r.left - gap - pw >= pad) {
+      left = r.right + gap + pw <= vw - pad ? r.right + gap : r.left - gap - pw;
+      // Push as far vertically clear of the card's row as fits on screen, so
+      // part of the adjacent card stays visible to read and hover.
+      const keep = r.height * 0.35;
+      const topDown = Math.max(pad, Math.min(vh - pad - ph, r.bottom - keep));
+      const topUp = Math.max(pad, r.top + keep - ph);
+      const freeAbove = topDown - r.top, freeBelow = r.bottom - (topUp + ph);
+      top = freeAbove + 24 * k >= freeBelow ? topDown : topUp;
     } else {
       left = r.left + r.width / 2 - pw / 2;
-      top = r.bottom + gap + ph <= vh - 8 ? r.bottom + gap : r.top - gap - ph;
+      top = below ? r.bottom + gap : r.top - gap - ph;
     }
-    pop.style.left = `${Math.max(8, Math.min(vw - pw - 8, left))}px`;
-    pop.style.top = `${Math.max(8, Math.min(vh - ph - 8, top))}px`;
+    pop.style.left = `${Math.max(pad, Math.min(vw - pw - pad, left))}px`;
+    pop.style.top = `${Math.max(pad, Math.min(vh - ph - pad, top))}px`;
     // Everyone's scores on this floor are read when its chart is first shown
-    // (the floors list reads only each floor's best): shown again with them.
+    // (the floors list reads only each floor's best): redraw in place without
+    // resetting any grace timer or jumping away from the pointer.
     if (signedIn && !cloud.cachedStats(lv.id)) {
-      cloud.statsFor(lv.id).then(() => { if (popFor === lv && page.isConnected) showPop(lv, anchor, popPinned); }, () => {});
+      cloud.statsFor(lv.id).then(() => {
+        if (popFor === lv && !pop.classList.contains('hidden') && page.isConnected) {
+          pop.replaceChildren(...popContent(lv));
+          clampPop();
+        }
+      }, () => {});
     }
   }
   function hidePop() {
     clearTimeout(popTimer);
+    popTimer = 0;
     pop.classList.add('hidden');
     popFor = null;
     popPinned = false;
     popPlotState = {};
   }
-  // Hovering: shown after a moment, and kept while the pointer moves onto it.
+  // Hovering: shown after a moment, and kept through a grace window when the
+  // pointer leaves the card or the chart — even across an adjacent card.
   function hoverPop(lv, anchor) {
     if (popPinned) return;
     clearTimeout(popTimer);
-    popTimer = setTimeout(() => showPop(lv, anchor), popFor ? 0 : 250);
+    popTimer = 0;
+    if (popFor === lv && !pop.classList.contains('hidden')) return;
+    popTimer = setTimeout(() => showPop(lv, anchor), popFor ? POP_GRACE_MS : POP_OPEN_MS);
   }
   function leavePop() {
     if (popPinned) return;
     clearTimeout(popTimer);
-    popTimer = setTimeout(hidePop, 150);
+    popTimer = 0;
+    if (!popFor || pop.classList.contains('hidden')) return;
+    popTimer = setTimeout(hidePop, POP_GRACE_MS);
   }
-  pop.addEventListener('pointerenter', () => { if (!popPinned) clearTimeout(popTimer); });
+  pop.addEventListener('pointerenter', () => { if (!popPinned) { clearTimeout(popTimer); popTimer = 0; } });
   pop.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leavePop(); });
+  pop.addEventListener('focusout', (e) => {
+    if (!popPinned && !pop.contains(e.relatedTarget) && !pop.matches(':hover')) hidePop();
+  });
 
   function popContent(lv) {
     const st = save.levels[lv.id] ?? {};
