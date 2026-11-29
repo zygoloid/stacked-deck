@@ -12,7 +12,7 @@
 // fresh:     index of the solution just found, or -1 (freshIsNew: false when
 //            it was already saved)
 // others:    optional [{ croupiers, rounds, count }]: everyone's scores (each
-//            player's frontier points), drawn as a grid-scaled background
+//            player's frontier points), drawn as a kernel-density background
 //            heatmap clipped to everyone's frontier, with a dashed staircase
 //            for that frontier
 // friends:   optional [{ uid?, name, colour?, points: [{ croupiers, rounds }] }]:
@@ -68,30 +68,308 @@ export function dateText(t) {
   return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 }
 
-function niceStep(span, target) {
-  const raw = Math.max(span, 1) / target;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  for (const m of [1, 2, 5, 10]) if (m * mag >= raw) return Math.max(1, m * mag);
-  return Math.max(1, 10 * mag);
-}
-
 function ticksFor(lo, hi, target) {
-  const step = niceStep(hi - lo, target);
+  const span = Math.max(hi - lo, 1);
+  const base = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, span / (target + 1)))));
+  let step = base * 20;
+  for (const m of [1, 2, 5, 10, 20]) {
+    const s = m * base;
+    const first = Math.ceil((lo - 1e-9) / s) * s;
+    const last = Math.floor((hi + 1e-9) / s) * s;
+    if (last < first || Math.round((last - first) / s) + 1 <= target + 1) { step = s; break; }
+  }
   const ticks = [];
   for (let v = Math.ceil((lo - 1e-9) / step) * step; v <= hi + 1e-9; v += step) ticks.push(v);
   return ticks;
 }
 
-// Integer axis covering the values with a little room, snapped to its ticks.
-function axis(values, target, minSpan) {
-  let lo = Math.min(...values), hi = Math.max(...values);
-  const pad = Math.max(1, Math.ceil((hi - lo) * 0.12));
-  lo = Math.max(0, lo - pad); hi += pad;
+// Multimodal adaptive KDE for everyone's scores:
+// 1. Fit a regularized diagonal-covariance Gaussian Mixture Model via EM
+//    (seeded deterministically with weighted D² / k-means++ and selected over
+//    K = 1..min(M, 8) by BIC). Each component learns its own horizontal and
+//    vertical spread (aspect ratio), comparing assignments via full Gaussian
+//    log-density (Mahalanobis distance + log-area penalty) and regularizing
+//    variances with an integer-quantization floor + conjugate prior so exact
+//    integer columns or singletons never collapse.
+// 2. Convert each component's spread into a within-mode KDE bandwidth and
+//    blend across each score's soft responsibilities, refined with bounded
+//    Abramson sharpening so dense cores stay crisp while loose clusters merge.
+function fitDiagonalGMM(others, counts, totalPlayers, baseRx, baseRy, minPxX, minPxY) {
+  const M_N = others.length;
+  const qx2 = Math.max(0.55, minPxX * 0.65) ** 2;
+  const qy2 = Math.max(0.55, minPxY * 0.65) ** 2;
+  const nu0 = 1.5;
+  const priorVx = (mx) => Math.max(qx2, (Math.max(0.75, baseRx * (mx + 2), minPxX)) ** 2);
+  const priorVy = (my) => Math.max(qy2, (Math.max(0.75, baseRy * (my + 4), minPxY)) ** 2);
+
+  // Normalized coordinates used only to spread initial seeds across modes.
+  const u = others.map((o) => Math.log(o.croupiers + 2) / 0.15);
+  const v = others.map((o) => Math.log(o.rounds + 4) / 0.12);
+  const maxK = Math.min(M_N, 8);
+  const nBic = Math.min(totalPlayers, 4 * M_N + 8);
+  const bicScale = nBic / totalPlayers;
+
+  let bestModel = null, bestBic = -Infinity;
+  for (let K = 1; K <= maxK; K++) {
+    // Deterministic farthest-first / weighted D² seeding.
+    const seeds = [];
+    let first = 0;
+    for (let i = 1; i < M_N; i++) {
+      if (counts[i] > counts[first] || (counts[i] === counts[first] &&
+        (others[i].croupiers < others[first].croupiers ||
+         (others[i].croupiers === others[first].croupiers && others[i].rounds < others[first].rounds)))) first = i;
+    }
+    seeds.push(first);
+    const minD2 = new Float64Array(M_N).fill(Infinity);
+    while (seeds.length < K) {
+      const sIdx = seeds[seeds.length - 1];
+      let pick = -1, pickScore = -1;
+      for (let i = 0; i < M_N; i++) {
+        const d2 = (u[i] - u[sIdx]) ** 2 + (v[i] - v[sIdx]) ** 2;
+        if (d2 < minD2[i]) minD2[i] = d2;
+        const score = minD2[i] * (counts[i] ** 0.35);
+        if (score > pickScore) { pickScore = score; pick = i; }
+      }
+      if (pick < 0 || pickScore <= 0) break;
+      seeds.push(pick);
+    }
+    const kAct = seeds.length;
+    const pi = new Float64Array(kAct).fill(1 / kAct);
+    const mux = Float64Array.from(seeds, (i) => others[i].croupiers);
+    const muy = Float64Array.from(seeds, (i) => others[i].rounds);
+    const vx = Float64Array.from(seeds, (i) => priorVx(others[i].croupiers));
+    const vy = Float64Array.from(seeds, (i) => priorVy(others[i].rounds));
+    const resp = new Float64Array(M_N * kAct);
+    const logP = new Float64Array(kAct);
+
+    let ll = -Infinity;
+    for (let it = 0; it < 18; it++) {
+      // E-step: full diagonal Gaussian log-density (Mahalanobis + area penalty).
+      let nextLl = 0;
+      for (let i = 0; i < M_N; i++) {
+        const xi = others[i].croupiers, yi = others[i].rounds;
+        let maxLp = -Infinity;
+        for (let k = 0; k < kAct; k++) {
+          const lp = Math.log(pi[k]) - 0.5 * Math.log(vx[k] * vy[k]) -
+            0.5 * (((xi - mux[k]) ** 2) / vx[k] + ((yi - muy[k]) ** 2) / vy[k]);
+          logP[k] = lp;
+          if (lp > maxLp) maxLp = lp;
+        }
+        let sumExp = 0;
+        for (let k = 0; k < kAct; k++) sumExp += Math.exp(logP[k] - maxLp);
+        const logNorm = maxLp + Math.log(sumExp);
+        nextLl += counts[i] * (logNorm - Math.log(2 * Math.PI));
+        const base = i * kAct;
+        for (let k = 0; k < kAct; k++) resp[base + k] = Math.exp(logP[k] - logNorm);
+      }
+      // M-step with weak conjugate variance prior + quantization floor.
+      for (let k = 0; k < kAct; k++) {
+        let nk = 0, sx = 0, sy = 0;
+        for (let i = 0; i < M_N; i++) {
+          const w = resp[i * kAct + k] * counts[i];
+          nk += w; sx += w * others[i].croupiers; sy += w * others[i].rounds;
+        }
+        pi[k] = (nk + 0.15) / (totalPlayers + 0.15 * kAct);
+        if (nk > 1e-9) { mux[k] = sx / nk; muy[k] = sy / nk; }
+        let dx2 = 0, dy2 = 0;
+        for (let i = 0; i < M_N; i++) {
+          const w = resp[i * kAct + k] * counts[i];
+          dx2 += w * (others[i].croupiers - mux[k]) ** 2;
+          dy2 += w * (others[i].rounds - muy[k]) ** 2;
+        }
+        // Sheppard's +1/12 continuity term accounts for integer rounding.
+        vx[k] = Math.max(qx2, (nu0 * priorVx(mux[k]) + dx2 + nk / 12) / (nu0 + nk));
+        vy[k] = Math.max(qy2, (nu0 * priorVy(muy[k]) + dy2 + nk / 12) / (nu0 + nk));
+      }
+      if (Math.abs(nextLl - ll) < 1e-4) { ll = nextLl; break; }
+      ll = nextLl;
+    }
+
+    const params = 5 * kAct - 1;
+    const bic = ll * bicScale - 0.5 * params * Math.log(Math.max(nBic, 2));
+    if (bic > bestBic) {
+      bestBic = bic;
+      bestModel = { K: kAct, mux, muy, vx, vy, resp };
+    }
+  }
+  return bestModel;
+}
+
+function buildHeatModel(others, pts, pw, ph, minSpan) {
+  if (!others.length) return { render: null, hiX: -Infinity, hiY: -Infinity };
+  const M_N = others.length;
+  const counts = others.map((o) => o.count ?? 1);
+  const totalPlayers = counts.reduce((s, c) => s + c, 0);
+
+  const valsX = pts.map((p) => p.croupiers), valsY = pts.map((p) => p.rounds);
+  const rawSpanX = valsX.length ? Math.max(minSpan, Math.max(...valsX) - Math.min(...valsX)) : minSpan;
+  const rawSpanY = valsY.length ? Math.max(minSpan, Math.max(...valsY) - Math.min(...valsY)) : minSpan;
+  const minPxX = rawSpanX * (5.0 / pw), minPxY = rawSpanY * (5.5 / ph);
+
+  let baseRx = 0.075, baseRy = 0.065;
+  if (totalPlayers <= 1 && pts.length >= 2) {
+    const mx = valsX.reduce((s, x) => s + x, 0) / valsX.length;
+    const my = valsY.reduce((s, y) => s + y, 0) / valsY.length;
+    const sdx = Math.sqrt(valsX.reduce((s, x) => s + (x - mx) ** 2, 0) / valsX.length);
+    const sdy = Math.sqrt(valsY.reduce((s, y) => s + (y - my) ** 2, 0) / valsY.length);
+    baseRx = Math.max(0.06, Math.min(0.13, (sdx / (mx + 2)) * 0.45));
+    baseRy = Math.max(0.05, Math.min(0.12, (sdy / (my + 4)) * 0.45));
+  }
+
+  const sx0 = new Float64Array(M_N), sy0 = new Float64Array(M_N);
+  const loneOutlier = new Uint8Array(M_N);
+  if (M_N === 1) {
+    const nScale = Math.max(totalPlayers, 2) ** (-1 / 12);
+    sx0[0] = Math.max(0.72, baseRx * nScale * (others[0].croupiers + 2), minPxX);
+    sy0[0] = Math.max(0.72, baseRy * nScale * (others[0].rounds + 4), minPxY);
+  } else {
+    const gmm = fitDiagonalGMM(others, counts, totalPlayers, baseRx, baseRy, minPxX, minPxY);
+    const { K, vx, vy, resp } = gmm;
+    const hx = new Float64Array(K), hy = new Float64Array(K), mCells = new Float64Array(K), nMass = new Float64Array(K);
+    for (let k = 0; k < K; k++) {
+      let mk = 0, nk = 0;
+      for (let i = 0; i < M_N; i++) {
+        const g = resp[i * K + k];
+        mk += g; nk += g * counts[i];
+      }
+      mCells[k] = mk; nMass[k] = nk;
+      // Within-cluster KDE smoothing factor: 1.0 on singleton modes; shrinks
+      // as distinct cells fill out a mode so convolving points doesn't
+      // double-count the cluster's own spread.
+      const kFactor = mk <= 1.25 ? 1.0 : Math.max(0.5, 0.95 * (mk ** -0.22));
+      hx[k] = Math.sqrt(vx[k]) * kFactor;
+      hy[k] = Math.sqrt(vy[k]) * kFactor;
+    }
+    for (let i = 0; i < M_N; i++) {
+      let bx = 0, by = 0, domK = 0, domG = -1;
+      for (let k = 0; k < K; k++) {
+        const g = resp[i * K + k];
+        bx += g * hx[k];
+        by += g * hy[k];
+        if (g > domG) { domG = g; domK = k; }
+      }
+      if (domG > 0.85 && mCells[domK] < 1.2 && nMass[domK] < 1.3 && counts[i] === 1) {
+        loneOutlier[i] = 1;
+        bx = Math.min(bx, rawSpanX * 0.055);
+        by = Math.min(by, rawSpanY * 0.065);
+      }
+      sx0[i] = Math.max(0.7, bx, minPxX);
+      sy0[i] = Math.max(0.7, by, minPxY);
+    }
+  }
+
+  // Abramson local refinement around the responsibility-blended bandwidths.
+  const pilotD = new Float64Array(M_N);
+  let logGeo = 0;
+  for (let i = 0; i < M_N; i++) {
+    let p = 0;
+    for (let j = 0; j < M_N; j++) {
+      const dx = (others[i].croupiers - others[j].croupiers) / sx0[j];
+      const dy = (others[i].rounds - others[j].rounds) / sy0[j];
+      p += (counts[j] / (sx0[j] * sy0[j])) * Math.exp(-0.5 * (dx * dx + dy * dy));
+    }
+    pilotD[i] = Math.max(p, 1e-12);
+    logGeo += counts[i] * Math.log(pilotD[i]);
+  }
+  const geoMean = Math.exp(logGeo / totalPlayers);
+
+  const sx = new Float64Array(M_N), sy = new Float64Array(M_N);
+  let logArea = 0;
+  for (let i = 0; i < M_N; i++) {
+    const hiClamp = loneOutlier[i] ? 1.0 : 1.3;
+    const lam = Math.max(0.72, Math.min(hiClamp, (pilotD[i] / geoMean) ** -0.35));
+    sx[i] = Math.max(0.68, sx0[i] * lam, minPxX);
+    sy[i] = Math.max(0.68, sy0[i] * lam, minPxY);
+    logArea += counts[i] * Math.log(sx[i] * sy[i]);
+  }
+  const refArea = Math.exp(logArea / totalPlayers);
+  const wPeak = new Float64Array(M_N);
+  const inv2Sx2 = new Float64Array(M_N), inv2Sy2 = new Float64Array(M_N);
+  for (let i = 0; i < M_N; i++) {
+    const areaMod = Math.max(0.55, Math.min(1.5, (refArea / (sx[i] * sy[i])) ** 0.35));
+    wPeak[i] = counts[i] * areaMod;
+    inv2Sx2[i] = 0.5 / (sx[i] * sx[i]);
+    inv2Sy2[i] = 0.5 / (sy[i] * sy[i]);
+  }
+
+  let maxD = 0;
+  const localD = new Float64Array(M_N);
+  for (let i = 0; i < M_N; i++) {
+    let d = 0;
+    for (let j = 0; j < M_N; j++) {
+      const dx = others[i].croupiers - others[j].croupiers;
+      const dy = others[i].rounds - others[j].rounds;
+      d += wPeak[j] * Math.exp(-(dx * dx * inv2Sx2[j] + dy * dy * inv2Sy2[j]));
+    }
+    localD[i] = d;
+    if (d > maxD) maxD = d;
+  }
+  const logDenom = Math.log1p(Math.max(maxD, 5) * 2.5);
+  const fadeThresh = (Math.exp(0.12 * logDenom) - 1) / 2.5;
+  let hiX = -Infinity, hiY = -Infinity;
+  for (let i = 0; i < M_N; i++) {
+    const k = localD[i] > fadeThresh ? Math.min(2.9, Math.sqrt(2 * Math.log(localD[i] / fadeThresh))) : 0;
+    hiX = Math.max(hiX, others[i].croupiers + k * sx[i]);
+    hiY = Math.max(hiY, others[i].rounds + k * sy[i]);
+  }
+
+  const cw = Math.max(96, Math.round(pw / 2)), ch = Math.max(60, Math.round(ph / 2));
+  const canvas = document.createElement('canvas');
+  canvas.width = cw; canvas.height = ch;
+  const ctx2d = canvas.getContext?.('2d');
+  if (!ctx2d) return { render: null, hiX, hiY };
+  const img = ctx2d.createImageData(cw, ch);
+  const field = new Float32Array(cw * ch);
+  const wx = new Float32Array(cw);
+  const render = (vRect) => {
+    field.fill(0);
+    const spanX = vRect.x1 - vRect.x0, spanY = vRect.y1 - vRect.y0;
+    for (let j = 0; j < M_N; j++) {
+      const o = others[j], radX = sx[j] * 3.3, radY = sy[j] * 3.3;
+      if (o.croupiers + radX < vRect.x0 || o.croupiers - radX > vRect.x1 || o.rounds + radY < vRect.y0 || o.rounds - radY > vRect.y1) continue;
+      const w = wPeak[j], i2x = inv2Sx2[j], i2y = inv2Sy2[j];
+      const ix0 = Math.max(0, Math.floor(((o.croupiers - radX - vRect.x0) / spanX) * cw));
+      const ix1 = Math.min(cw - 1, Math.ceil(((o.croupiers + radX - vRect.x0) / spanX) * cw));
+      const iy0 = Math.max(0, Math.floor(((vRect.y1 - (o.rounds + radY)) / spanY) * ch));
+      const iy1 = Math.min(ch - 1, Math.ceil(((vRect.y1 - (o.rounds - radY)) / spanY) * ch));
+      for (let ix = ix0; ix <= ix1; ix++) {
+        const dx = vRect.x0 + ((ix + 0.5) / cw) * spanX - o.croupiers;
+        wx[ix] = w * Math.exp(-dx * dx * i2x);
+      }
+      for (let iy = iy0; iy <= iy1; iy++) {
+        const dy = vRect.y1 - ((iy + 0.5) / ch) * spanY - o.rounds;
+        const wy = Math.exp(-dy * dy * i2y);
+        const row = iy * cw;
+        for (let ix = ix0; ix <= ix1; ix++) field[row + ix] += wy * wx[ix];
+      }
+    }
+    const data = img.data;
+    for (let i = 0; i < field.length; i++) {
+      const idx = field[i] > 0 ? Math.min(255, (Math.log1p(field[i] * 2.5) / logDenom * 255) | 0) * 4 : 0;
+      const p = i * 4;
+      data[p] = HEAT_LUT[idx];
+      data[p + 1] = HEAT_LUT[idx + 1];
+      data[p + 2] = HEAT_LUT[idx + 2];
+      data[p + 3] = HEAT_LUT[idx + 3];
+    }
+    ctx2d.putImageData(img, 0, 0);
+    return canvas.toDataURL();
+  };
+  return { render, hiX, hiY };
+}
+
+// Integer axis bounds leaving small pixel margins around point markers and
+// containing the apparent upper/right extent of the heatmap without snapping
+// endpoints out to distant coarse tick multiples.
+function axisBounds(values, heatHi, plotPx, minSpan) {
+  const pLo = Math.min(...values), pHi = Math.max(...values);
+  const appHi = Math.max(pHi, Number.isFinite(heatHi) ? heatHi : pHi);
+  const fLo = 16 / plotPx, fHi = 20 / plotPx;
+  const estSpan = Math.max(minSpan, appHi - pLo) / Math.max(0.4, 1 - fLo - fHi);
+  let lo = Math.max(0, Math.floor(pLo - Math.max(1, estSpan * fLo)));
+  let hi = Math.ceil(Math.max(appHi, pHi + Math.max(1, estSpan * fHi)));
   while (hi - lo < minSpan) { hi++; if (hi - lo < minSpan && lo > 0) lo--; }
-  const step = niceStep(hi - lo, target);
-  lo = Math.floor(lo / step) * step;
-  hi = Math.ceil(hi / step) * step;
-  return { lo, hi, ticks: ticksFor(lo, hi, target) };
+  return { lo, hi };
 }
 
 export function scatterPlot({
@@ -109,8 +387,11 @@ export function scatterPlot({
   const hasPar = par?.croupiers != null && par?.rounds != null;
   const isPar = (p) => hasPar && p.croupiers === par.croupiers && p.rounds === par.rounds;
   const pts = [...validSols, ...(hasPar ? [par] : []), ...others, ...friends.flatMap((f) => f.points)];
-  const baseX = axis(pts.length ? pts.map((p) => p.croupiers) : [1], 8, 4);
-  const baseY = axis(pts.length ? pts.map((p) => p.rounds) : [10], 5, 4);
+
+  const heat = buildHeatModel(others, pts, pw, ph, 4);
+  const heatRender = heat.render;
+  const baseX = axisBounds(pts.length ? pts.map((p) => p.croupiers) : [1], heat.hiX, pw, 4);
+  const baseY = axisBounds(pts.length ? pts.map((p) => p.rounds) : [10], heat.hiY, ph, 4);
   const fullSpanX = baseX.hi - baseX.lo, fullSpanY = baseY.hi - baseY.lo;
   const minSpanX = Math.min(2, fullSpanX), minSpanY = Math.min(2, fullSpanY);
   const clampView = (v) => {
@@ -123,68 +404,6 @@ export function scatterPlot({
   let view = state.zoom ? clampView(state.zoom) : { x0: baseX.lo, x1: baseX.hi, y0: baseY.lo, y1: baseY.hi };
   const isZoomed = () => (view.x1 - view.x0) < fullSpanX - 1e-6 || (view.y1 - view.y0) < fullSpanY - 1e-6;
   const atMinZoom = () => (view.x1 - view.x0) <= minSpanX + 1e-6 && (view.y1 - view.y0) <= minSpanY + 1e-6;
-
-  // Heatmap kernel bandwidths in data units (matched to the full plot's grid
-  // step, and at least ~1 integer unit so adjacent integer scores blend
-  // smoothly rather than appearing as isolated dots).
-  const sigmaX = Math.max(0.95, niceStep(fullSpanX, 8) * 0.9, fullSpanX * 0.13);
-  const sigmaY = Math.max(0.95, niceStep(fullSpanY, 5) * 0.9, fullSpanY * 0.13);
-  const heatRender = (() => {
-    if (!others.length) return null;
-    const inv2Sx2 = 0.5 / (sigmaX * sigmaX), inv2Sy2 = 0.5 / (sigmaY * sigmaY);
-    let maxD = 0;
-    for (const a of others) {
-      let d = 0;
-      for (const b of others) {
-        const dx = a.croupiers - b.croupiers, dy = a.rounds - b.rounds;
-        d += (b.count ?? 1) * Math.exp(-(dx * dx * inv2Sx2 + dy * dy * inv2Sy2));
-      }
-      if (d > maxD) maxD = d;
-    }
-    const logDenom = Math.log1p(Math.max(maxD, 5) * 2.5);
-    const cw = Math.max(80, Math.round(pw / 3)), ch = Math.max(48, Math.round(ph / 3));
-    const canvas = document.createElement('canvas');
-    canvas.width = cw; canvas.height = ch;
-    const ctx2d = canvas.getContext?.('2d');
-    if (!ctx2d) return null;
-    const img = ctx2d.createImageData(cw, ch);
-    const field = new Float32Array(cw * ch);
-    const wx = new Float32Array(cw);
-    return (v) => {
-      field.fill(0);
-      const spanX = v.x1 - v.x0, spanY = v.y1 - v.y0;
-      const radX = sigmaX * 3.3, radY = sigmaY * 3.3;
-      for (const o of others) {
-        if (o.croupiers + radX < v.x0 || o.croupiers - radX > v.x1 || o.rounds + radY < v.y0 || o.rounds - radY > v.y1) continue;
-        const c = o.count ?? 1;
-        const ix0 = Math.max(0, Math.floor(((o.croupiers - radX - v.x0) / spanX) * cw));
-        const ix1 = Math.min(cw - 1, Math.ceil(((o.croupiers + radX - v.x0) / spanX) * cw));
-        const iy0 = Math.max(0, Math.floor(((v.y1 - (o.rounds + radY)) / spanY) * ch));
-        const iy1 = Math.min(ch - 1, Math.ceil(((v.y1 - (o.rounds - radY)) / spanY) * ch));
-        for (let ix = ix0; ix <= ix1; ix++) {
-          const dx = v.x0 + ((ix + 0.5) / cw) * spanX - o.croupiers;
-          wx[ix] = c * Math.exp(-dx * dx * inv2Sx2);
-        }
-        for (let iy = iy0; iy <= iy1; iy++) {
-          const dy = v.y1 - ((iy + 0.5) / ch) * spanY - o.rounds;
-          const wy = Math.exp(-dy * dy * inv2Sy2);
-          const row = iy * cw;
-          for (let ix = ix0; ix <= ix1; ix++) field[row + ix] += wy * wx[ix];
-        }
-      }
-      const data = img.data;
-      for (let i = 0; i < field.length; i++) {
-        const idx = field[i] > 0 ? Math.min(255, (Math.log1p(field[i] * 2.5) / logDenom * 255) | 0) * 4 : 0;
-        const p = i * 4;
-        data[p] = HEAT_LUT[idx];
-        data[p + 1] = HEAT_LUT[idx + 1];
-        data[p + 2] = HEAT_LUT[idx + 2];
-        data[p + 3] = HEAT_LUT[idx + 3];
-      }
-      ctx2d.putImageData(img, 0, 0);
-      return canvas.toDataURL();
-    };
-  })();
 
   const front = frontierOf(solutions);
   const plotId = ++nextPlotId;
@@ -342,8 +561,8 @@ export function scatterPlot({
     clippedG.replaceChildren();
     const activeKey = getActive();
 
-    // other players: grid-scaled heatmap clipped to everyone's frontier, and a
-    // dashed staircase through the scores nobody has beaten on both axes
+    // other players: kernel-density heatmap clipped to everyone's frontier, and
+    // a dashed staircase through the scores nobody has beaten on both axes
     if (others.length) {
       const best = [...frontierOf(others)].map((i) => others[i]).sort((a, b) => a.croupiers - b.croupiers);
       const { d, yTop } = stairInfo(best);
@@ -494,9 +713,10 @@ export function scatterPlot({
 
     if (hasPar) {
       const px = X(par.croupiers), py = Y(par.rounds);
+      const right = px + 68 <= M.l + pw, below = py + 21 <= M.t + ph;
       clippedG.append(s('g', { class: 'sc-par' },
         s('rect', { class: 'sc-par-mark', x: px - 8, y: py - 8, width: 16, height: 16, transform: `rotate(45 ${px} ${py})` }),
-        s('text', { class: 'sc-par-t', x: px + 12, y: py + 19 }, `par ${par.croupiers}/${par.rounds}`)));
+        s('text', { class: 'sc-par-t', x: right ? px + 12 : px - 12, y: below ? py + 19 : py - 11, 'text-anchor': right ? 'start' : 'end' }, `par ${par.croupiers}/${par.rounds}`)));
     }
 
     if (activeGroup) clippedG.append(activeGroup);

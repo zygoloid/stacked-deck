@@ -637,7 +637,7 @@ try {
     });
     check(heatCheck.markers === 0 && heatCheck.hasImg && heatCheck.clippedToFrontier &&
       heatCheck.hotAlpha > 70 && heatCheck.bridgeAlpha > 30,
-      `everyone's scores draw a frontier-clipped grid-scaled heatmap with no point markers (${JSON.stringify(heatCheck)})`);
+      `everyone's scores draw a frontier-clipped kernel-density heatmap with no point markers (${JSON.stringify(heatCheck)})`);
     // Unhighlighted: a nearby friend point (Ben at 6,19) can be hovered directly,
     // while the shared point (5,20) prefers your own solution and tags Ann.
     const benBox = await page.locator('#test-scatter-host .sc-friends').nth(1).locator('.sc-friend-pt').boundingBox();
@@ -667,6 +667,103 @@ try {
     await page.mouse.click(sx, sy);
     check(await page.locator('#test-scatter-host .sc-svg.sc-focus-friend').count() === 0 && (await page.evaluate(() => window.__plotPicks)) === 1,
       'clicking the highlighted friend again restores normal point selection');
+    // Multimodal & adaptive bounds: separated solution "ideas" keep a dark
+    // valley between modes without pulling the lower-left axis to 0, looser
+    // high-score variants coalesce into a secondary mode, and hotspots fade
+    // before hitting the plot borders.
+    const boundsCheck = await page.evaluate(async () => {
+      const { scatterPlot } = await import('/src/ui/scatter.js');
+      const inspectPlot = async (plot) => {
+        const imgEl = plot.querySelector('.sc-heat image');
+        const im = new Image();
+        im.src = imgEl.getAttribute('href');
+        await im.decode();
+        const cv = document.createElement('canvas');
+        cv.width = im.width; cv.height = im.height;
+        const c2 = cv.getContext('2d');
+        c2.drawImage(im, 0, 0);
+        const px = c2.getImageData(0, 0, im.width, im.height).data;
+        let top = 0, right = 0;
+        for (let x = 0; x < im.width; x++) top = Math.max(top, px[x * 4 + 3]);
+        for (let y = 0; y < im.height; y++) right = Math.max(right, px[(y * im.width + (im.width - 1)) * 4 + 3]);
+        const xTicks = [...plot.querySelectorAll('.sc-axes .sc-tick')]
+          .filter((t) => t.getAttribute('text-anchor') === 'middle')
+          .map((t) => [Number(t.textContent), Number(t.getAttribute('x'))]);
+        const yTicks = [...plot.querySelectorAll('.sc-axes .sc-tick')]
+          .filter((t) => t.getAttribute('text-anchor') === 'end')
+          .map((t) => [Number(t.textContent), Number(t.getAttribute('y')) - 3.5]);
+        const [xA, sxA] = xTicks[0], [xB, sxB] = xTicks[xTicks.length - 1];
+        const [yA, syA] = yTicks[0], [yB, syB] = yTicks[yTicks.length - 1];
+        const ix = Number(imgEl.getAttribute('x')), iy = Number(imgEl.getAttribute('y'));
+        const iw = Number(imgEl.getAttribute('width')), ih = Number(imgEl.getAttribute('height'));
+        const alphaAt = (croup, rnd) => {
+          const sx = sxA + ((croup - xA) / (xB - xA)) * (sxB - sxA);
+          const sy = syA + ((rnd - yA) / (yB - yA)) * (syB - syA);
+          const cx = Math.max(0, Math.min(im.width - 1, Math.round(((sx - ix) / iw) * (im.width - 1))));
+          const cy = Math.max(0, Math.min(im.height - 1, Math.round(((sy - iy) / ih) * (im.height - 1))));
+          return px[(cy * im.width + cx) * 4 + 3];
+        };
+        return { top, right, minYTick: Math.min(...yTicks.map((t) => t[0])), alphaAt };
+      };
+      const host = document.getElementById('test-scatter-host');
+      const multiPlot = scatterPlot({
+        solutions: [{ croupiers: 6, rounds: 42, at: 1 }],
+        par: { croupiers: 7, rounds: 50 },
+        others: [
+          { croupiers: 4, rounds: 62, count: 8 },
+          { croupiers: 4, rounds: 64, count: 3 },
+          { croupiers: 6, rounds: 42, count: 6 },
+          { croupiers: 7, rounds: 40, count: 4 },
+          { croupiers: 15, rounds: 78, count: 1 },
+          { croupiers: 16, rounds: 86, count: 2 },
+          { croupiers: 18, rounds: 72, count: 2 },
+          { croupiers: 19, rounds: 82, count: 1 },
+          { croupiers: 34, rounds: 135, count: 1 },
+        ],
+        width: 460, height: 250,
+      });
+      host.replaceChildren(multiPlot);
+      const m = await inspectPlot(multiPlot);
+      // Valley at (10, 78) between the (4, 62) mode and the (15..19, 72..86)
+      // mode stays dark (0), while the centre (17, 79) of the loose high-score
+      // cluster coalesces into a visible secondary mode.
+      const valleyAlpha = m.alphaAt(10, 78);
+      const looseCenterAlpha = m.alphaAt(17, 79);
+      const outlierGapAlpha = m.alphaAt(26, 110);
+
+      const bridgedPlot = scatterPlot({
+        solutions: [{ croupiers: 5, rounds: 72, at: 1 }, { croupiers: 9, rounds: 52, at: 2 }],
+        others: [
+          { croupiers: 4, rounds: 76, count: 4 }, { croupiers: 5, rounds: 74, count: 9 }, { croupiers: 5, rounds: 72, count: 5 }, { croupiers: 6, rounds: 73, count: 3 },
+          { croupiers: 6, rounds: 68, count: 1 }, { croupiers: 7, rounds: 63, count: 1 }, { croupiers: 8, rounds: 59, count: 1 },
+          { croupiers: 8, rounds: 55, count: 3 }, { croupiers: 9, rounds: 54, count: 9 }, { croupiers: 9, rounds: 52, count: 5 }, { croupiers: 10, rounds: 53, count: 4 },
+        ],
+        width: 460, height: 240,
+      });
+      host.replaceChildren(bridgedPlot);
+      const br = await inspectPlot(bridgedPlot);
+      const mode1Peak = br.alphaAt(5, 74), mode2Peak = br.alphaAt(9, 54);
+      const saddleAlpha = br.alphaAt(7, 63), offDiagAlpha = br.alphaAt(10, 75);
+
+      const hotCorner = scatterPlot({
+        solutions: [{ croupiers: 6, rounds: 24, at: 1 }],
+        others: [{ croupiers: 5, rounds: 26, count: 1 }, { croupiers: 8, rounds: 30, count: 12 }],
+        width: 460, height: 250,
+      });
+      host.replaceChildren(hotCorner);
+      const h = await inspectPlot(hotCorner);
+      return {
+        minYTick: m.minYTick, valleyAlpha, outlierGapAlpha, looseCenterAlpha,
+        mode1Peak, mode2Peak, saddleAlpha, offDiagAlpha,
+        mTop: m.top, mRight: m.right, hTop: h.top, hRight: h.right,
+      };
+    });
+    check(boundsCheck.minYTick >= 40 && boundsCheck.valleyAlpha === 0 && boundsCheck.outlierGapAlpha === 0 &&
+      boundsCheck.looseCenterAlpha >= 25 &&
+      boundsCheck.saddleAlpha < Math.min(boundsCheck.mode1Peak, boundsCheck.mode2Peak) * 0.75 &&
+      boundsCheck.offDiagAlpha < 10 &&
+      Math.max(boundsCheck.mTop, boundsCheck.mRight, boundsCheck.hTop, boundsCheck.hRight) < 28,
+      `GMM-guided adaptive KDE resolves bridged & multi-scale modes without dead space or edge cutoffs (${JSON.stringify(boundsCheck)})`);
     await page.evaluate(() => document.getElementById('test-scatter-host')?.remove());
   }
 

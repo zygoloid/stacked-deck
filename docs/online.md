@@ -636,7 +636,7 @@ Built (step 4): when a floor's plot is shown to a signed-in player (the
 results after clearing it, and the solutions list), `/stats/v{RULES_VERSION}/{level}`
 is read when first needed, again after one of the player's uploads to that
 floor (open plots then redraw), and at most every five minutes otherwise; it
-is drawn behind the player's solutions: a grid-scaled heatmap clipped to
+is drawn behind the player's solutions: a kernel-density heatmap clipped to
 everyone's frontier, a dashed staircase for that frontier, and a note
 counting the players. Signed-out players see their own solutions only, with a
 line inviting them to sign in; signing in from there redraws the plot. Plots
