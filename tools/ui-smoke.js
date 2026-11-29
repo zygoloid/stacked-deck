@@ -810,6 +810,9 @@ try {
     const marks = await page.$$eval(`a.tile[data-level="${FIRST}"] .ts-axis`, (els) => els.map((e) => e.className));
     const par = LEVELS[0].par;
     check(marks.length === 2 && (best1.croupiers !== par.croupiers || best1.rounds !== par.rounds || marks.every((c) => c.includes('ts-at'))), `cleared card marks its best against par (${marks.join(', ')})`);
+    check((await page.getAttribute(`a.tile[data-level="${FIRST}"]`, 'title')) === null
+      && Boolean(await page.getAttribute('.tile.locked', 'title')),
+    'open floor cards have no redundant title tooltip; locked cards keep their unlock hint');
     await page.hover(`a.tile[data-level="${FIRST}"]`);
     await page.waitForSelector('.tile-pop:not(.hidden) .sc-svg', { timeout: 3000 }).catch(() => {});
     check(await page.locator('.tile-pop:not(.hidden) .sc-pt').count() >= 1, 'hovering a cleared card shows its chart');
