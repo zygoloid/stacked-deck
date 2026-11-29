@@ -21,8 +21,6 @@ const draw = (h) => isFlush(h) && isStraight([...h, '?']);
 export const LEVELS = [
   {
     id: 'mind-the-gap',
-    chapter: 5,
-    card: '?',
     title: 'Mind the Gap',
     difficulty: 6,
     story: [
@@ -47,8 +45,6 @@ export const LEVELS = [
   },
   {
     id: 'straight-flush-draw',
-    chapter: 5,
-    card: '??',
     title: 'One Card Short',
     difficulty: 6,
     story: [
@@ -76,8 +72,6 @@ export const LEVELS = [
   },
   {
     id: 'red-carpet',
-    chapter: 5,
-    card: '$',
     title: 'Red Carpet',
     difficulty: 7,
     story: [
@@ -109,8 +103,6 @@ export const LEVELS = [
   },
   {
     id: 'deja-vu',
-    chapter: 5,
-    card: '$$',
     title: 'Déjà Vu',
     difficulty: 8,
     story: [
@@ -149,4 +141,4 @@ const PAR = {
   'deja-vu': { croupiers: 6, rounds: 595 },
 };
 // END PAR
-finishChapter(LEVELS, PAR);
+finishChapter(LEVELS, PAR, 5);

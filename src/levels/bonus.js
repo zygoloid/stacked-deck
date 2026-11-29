@@ -1,7 +1,7 @@
 // The bonus deck: floors outside the 56-card campaign, a second deck of 52.
 // Each opens once its `unlockAfter` floors are solved (one id or a list;
-// campaign floors or other bonus floors), and has its own card: A..K of
-// spades, then hearts, clubs and diamonds, in this list's order, which is
+// campaign floors or other bonus floors), and has its own card: A..K of each
+// suit in BONUS_SUITS (src/levels/shared.js), in this list's order, which is
 // easiest first (the Diff column of docs/campaign.md, then par croupiers),
 // not the order they open in, except that a floor always comes after the
 // bonus floors it needs. Some are floors cut from the campaign to make room
@@ -21,7 +21,7 @@
 // (`decks: 2`); Four of a Kind deals single cards from three.
 import {
   hexRange, hexRect, makeTests, makeMixedTests, dealtTests, floorOf, source, desk, E, SE, SW, W, NW, NE,
-  hv, high, one, suitRun, paletteThrough, paletteOf, finishChapter,
+  hv, high, one, suitRun, paletteThrough, paletteOf, finishBonus,
 } from './shared.js';
 import {
   RANKS, rankOf, suitOf, rankValue, highValue, largestSet, rankCounts, fullDeck, shuffled, isFlush, rng,
@@ -732,7 +732,6 @@ function sightingDeals(rand, nTests, per) {
 export const LEVELS = [
   {
     id: 'split-pot',
-    card: 'AS',
     unlockAfter: 'top-pair',
     title: 'Split Pot',
     difficulty: 2,
@@ -755,7 +754,6 @@ export const LEVELS = [
   },
   {
     id: 'checkerboard',
-    card: '2S',
     unlockAfter: 'bottom-dealer',
     title: 'Checkerboard',
     difficulty: 3,
@@ -785,7 +783,6 @@ export const LEVELS = [
   },
   {
     id: 'two-apart',
-    card: '3S',
     unlockAfter: 'deja-vu',
     title: 'Two Apart',
     difficulty: 3,
@@ -814,7 +811,6 @@ export const LEVELS = [
   },
   {
     id: 'snap',
-    card: '4S',
     unlockAfter: 'next-in-line',
     title: 'Snap',
     difficulty: 3,
@@ -842,7 +838,6 @@ export const LEVELS = [
   },
   {
     id: 'three-apart',
-    card: '5S',
     unlockAfter: 'two-apart',
     title: 'Three Apart',
     difficulty: 3,
@@ -871,7 +866,6 @@ export const LEVELS = [
   },
   {
     id: 'off-suit',
-    card: '6S',
     unlockAfter: 'red-flush',
     title: 'Off Suit',
     difficulty: 4,
@@ -897,7 +891,6 @@ export const LEVELS = [
   },
   {
     id: 'every-other',
-    card: '7S',
     unlockAfter: 'ace-count',
     title: 'Every Other',
     difficulty: 5,
@@ -926,7 +919,6 @@ export const LEVELS = [
   },
   {
     id: 'bookends',
-    card: '8S',
     unlockAfter: 'burn-card',
     title: 'Bookends',
     difficulty: 5,
@@ -955,7 +947,6 @@ export const LEVELS = [
   {
     id: 'top-of-the-heap',
     unlockAfter: 'top-dog',
-    card: '9S',
     title: 'Top of the Heap',
     difficulty: 5,
     story: [
@@ -978,7 +969,6 @@ export const LEVELS = [
   },
   {
     id: 'one-deck',
-    card: 'TS',
     unlockAfter: 'seven-heaven',
     title: 'One Deck',
     difficulty: 5,
@@ -1019,7 +1009,6 @@ export const LEVELS = [
   {
     id: 'penny-ante',
     unlockAfter: 'lucky-seven',
-    card: 'JS',
     title: 'Penny Ante',
     difficulty: 5,
     story: [
@@ -1041,7 +1030,6 @@ export const LEVELS = [
   },
   {
     id: 'cut-to-the-ace',
-    card: 'QS',
     unlockAfter: 'burn-card',
     title: 'Cut to the Ace',
     difficulty: 5,
@@ -1074,7 +1062,6 @@ export const LEVELS = [
   },
   {
     id: 'uneven-tables',
-    card: 'KS',
     unlockAfter: ['crossed-wires', 'deja-vu'],
     title: 'Uneven Tables',
     difficulty: 5,
@@ -1105,7 +1092,6 @@ export const LEVELS = [
   },
   {
     id: 'four-of-a-kind',
-    card: 'AH',
     unlockAfter: 'deja-vu',
     title: 'Four of a Kind',
     difficulty: 6,
@@ -1141,7 +1127,6 @@ export const LEVELS = [
   },
   {
     id: 'missing-card',
-    card: '2H',
     unlockAfter: 'four-of-a-kind',
     title: 'Missing Card',
     difficulty: 4,
@@ -1169,7 +1154,6 @@ export const LEVELS = [
   },
   {
     id: 'dumbwaiter',
-    card: '3H',
     unlockAfter: ['one-deck', 'deja-vu'],
     title: 'Dumbwaiter',
     difficulty: 6,
@@ -1201,7 +1185,6 @@ export const LEVELS = [
   },
   {
     id: 'counting-up',
-    card: '4H',
     unlockAfter: 'deja-vu',
     title: 'Counting Up',
     difficulty: 6,
@@ -1234,7 +1217,6 @@ export const LEVELS = [
   },
   {
     id: 'ceasefire',
-    card: '5H',
     unlockAfter: 'next-in-line',
     title: 'Ceasefire',
     difficulty: 6,
@@ -1263,7 +1245,6 @@ export const LEVELS = [
   },
   {
     id: 'three-in-a-row',
-    card: '6H',
     unlockAfter: ['next-in-line', 'deja-vu'],
     title: 'Three in a Row',
     difficulty: 6,
@@ -1295,7 +1276,6 @@ export const LEVELS = [
   },
   {
     id: 'in-between',
-    card: '7H',
     unlockAfter: ['low-kicker', 'one-deck'],
     title: 'In-Between',
     difficulty: 6,
@@ -1332,7 +1312,6 @@ export const LEVELS = [
   },
   {
     id: 'rising',
-    card: '8H',
     unlockAfter: ['every-other', 'deja-vu'],
     title: 'Rising',
     difficulty: 6,
@@ -1362,7 +1341,6 @@ export const LEVELS = [
   },
   {
     id: 'odds-and-evens',
-    card: '9H',
     unlockAfter: 'deja-vu',
     title: 'Odds and Evens',
     difficulty: 6,
@@ -1396,7 +1374,6 @@ export const LEVELS = [
   },
   {
     id: 'after-a-pair',
-    card: 'TH',
     unlockAfter: 'small-pairs',
     title: 'After a Pair',
     difficulty: 6,
@@ -1428,7 +1405,6 @@ export const LEVELS = [
   },
   {
     id: 'two-by-two',
-    card: 'JH',
     unlockAfter: 'two-pair',
     title: 'Two by Two',
     difficulty: 6,
@@ -1462,7 +1438,6 @@ export const LEVELS = [
   {
     id: 'royalty',
     unlockAfter: 'lucky-seven',
-    card: 'QH',
     title: 'Royalty',
     difficulty: 6,
     story: [
@@ -1484,7 +1459,6 @@ export const LEVELS = [
   },
   {
     id: 'rest-of-the-deck',
-    card: 'KH',
     unlockAfter: 'missing-card',
     title: 'The Rest of the Deck',
     difficulty: 6,
@@ -1514,7 +1488,6 @@ export const LEVELS = [
   },
   {
     id: 'crazy-eights',
-    card: 'AC',
     unlockAfter: 'high-roller',
     title: 'Crazy Eights',
     difficulty: 6,
@@ -1545,7 +1518,6 @@ export const LEVELS = [
   },
   {
     id: 'perfect-pair',
-    card: '2C',
     unlockAfter: 'missing-card',
     title: 'Perfect Pair',
     difficulty: 6,
@@ -1581,7 +1553,6 @@ export const LEVELS = [
   },
   {
     id: 'pot-luck',
-    card: '3C',
     unlockAfter: ['crossed-wires', 'hot-streak'],
     title: 'Pot Luck',
     difficulty: 6,
@@ -1611,7 +1582,6 @@ export const LEVELS = [
   },
   {
     id: 'night-off',
-    card: '4C',
     unlockAfter: 'off-suit',
     title: 'Night Off',
     difficulty: 6,
@@ -1637,7 +1607,6 @@ export const LEVELS = [
   },
   {
     id: 'skeleton-crew',
-    card: '5C',
     unlockAfter: ['calling-card', 'night-off'],
     title: 'Skeleton Crew',
     difficulty: 6,
@@ -1664,7 +1633,6 @@ export const LEVELS = [
   },
   {
     id: 'no-kings',
-    card: '6C',
     unlockAfter: 'skeleton-crew',
     title: 'No Kings',
     difficulty: 7,
@@ -1691,7 +1659,6 @@ export const LEVELS = [
   },
   {
     id: 'one-up',
-    card: '7C',
     unlockAfter: 'counting-up',
     title: 'One Up',
     difficulty: 7,
@@ -1715,7 +1682,6 @@ export const LEVELS = [
   },
   {
     id: 'twenty-one-card-trick',
-    card: '8C',
     unlockAfter: 'one-up',
     title: 'Twenty-One Card Trick',
     difficulty: 7,
@@ -1761,7 +1727,6 @@ export const LEVELS = [
   },
   {
     id: 'round-the-clock',
-    card: '9C',
     unlockAfter: 'counting-up',
     title: 'Round the Clock',
     difficulty: 7,
@@ -1802,7 +1767,6 @@ export const LEVELS = [
   },
   {
     id: 'running-count',
-    card: 'TC',
     unlockAfter: ['ace-count', 'hot-streak'],
     title: 'Running Count',
     difficulty: 7,
@@ -1833,7 +1797,6 @@ export const LEVELS = [
   },
   {
     id: 'counterfeit',
-    card: 'JC',
     unlockAfter: 'perfect-pair',
     title: 'Counterfeit',
     difficulty: 7,
@@ -1865,7 +1828,6 @@ export const LEVELS = [
   },
   {
     id: 'rank-and-file',
-    card: 'QC',
     unlockAfter: 'change-of-heart',
     title: 'Rank and File',
     difficulty: 8,
@@ -1903,7 +1865,6 @@ export const LEVELS = [
   },
   {
     id: 'head-count',
-    card: 'KC',
     unlockAfter: 'rest-of-the-deck',
     title: 'Head Count',
     difficulty: 8,
@@ -1933,7 +1894,6 @@ export const LEVELS = [
   },
   {
     id: 'mirror-image',
-    card: 'AD',
     unlockAfter: ['crossed-wires', 'deja-vu'],
     title: 'Mirror Image',
     difficulty: 8,
@@ -1963,7 +1923,6 @@ export const LEVELS = [
   },
   {
     id: 'casino-numbers',
-    card: '2D',
     unlockAfter: ['crossed-wires', 'deja-vu'],
     title: 'Casino Numbers',
     difficulty: 8,
@@ -1993,7 +1952,6 @@ export const LEVELS = [
   },
   {
     id: 'every-twenty-one',
-    card: '3D',
     unlockAfter: 'casino-numbers',
     title: 'Every Twenty-One',
     difficulty: 7,
@@ -2029,7 +1987,6 @@ export const LEVELS = [
   },
   {
     id: 'hit-me',
-    card: '4D',
     unlockAfter: 'every-twenty-one',
     title: 'Hit Me',
     difficulty: 8,
@@ -2062,7 +2019,6 @@ export const LEVELS = [
   },
   {
     id: 'punto-banco',
-    card: '5D',
     unlockAfter: 'hit-me',
     title: 'Punto Banco',
     difficulty: 8,
@@ -2095,7 +2051,6 @@ export const LEVELS = [
   },
   {
     id: 'split-the-difference',
-    card: '6D',
     unlockAfter: 'casino-numbers',
     title: 'Split the Difference',
     difficulty: 8,
@@ -2127,7 +2082,6 @@ export const LEVELS = [
   },
   {
     id: 'last-in-first-out',
-    card: '7D',
     unlockAfter: ['three-apart', 'rest-of-the-deck'],
     title: 'Last In, First Out',
     difficulty: 9,
@@ -2157,7 +2111,6 @@ export const LEVELS = [
   },
   {
     id: 'first-sighting',
-    card: '8D',
     unlockAfter: 'four-of-a-kind',
     title: 'First Sighting',
     difficulty: 9,
@@ -2198,7 +2151,6 @@ export const LEVELS = [
   },
   {
     id: 'times-tables',
-    card: '9D',
     unlockAfter: 'casino-numbers',
     title: 'Times Tables',
     difficulty: 9,
@@ -2227,7 +2179,6 @@ export const LEVELS = [
   },
   {
     id: 'showdown',
-    card: 'TD',
     unlockAfter: 'mirror-image',
     title: 'Showdown',
     difficulty: 9,
@@ -2260,7 +2211,6 @@ export const LEVELS = [
   },
   {
     id: 'follow-suit',
-    card: 'JD',
     unlockAfter: 'showdown',
     title: 'Follow Suit',
     difficulty: 9,
@@ -2291,7 +2241,6 @@ export const LEVELS = [
   },
   {
     id: 'twice-shy',
-    card: 'QD',
     unlockAfter: 'mirror-image',
     title: 'Twice Shy',
     difficulty: 10,
@@ -2322,7 +2271,6 @@ export const LEVELS = [
   },
   {
     id: 'carry-the-one',
-    card: 'KD',
     unlockAfter: 'times-tables',
     title: 'Carry the One',
     difficulty: 10,
@@ -2412,9 +2360,4 @@ const PAR = {
   'carry-the-one': { croupiers: 75, rounds: 2046 },
 };
 // END PAR
-// The bonus deck is played at any time, with the house deck as it is now:
-// every bonus floor allows all four special cards, and the game offers each
-// one in a shoe once the player has reached it in the campaign (the finale;
-// specialCardsFor in src/ui/model.js).
-for (const level of LEVELS) level.specialCards ??= ['?', '??', '$', '$$'];
-finishChapter(LEVELS, PAR);
+finishBonus(LEVELS, PAR);

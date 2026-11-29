@@ -222,7 +222,7 @@ whenever a rule changes; the level select shows it.
 ```js
 {
   id: 'opening-night',          // stable; used for saves and solutions/levels/<id>.js
-  chapter: 1,
+  chapter: 1,                   // 1-5; filled in by finishChapter (absent on bonus and floor levels)
   title: 'Opening Night',
   difficulty: 1,                // 1-10, the Diff column of docs/campaign.md (test/levels.js checks)
   story: ['paragraph', ...],    // shown before the level
@@ -238,7 +238,7 @@ whenever a rule changes; the level select shows it.
   croupiers: ['pass', 'shoe', ...],  // palette: fn names plus 'shoe'
   warRules: ['high', 'top'],    // War rules allowed (when 'war' is in the palette)
   card: 'AS',                   // the floor's playing card: 'AS'…'KS' (suit floors), '?' '??' '$' '$$' (finale);
-                                //   default from chapter + position (ch 1–4 ♥ ♦ ♣ ♠ A…K, ch 5 ? ?? $ $$)
+                                //   filled in by finishChapter / finishBonus (explicit only on src/levels/floor.js)
   specialCards: ['?', '??'],    // special cards a shoe may deal here (default none; the UI
                                 //   mentions special cards only once such a floor is open;
                                 //   bonus floors: all four, offered once reached, see below)

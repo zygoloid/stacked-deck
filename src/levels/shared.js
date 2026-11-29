@@ -104,12 +104,36 @@ export function paletteThrough(newest) {
   return INTRODUCED.slice(0, i + 1).flat();
 }
 
-// Attach par (from the chapter's PAR table) and fill in defaults.
-export function finishChapter(levels, par) {
-  for (const level of levels) {
+export const CHAPTER_SUITS = { 1: 'H', 2: 'D', 3: 'C', 4: 'S', 5: null };
+export const FINALE_CARDS = ['?', '??', '$', '$$'];
+// The bonus deck's suits (A..K of each in turn, in BONUS order), matching the
+// order the level select groups them in.
+export const BONUS_SUITS = ['S', 'H', 'C', 'D'];
+
+// Attach par (from the module's PAR table), chapter/card numbers and defaults.
+export function finishChapter(levels, par, chapter) {
+  const suit = chapter !== undefined ? CHAPTER_SUITS[chapter] : undefined;
+  levels.forEach((level, i) => {
+    if (chapter !== undefined) {
+      level.chapter = chapter;
+      level.card ??= suit ? (i < RANKS.length ? RANKS[i] + suit : undefined) : FINALE_CARDS[i];
+    }
     level.par = par[level.id];
     level.specialCards ??= [];
     level.warRules ??= ['high'];
-  }
+  });
   return levels;
+}
+
+// The bonus deck is played at any time, with the house deck as it is now:
+// every bonus floor allows all four special cards (offered once reached in
+// the campaign: specialCardsFor in src/ui/model.js), and its card follows
+// BONUS order (A..K of each of BONUS_SUITS, then FINALE_CARDS).
+export function finishBonus(levels, par) {
+  const nSuit = RANKS.length * BONUS_SUITS.length;
+  levels.forEach((level, i) => {
+    level.card ??= i < nSuit ? RANKS[i % RANKS.length] + BONUS_SUITS[Math.floor(i / RANKS.length)] : FINALE_CARDS[i - nSuit];
+    level.specialCards ??= ['?', '??', '$', '$$'];
+  });
+  return finishChapter(levels, par);
 }

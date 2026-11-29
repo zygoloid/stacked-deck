@@ -394,11 +394,12 @@ const docDiffs = new Map();
 {
   const lines = readFileSync(new URL('../docs/campaign.md', import.meta.url), 'utf8').split('\n');
   lines.forEach((line, i) => {
-    if (!/^\| Card \| id \|/.test(line)) return;
-    const d = line.split('|').map((x) => x.trim()).indexOf('Diff');
+    const cols = line.split('|').map((x) => x.trim());
+    const idCol = cols.indexOf('id'), diffCol = cols.indexOf('Diff');
+    if (!line.startsWith('|') || idCol < 0 || diffCol < 0) return;
     for (let j = i + 2; lines[j]?.startsWith('|'); j++) {
       const c = lines[j].split('|').map((x) => x.trim());
-      docDiffs.set(c[2], Number(c[d]));
+      docDiffs.set(c[idCol], Number(c[diffCol]));
     }
   });
 }

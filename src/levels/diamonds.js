@@ -63,8 +63,6 @@ const F13 = [source([-4, 0], E), desk([1, 0])];
 export const LEVELS = [
   {
     id: 'high-card',
-    chapter: 2,
-    card: 'AD',
     title: 'High Card',
     difficulty: 2,
     story: [
@@ -93,8 +91,6 @@ export const LEVELS = [
   },
   {
     id: 'small-stakes',
-    chapter: 2,
-    card: '2D',
     title: 'Small Stakes',
     difficulty: 3,
     story: [
@@ -115,8 +111,6 @@ export const LEVELS = [
   },
   {
     id: 'face-off',
-    chapter: 2,
-    card: '3D',
     title: 'Face Off',
     difficulty: 4,
     story: [
@@ -144,8 +138,6 @@ export const LEVELS = [
   },
   {
     id: 'red-flush',
-    chapter: 2,
-    card: '4D',
     title: 'Red Flush',
     difficulty: 3,
     story: [
@@ -170,8 +162,6 @@ export const LEVELS = [
   },
   {
     id: 'small-change',
-    chapter: 2,
-    card: '5D',
     title: 'Small Change',
     difficulty: 2,
     story: [
@@ -192,8 +182,6 @@ export const LEVELS = [
   },
   {
     id: 'high-suit',
-    chapter: 2,
-    card: '6D',
     title: 'High Suit',
     difficulty: 4,
     story: [
@@ -214,8 +202,6 @@ export const LEVELS = [
   },
   {
     id: 'natural',
-    chapter: 2,
-    card: '7D',
     title: 'Natural',
     difficulty: 4,
     story: [
@@ -241,8 +227,6 @@ export const LEVELS = [
   },
   {
     id: 'low-kicker',
-    chapter: 2,
-    card: '8D',
     title: 'Low Kicker',
     difficulty: 4,
     story: [
@@ -263,8 +247,6 @@ export const LEVELS = [
   },
   {
     id: 'crossed-wires',
-    chapter: 2,
-    card: '9D',
     title: 'Crossed Wires',
     difficulty: 4,
     // Where the players and desks stand is part of the puzzle: they can't be moved.
@@ -292,8 +274,6 @@ export const LEVELS = [
   },
   {
     id: 'top-dog',
-    chapter: 2,
-    card: 'TD',
     title: 'Top Dog',
     difficulty: 5,
     story: [
@@ -314,8 +294,6 @@ export const LEVELS = [
   },
   {
     id: 'pecking-order',
-    chapter: 2,
-    card: 'JD',
     title: 'Pecking Order',
     difficulty: 6,
     story: [
@@ -337,8 +315,6 @@ export const LEVELS = [
   },
   {
     id: 'royal-flush',
-    chapter: 2,
-    card: 'QD',
     title: 'Royal Flush',
     difficulty: 7,
     story: [
@@ -364,8 +340,6 @@ export const LEVELS = [
   },
   {
     id: 'acey-deucey',
-    chapter: 2,
-    card: 'KD',
     title: 'Acey-Deucey',
     difficulty: 8,
     story: [
@@ -420,4 +394,4 @@ const PAR = {
   'acey-deucey': { croupiers: 21, rounds: 244 },
 };
 // END PAR
-finishChapter(LEVELS, PAR);
+finishChapter(LEVELS, PAR, 2);

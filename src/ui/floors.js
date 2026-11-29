@@ -1,11 +1,8 @@
-// Floor numbering: every floor is a playing card. Levels name their card
-// (`card`: 'AS'…'KS' for the 52 suit floors, '?', '??', '$', '$$' for the
-// finale); without one it is derived from the chapter and the position in it
-// (chapters 1–4 are ♥ ♦ ♣ ♠, A to K; chapter 5's floors are ? ?? $ $$).
-//
-// Bonus floors (catalog.js BONUS) have their own `card` labels in the bonus
-// deck: a playing card or special card is drawn as one, any other string is
-// shown as it is, and without one they are numbered B1, B2, ...
+// Floor numbering: every floor is a playing card. finishChapter / finishBonus
+// (src/levels/shared.js) fill `card` on campaign and bonus levels ('AS'…'KS'
+// for suit floors, '?', '??', '$', '$$' for the finale); without one (such as
+// a fixture in test/ui-levels.js), campaign floors fall back to chapter +
+// position and bonus floors to B1, B2, ...
 //
 // The floor's levels (catalog.js FLOOR) keep the card they had in the
 // campaign.

@@ -43,8 +43,6 @@ const jacksOrBetter = (h) => isStraight(h) || isFlush(h) || largestSet(h) >= 3 |
 export const LEVELS = [
   {
     id: 'hot-streak',
-    chapter: 4,
-    card: 'AS',
     title: 'Hot Streak',
     difficulty: 5,
     story: [
@@ -66,8 +64,6 @@ export const LEVELS = [
   },
   {
     id: 'high-roller',
-    chapter: 4,
-    card: '2S',
     title: 'High Roller',
     difficulty: 5,
     story: [
@@ -90,8 +86,6 @@ export const LEVELS = [
   },
   {
     id: 'burn-card',
-    chapter: 4,
-    card: '3S',
     title: 'Burn Card',
     difficulty: 3,
     story: [
@@ -114,8 +108,6 @@ export const LEVELS = [
   },
   {
     id: 'third-time-lucky',
-    chapter: 4,
-    card: '4S',
     title: 'Third Time Lucky',
     difficulty: 3,
     story: [
@@ -140,8 +132,6 @@ export const LEVELS = [
   },
   {
     id: 'full-house',
-    chapter: 4,
-    card: '5S',
     title: 'Full House',
     difficulty: 8,
     story: [
@@ -174,8 +164,6 @@ export const LEVELS = [
   },
   {
     id: 'the-wheel',
-    chapter: 4,
-    card: '6S',
     title: 'The Wheel',
     difficulty: 5,
     story: [
@@ -202,8 +190,6 @@ export const LEVELS = [
   },
   {
     id: 'calling-card',
-    chapter: 4,
-    card: '7S',
     title: 'Calling Card',
     difficulty: 6,
     story: [
@@ -233,8 +219,6 @@ export const LEVELS = [
   },
   {
     id: 'seven-heaven',
-    chapter: 4,
-    card: '8S',
     title: 'Seven Heaven',
     difficulty: 4,
     story: [
@@ -257,8 +241,6 @@ export const LEVELS = [
   },
   {
     id: 'suit-yourself',
-    chapter: 4,
-    card: '9S',
     title: 'Suit Yourself',
     difficulty: 4,
     story: [
@@ -287,8 +269,6 @@ export const LEVELS = [
   },
   {
     id: 'change-of-heart',
-    chapter: 4,
-    card: 'TS',
     title: 'Change of Heart',
     difficulty: 6,
     story: [
@@ -315,8 +295,6 @@ export const LEVELS = [
   },
   {
     id: 'next-in-line',
-    chapter: 4,
-    card: 'JS',
     title: 'Next in Line',
     difficulty: 6,
     story: [
@@ -342,8 +320,6 @@ export const LEVELS = [
   },
   {
     id: 'jacks-or-better',
-    chapter: 4,
-    card: 'QS',
     title: 'Jacks or Better',
     difficulty: 9,
     story: [
@@ -376,8 +352,6 @@ export const LEVELS = [
   },
   {
     id: 'house-record',
-    chapter: 4,
-    card: 'KS',
     title: 'House Record',
     difficulty: 10,
     story: [
@@ -425,4 +399,4 @@ const PAR = {
   'house-record': { croupiers: 31, rounds: 637 },
 };
 // END PAR
-finishChapter(LEVELS, PAR);
+finishChapter(LEVELS, PAR, 4);
