@@ -1,7 +1,7 @@
 // Helpers shared by the chapter modules in src/levels/. See docs/campaign.md
 // for the campaign plan and docs/architecture.md for the level format.
 import {
-  randomDeals, mixedDeals, rng, rankOf, suitOf, highValue, RANKS,
+  randomDeals, mixedDeals, rng, rankOf, suitOf, highValue, RANKS, SUITS,
 } from '../cards.js';
 
 // All hexes within `radius` of [cq, cr].
@@ -106,9 +106,9 @@ export function paletteThrough(newest) {
 
 export const CHAPTER_SUITS = { 1: 'H', 2: 'D', 3: 'C', 4: 'S', 5: null };
 export const FINALE_CARDS = ['?', '??', '$', '$$'];
-// The bonus deck's suits (A..K of each in turn, in BONUS order), matching the
-// order the level select groups them in.
-export const BONUS_SUITS = ['S', 'H', 'C', 'D'];
+// The bonus deck's suits (A..K of each in turn, in BONUS order), matching
+// SUITS (new deck suit order) and the order the level select groups them in.
+export const BONUS_SUITS = SUITS;
 
 // Attach par (from the module's PAR table), chapter/card numbers and defaults.
 export function finishChapter(levels, par, chapter) {

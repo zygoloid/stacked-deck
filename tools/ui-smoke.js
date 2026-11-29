@@ -2399,6 +2399,9 @@ try {
     const heads = await page.$$eval('.chapter h2', (els) => els.map((e) => e.textContent));
     check(/^♠\s*Spades/.test(heads[0] ?? '') || /^[♠♥♦♣]/.test(heads[0] ?? ''), `chapter headings name the suit: "${heads.join('" "')}"`);
     if (shots) await page.screenshot({ path: join(shots, '8-level-select-cards.png'), fullPage: true });
+    await showDeck(page, 'bonus');
+    const bonusHeads = await page.$$eval('.deck.bonus .chapter h2', (els) => els.map((e) => e.textContent[0]));
+    check(bonusHeads.slice(0, 4).join('') === '♠♦♣♥', `bonus deck groups suits in new deck order: "${bonusHeads.join(' ')}"`);
     await page.goto(base);
     await page.waitForSelector('.tile');
     const locked = await page.$$eval('.deck.campaign .tile.locked .tile-no', (els) => els.map((e) => e.textContent));
