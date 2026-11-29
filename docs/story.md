@@ -219,9 +219,9 @@ regulation; Ace Count does).
 | After a Pair | Small Pairs | Dmitri's theory of streaks |
 | Two by Two | Two Pair | the rival's brass section stays for breakfast |
 | Royalty | Lucky Seven | the minor royal and her bodyguards |
-| The Rest of the Deck | Four of a Kind | Commissioner Pryce audits the house deck |
+| The Rest of the Deck | Missing Card | Commissioner Pryce audits the house deck |
 | Crazy Eights | High Roller | the rival's old owner's favourite game; nobody calls a new suit |
-| Perfect Pair | Four of a Kind | the two-deck shoe; Sal Vellani's perfect pairs |
+| Perfect Pair | Missing Card | the two-deck shoe; Sal Vellani's perfect pairs |
 | Pot Luck | Crossed Wires and Hot Streak | the Marchetti twins play War for a pot |
 | Night Off | Off Suit | the suits croupier is back; now the flush croupier has the night off |
 | Skeleton Crew | Calling Card and Night Off | the suits and flush croupiers both off; the uncle asks only for hearts |
