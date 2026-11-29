@@ -5,15 +5,15 @@
 // docs/campaign.md for the plan and docs/architecture.md for the format.
 //
 // Level fields beyond the documented format:
-//   card: 'AH'..'KH' etc., or '?', '??', '$', '$$' (the floor's card)
-//   chapter: 1-5
+//   card: 'AH'..'KH' etc., or '?', '??', '$', '$$' (filled in by finishChapter / finishBonus)
+//   chapter: 1-5 (filled in by finishChapter)
 //   warRules: ['high'] | ['top'] | ['high', 'top'] (default ['high'])
 //   specialCards: special cards the player may put in shoes (default [])
 //
 // BONUS (src/levels/bonus.js) is the bonus deck: floors outside the campaign,
 // each with `unlockAfter` (an id or a list: campaign floors or other bonus floors)
-// and its own `card` in the bonus deck (A..K of spades, then of hearts, of a
-// second deck, in BONUS order, which is by difficulty; see docs/campaign.md).
+// and its own `card` in the bonus deck (A..K of each of BONUS_SUITS, then
+// FINALE_CARDS, in BONUS order, which is by difficulty; see docs/campaign.md).
 // Bonus floors have no `chapter`.
 //
 // FLOOR (src/levels/floor.js) is the floor: floors that left the campaign,
@@ -29,6 +29,7 @@ import { LEVELS as FLOOR_LEVELS } from './levels/floor.js';
 
 export {
   hexRange, hexRing, hexRect, makeTests, without, floorOf, paletteThrough,
+  CHAPTER_SUITS, FINALE_CARDS, BONUS_SUITS,
 } from './levels/shared.js';
 
 export const CHAPTERS = {
@@ -40,15 +41,9 @@ export const CHAPTERS = {
 };
 
 // Chapter number -> module name in src/levels/ (and tools/level-specs/,
-// test/mutants/), and the suit its floors are numbered in (null: the finale).
+// test/mutants/), and the bonus deck's module name.
 export const CHAPTER_FILES = { 1: 'hearts', 2: 'diamonds', 3: 'clubs', 4: 'spades', 5: 'finale' };
-export const CHAPTER_SUITS = { 1: 'H', 2: 'D', 3: 'C', 4: 'S', 5: null };
-export const FINALE_CARDS = ['?', '??', '$', '$$'];
-// The bonus deck's module name (src/levels/, tools/level-specs/, test/mutants/)
-// and its cards: A..K of spades, then of hearts, clubs and diamonds (the
-// order the level select groups them in), in BONUS order.
 export const BONUS_FILE = 'bonus';
-export const BONUS_SUITS = ['S', 'H', 'C', 'D'];
 
 export const LEVELS = [...HEARTS, ...DIAMONDS, ...CLUBS, ...SPADES, ...FINALE];
 export const BONUS = BONUS_LEVELS;

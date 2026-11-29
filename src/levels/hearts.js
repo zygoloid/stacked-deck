@@ -111,8 +111,6 @@ const F13 = [source([-4, 0], E), desk([0, 1])];
 export const LEVELS = [
   {
     id: 'first-night',
-    chapter: 1,
-    card: 'AH',
     title: 'Opening Night',
     difficulty: 1,
     // Players and desks stay bolted down across chapter 1 (movable desks debut at A♦ High Card).
@@ -149,8 +147,6 @@ export const LEVELS = [
   },
   {
     id: 'red-and-black',
-    chapter: 1,
-    card: '2H',
     title: 'Red and Black',
     difficulty: 1,
     // Where the players and desks stand is part of the puzzle: they can't be moved.
@@ -189,8 +185,6 @@ export const LEVELS = [
   },
   {
     id: 'two-at-a-time',
-    chapter: 1,
-    card: '3H',
     title: 'Two at a Time',
     difficulty: 1,
     boltDesks: true,
@@ -212,8 +206,6 @@ export const LEVELS = [
   },
   {
     id: 'thursdays-game',
-    chapter: 1,
-    card: '4H',
     title: 'Thursday\'s Game',
     difficulty: 3,
     boltDesks: true,
@@ -236,8 +228,6 @@ export const LEVELS = [
   },
   {
     id: 'threes-company',
-    chapter: 1,
-    card: '5H',
     title: 'Three\'s Company',
     difficulty: 2,
     boltDesks: true,
@@ -268,8 +258,6 @@ export const LEVELS = [
   },
   {
     id: 'in-the-black',
-    chapter: 1,
-    card: '6H',
     title: 'In the Black',
     difficulty: 4,
     boltDesks: true,
@@ -296,8 +284,6 @@ export const LEVELS = [
   },
   {
     id: 'top-and-bottom',
-    chapter: 1,
-    card: '7H',
     title: 'Top and Bottom',
     difficulty: 3,
     boltDesks: true,
@@ -315,8 +301,6 @@ export const LEVELS = [
   },
   {
     id: 'neighbours',
-    chapter: 1,
-    card: '8H',
     title: 'The Neighbours',
     difficulty: 3,
     boltDesks: true,
@@ -338,8 +322,6 @@ export const LEVELS = [
   },
   {
     id: 'lucky-seven',
-    chapter: 1,
-    card: '9H',
     title: 'Lucky Seven',
     difficulty: 5,
     boltDesks: true,
@@ -361,8 +343,6 @@ export const LEVELS = [
   },
   {
     id: 'sevens-and-eights',
-    chapter: 1,
-    card: 'TH',
     title: 'Sevens and Eights',
     difficulty: 3,
     boltDesks: true,
@@ -384,8 +364,6 @@ export const LEVELS = [
   },
   {
     id: 'seven-up',
-    chapter: 1,
-    card: 'JH',
     title: 'Seven Up',
     difficulty: 5,
     boltDesks: true,
@@ -407,8 +385,6 @@ export const LEVELS = [
   },
   {
     id: 'even-money',
-    chapter: 1,
-    card: 'QH',
     title: 'Even Money',
     difficulty: 7,
     boltDesks: true,
@@ -430,8 +406,6 @@ export const LEVELS = [
   },
   {
     id: 'lucky-number',
-    chapter: 1,
-    card: 'KH',
     title: 'Lucky Number',
     difficulty: 6,
     boltDesks: true,
@@ -475,4 +449,4 @@ const PAR = {
   'lucky-number': { croupiers: 11, rounds: 80 },
 };
 // END PAR
-finishChapter(LEVELS, PAR);
+finishChapter(LEVELS, PAR, 1);

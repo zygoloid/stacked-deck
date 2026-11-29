@@ -192,60 +192,60 @@ without them. Floors cut from the campaign keep their stories, reworded
 where a beat moved elsewhere (Every Other no longer withdraws the
 regulation; Ace Count does).
 
-| Card | Level | After | Beat |
-|---|---|---|---|
-| A♠ | Split Pot | Top Pair | the rival splits its pots; so does the house |
-| 2♠ | Checkerboard | Bottom Dealer | the Vellanis and the Kesslers at one table: red and black in turn |
-| 3♠ | Two Apart | Déjà Vu | the doormen's new game for their break |
-| 4♠ | Snap | Next in Line | the Marchetti twins play snap; the first card meets the mayor's 7 |
-| 5♠ | Three Apart | Two Apart | the cloakroom plays it one better |
-| 6♠ | Off Suit | Red Flush | the suits croupier is at a wedding; the uncle's red flushes |
-| 7♠ | Every Other | Ace Count | the string quartet's game for the bar |
-| 8♠ | Bookends | Burn Card | the doormen's game, hand against hand |
-| 9♠ | Top of the Heap | Top Dog | the doormen's game goes to their heads |
-| 10♠ | One Deck | Seven Heaven | the auditors have the card room; one deck in a bolted shoe |
-| J♠ | Penny Ante | Lucky Seven | Old Thursday's pension runs out again |
-| Q♠ | Cut to the Ace | Burn Card | Old Thursday's force: every long hand comes back with the ace of spades on top |
-| K♠ | Uneven Tables | Crossed Wires and Déjà Vu | the cousins stop playing in step |
-| A♥ | Four of a Kind | Déjà Vu | the city asks for one more game, from a shoe of several decks |
-| 2♥ | Missing Card | Four of a Kind | the bottom dealer palms a card from a fresh deck |
-| 3♥ | Dumbwaiter | One Deck and Déjà Vu | tables upstairs, desk downstairs, a bolted dumbwaiter between |
-| 4♥ | Counting Up | Déjà Vu | Old Thursday counts his way through the deck |
-| 5♥ | Ceasefire | Next in Line | Pryce bans War for a week; spades only |
-| 6♥ | Three in a Row | Next in Line and Déjà Vu | the mayor's napkin: three in a row |
-| 7♥ | In-Between | Low Kicker and One Deck | the uncle bets the middle at In-Between; the auditors have taken the War croupier's table away |
-| 8♥ | Rising | Every Other and Déjà Vu | the string quartet takes up scales |
-| 9♥ | Odds and Evens | Déjà Vu | Dmitri counts red cards; nought is even |
-| 10♥ | After a Pair | Small Pairs | Dmitri's theory of streaks |
-| J♥ | Two by Two | Two Pair | the rival's brass section stays for breakfast |
-| Q♥ | Royalty | Lucky Seven | the minor royal and her bodyguards |
-| K♥ | The Rest of the Deck | Four of a Kind | Commissioner Pryce audits the house deck |
-| A♣ | Crazy Eights | High Roller | the rival's old owner's favourite game; nobody calls a new suit |
-| 2♣ | Perfect Pair | Four of a Kind | the two-deck shoe; Sal Vellani's perfect pairs |
-| 3♣ | Pot Luck | Crossed Wires and Hot Streak | the Marchetti twins play War for a pot |
-| 4♣ | Night Off | Off Suit | the suits croupier is back; now the flush croupier has the night off |
-| 5♣ | Skeleton Crew | Calling Card and Night Off | the suits and flush croupiers both off; the uncle asks only for hearts |
-| 6♣ | No Kings | Skeleton Crew | both croupiers off at a No Kings rally; the players leave their kings at home |
-| 7♣ | One Up | Counting Up | Old Thursday's last (and best) trick |
-| 8♣ | Twenty-One Card Trick | One Up | Old Thursday's last trick wasn't: the chosen card always comes back 11th |
-| 9♣ | Round the Clock | Counting Up | Old Thursday goes round the clock |
-| 10♣ | Running Count | Ace Count and Hot Streak | the Kesslers count every card |
-| J♣ | Counterfeit | Perfect Pair | the Kesslers call every second copy a forgery |
-| Q♣ | Rank and File | Change of Heart | Dmitri looks over the paperwork; every hand filed in order; the aces argued out of the decks |
-| K♣ | Head Count | The Rest of the Deck | Pryce's regulation on honest labelling |
-| A♦ | Mirror Image | Crossed Wires and Déjà Vu | the Marchetti twins, a deck each |
-| 2♦ | Casino Numbers | Crossed Wires and Déjà Vu | the Owner counts in thirteens, with no zero |
-| 3♦ | Every Twenty-One | Casino Numbers | blackjack is coming, and Dmitri practises: a running total, a card paid every 21 |
-| 4♦ | Hit Me | Every Twenty-One | blackjack arrives in the house style, with no dealer to beat; Sal asks for five aces |
-| 5♦ | Punto Banco | Hit Me | Sal brings baccarat from out of town; naturals pay, and Dmitri won't keep the score |
-| 6♦ | Split the Difference | Casino Numbers | the bottom dealer and his cousin settle up |
-| 7♦ | Last In, First Out | Three Apart and The Rest of the Deck | the cloakroom's new attendant |
-| 8♦ | First Sighting | Four of a Kind | the mayor takes up birdwatching at the tables |
-| 9♦ | Times Tables | Casino Numbers | Dmitri finds the multiplication sheet |
-| 10♦ | Showdown | Mirror Image | Sal and Dmitri settle things at the table |
-| J♦ | Follow Suit | Showdown | Sal's uncle brings the family's trick-taking game, played without aces since a wedding |
-| Q♦ | Twice Shy | Mirror Image | the twins again; the Owner won't pay twice |
-| K♦ | Carry the One | Times Tables | two-digit casino numbers; totals of three cards |
+| Level | After | Beat |
+|---|---|---|
+| Split Pot | Top Pair | the rival splits its pots; so does the house |
+| Checkerboard | Bottom Dealer | the Vellanis and the Kesslers at one table: red and black in turn |
+| Two Apart | Déjà Vu | the doormen's new game for their break |
+| Snap | Next in Line | the Marchetti twins play snap; the first card meets the mayor's 7 |
+| Three Apart | Two Apart | the cloakroom plays it one better |
+| Off Suit | Red Flush | the suits croupier is at a wedding; the uncle's red flushes |
+| Every Other | Ace Count | the string quartet's game for the bar |
+| Bookends | Burn Card | the doormen's game, hand against hand |
+| Top of the Heap | Top Dog | the doormen's game goes to their heads |
+| One Deck | Seven Heaven | the auditors have the card room; one deck in a bolted shoe |
+| Penny Ante | Lucky Seven | Old Thursday's pension runs out again |
+| Cut to the Ace | Burn Card | Old Thursday's force: every long hand comes back with the ace of spades on top |
+| Uneven Tables | Crossed Wires and Déjà Vu | the cousins stop playing in step |
+| Four of a Kind | Déjà Vu | the city asks for one more game, from a shoe of several decks |
+| Missing Card | Four of a Kind | the bottom dealer palms a card from a fresh deck |
+| Dumbwaiter | One Deck and Déjà Vu | tables upstairs, desk downstairs, a bolted dumbwaiter between |
+| Counting Up | Déjà Vu | Old Thursday counts his way through the deck |
+| Ceasefire | Next in Line | Pryce bans War for a week; spades only |
+| Three in a Row | Next in Line and Déjà Vu | the mayor's napkin: three in a row |
+| In-Between | Low Kicker and One Deck | the uncle bets the middle at In-Between; the auditors have taken the War croupier's table away |
+| Rising | Every Other and Déjà Vu | the string quartet takes up scales |
+| Odds and Evens | Déjà Vu | Dmitri counts red cards; nought is even |
+| After a Pair | Small Pairs | Dmitri's theory of streaks |
+| Two by Two | Two Pair | the rival's brass section stays for breakfast |
+| Royalty | Lucky Seven | the minor royal and her bodyguards |
+| The Rest of the Deck | Four of a Kind | Commissioner Pryce audits the house deck |
+| Crazy Eights | High Roller | the rival's old owner's favourite game; nobody calls a new suit |
+| Perfect Pair | Four of a Kind | the two-deck shoe; Sal Vellani's perfect pairs |
+| Pot Luck | Crossed Wires and Hot Streak | the Marchetti twins play War for a pot |
+| Night Off | Off Suit | the suits croupier is back; now the flush croupier has the night off |
+| Skeleton Crew | Calling Card and Night Off | the suits and flush croupiers both off; the uncle asks only for hearts |
+| No Kings | Skeleton Crew | both croupiers off at a No Kings rally; the players leave their kings at home |
+| One Up | Counting Up | Old Thursday's last (and best) trick |
+| Twenty-One Card Trick | One Up | Old Thursday's last trick wasn't: the chosen card always comes back 11th |
+| Round the Clock | Counting Up | Old Thursday goes round the clock |
+| Running Count | Ace Count and Hot Streak | the Kesslers count every card |
+| Counterfeit | Perfect Pair | the Kesslers call every second copy a forgery |
+| Rank and File | Change of Heart | Dmitri looks over the paperwork; every hand filed in order; the aces argued out of the decks |
+| Head Count | The Rest of the Deck | Pryce's regulation on honest labelling |
+| Mirror Image | Crossed Wires and Déjà Vu | the Marchetti twins, a deck each |
+| Casino Numbers | Crossed Wires and Déjà Vu | the Owner counts in thirteens, with no zero |
+| Every Twenty-One | Casino Numbers | blackjack is coming, and Dmitri practises: a running total, a card paid every 21 |
+| Hit Me | Every Twenty-One | blackjack arrives in the house style, with no dealer to beat; Sal asks for five aces |
+| Punto Banco | Hit Me | Sal brings baccarat from out of town; naturals pay, and Dmitri won't keep the score |
+| Split the Difference | Casino Numbers | the bottom dealer and his cousin settle up |
+| Last In, First Out | Three Apart and The Rest of the Deck | the cloakroom's new attendant |
+| First Sighting | Four of a Kind | the mayor takes up birdwatching at the tables |
+| Times Tables | Casino Numbers | Dmitri finds the multiplication sheet |
+| Showdown | Mirror Image | Sal and Dmitri settle things at the table |
+| Follow Suit | Showdown | Sal's uncle brings the family's trick-taking game, played without aces since a wedding |
+| Twice Shy | Mirror Image | the twins again; the Owner won't pay twice |
+| Carry the One | Times Tables | two-digit casino numbers; totals of three cards |
 
 ## Notes for writers
 

@@ -31,8 +31,6 @@ const paired = (h) => { const n = rankCounts(h); return h.filter((c) => n.get(ra
 export const LEVELS = [
   {
     id: 'upper-hand',
-    chapter: 3,
-    card: 'AC',
     title: 'Upper Hand',
     difficulty: 4,
     story: [
@@ -59,8 +57,6 @@ export const LEVELS = [
   },
   {
     id: 'high-spade',
-    chapter: 3,
-    card: '2C',
     title: 'High Spade',
     difficulty: 6,
     story: [
@@ -87,8 +83,6 @@ export const LEVELS = [
   },
   {
     id: 'top-pair',
-    chapter: 3,
-    card: '3C',
     title: 'Top Pair',
     difficulty: 6,
     story: [
@@ -119,8 +113,6 @@ export const LEVELS = [
   },
   {
     id: 'new-rules',
-    chapter: 3,
-    card: '4C',
     title: 'New Rules',
     difficulty: 3,
     story: [
@@ -142,8 +134,6 @@ export const LEVELS = [
   },
   {
     id: 'bottom-dealer',
-    chapter: 3,
-    card: '5C',
     title: 'Bottom Dealer',
     difficulty: 4,
     story: [
@@ -166,8 +156,6 @@ export const LEVELS = [
   },
   {
     id: 'upside-down',
-    chapter: 3,
-    card: '6C',
     title: 'Upside Down',
     difficulty: 4,
     story: [
@@ -191,8 +179,6 @@ export const LEVELS = [
   },
   {
     id: 'second-fiddle',
-    chapter: 3,
-    card: '7C',
     title: 'Second Fiddle',
     difficulty: 5,
     story: [
@@ -220,8 +206,6 @@ export const LEVELS = [
   },
   {
     id: 'knockout',
-    chapter: 3,
-    card: '8C',
     title: 'Knockout',
     difficulty: 6,
     story: [
@@ -249,8 +233,6 @@ export const LEVELS = [
   },
   {
     id: 'low-ball',
-    chapter: 3,
-    card: '9C',
     title: 'Low Ball',
     difficulty: 7,
     story: [
@@ -278,8 +260,6 @@ export const LEVELS = [
   },
   {
     id: 'ace-count',
-    chapter: 3,
-    card: 'TC',
     title: 'Ace Count',
     difficulty: 5,
     story: [
@@ -307,8 +287,6 @@ export const LEVELS = [
   },
   {
     id: 'bottom-pair',
-    chapter: 3,
-    card: 'JC',
     title: 'Bottom Pair',
     difficulty: 6,
     story: [
@@ -339,8 +317,6 @@ export const LEVELS = [
   },
   {
     id: 'small-pairs',
-    chapter: 3,
-    card: 'QC',
     title: 'Small Pairs',
     difficulty: 7,
     story: [
@@ -371,8 +347,6 @@ export const LEVELS = [
   },
   {
     id: 'two-pair',
-    chapter: 3,
-    card: 'KC',
     title: 'Two Pair',
     difficulty: 7,
     story: [
@@ -424,4 +398,4 @@ const PAR = {
   'two-pair': { croupiers: 13, rounds: 104 },
 };
 // END PAR
-finishChapter(LEVELS, PAR);
+finishChapter(LEVELS, PAR, 3);

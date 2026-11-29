@@ -19,8 +19,8 @@ easy to forget.
   `difficulty` (which must match the Diff column of docs/campaign.md), then
   par croupiers; test/levels.js checks both. Exception: if bonus floor A opens
   bonus floor B (`unlockAfter`), B comes after A. Cards follow list order
-  (A♠..K♠, then A♥..), so reordering renumbers them; that's fine (saves are
-  keyed by id).
+  (A..K of each suit in BONUS_SUITS, filled in by finishBonus), so reordering
+  renumbers them; that's fine (saves are keyed by id).
 - `unlockAfter` is an id or a list of ids (campaign or bonus floors).
 - Par should be beatable and somewhat naive, not optimal.
 
