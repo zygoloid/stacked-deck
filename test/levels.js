@@ -390,22 +390,27 @@ FLOOR.forEach((level) => {
 // docs/campaign.md says. The bonus deck is in difficulty order, then par
 // croupiers (ties in any order), except that a floor comes straight after
 // the bonus floors it needs when they would otherwise come later.
-const docDiffs = new Map();
+const docDiffs = new Map(), docAfter = new Map();
 {
   const lines = readFileSync(new URL('../docs/campaign.md', import.meta.url), 'utf8').split('\n');
   lines.forEach((line, i) => {
     const cols = line.split('|').map((x) => x.trim());
-    const idCol = cols.indexOf('id'), diffCol = cols.indexOf('Diff');
+    const idCol = cols.indexOf('id'), diffCol = cols.indexOf('Diff'), afterCol = cols.indexOf('After');
     if (!line.startsWith('|') || idCol < 0 || diffCol < 0) return;
     for (let j = i + 2; lines[j]?.startsWith('|'); j++) {
       const c = lines[j].split('|').map((x) => x.trim());
       docDiffs.set(c[idCol], Number(c[diffCol]));
+      if (afterCol >= 0) docAfter.set(c[idCol], c[afterCol].split('+').map((x) => x.trim()).filter(Boolean));
     }
   });
 }
 for (const level of [...LEVELS, ...BONUS, ...FLOOR]) {
   check(Number.isInteger(level.difficulty) && level.difficulty >= 1 && level.difficulty <= 10, `${level.id}: difficulty is 1 to 10`);
   check(docDiffs.get(level.id) === level.difficulty, `${level.id}: difficulty ${level.difficulty} is the Diff in its docs/campaign.md row (${docDiffs.get(level.id)})`);
+}
+for (const level of BONUS) {
+  check(JSON.stringify(docAfter.get(level.id)) === JSON.stringify(unlockIds(level)),
+    `${level.id}: After in docs/campaign.md (${docAfter.get(level.id)}) matches unlockAfter (${unlockIds(level)})`);
 }
 // (The suit cards and the bonus finale's special cards are each in that
 // order on their own: the finale comes after the 52 suit cards whatever.)
