@@ -106,8 +106,9 @@ export function openEditor(root, ctx, level) {
   // The tutorial (first floors only; src/ui/coach.js), in a strip above the board.
   const coach = createCoach(level, { tapWord: tap, root: () => editorEl, changed: () => renderAll() });
   let clearedHere = false; // the floor was cleared since the editor opened
+  let bestClearedHere = Infinity;
   let fails = 0;           // runs that failed since then (a watched test, or the check of them all)
-  const coachState = () => ({ cells, round: sim?.round ?? 0, cleared: clearedHere, fails });
+  const coachState = () => ({ cells, round: sim?.round ?? 0, cleared: clearedHere, clearedCroupiers: bestClearedHere, fails });
 
   const par = level.par;
   // `expected` levels list the exact payouts (which may repeat, regroup or
@@ -580,6 +581,7 @@ export function openEditor(root, ctx, level) {
         const { index: found, isNew } = recordSolution(ls, checked, { croupiers, rounds }, level);
         ls.last = { croupiers, rounds };
         clearedHere = true;
+        bestClearedHere = Math.min(bestClearedHere, croupiers);
         ctx.persist();
         ctx.cloud?.levelChanged(level.id, { solved: true });
         ctx.cloud?.queueUploads();
@@ -623,6 +625,7 @@ export function openEditor(root, ctx, level) {
   // ---------- results ----------
   function showResults({ croupiers, rounds, prev, wasSolved, found, isNew }) {
     const next = ctx.nextLevel(level);
+    const tinker = coach.active();
     // This run's score, marked against par (✓, −1, +1).
     const row = (label, v, best, parV, prevV) => {
       const m = parMark(v, parV);
@@ -632,7 +635,7 @@ export function openEditor(root, ctx, level) {
           prevV !== undefined && v < prevV ? h('span', { class: 'res-new' }, 'new best') : null),
         h('div', { class: 'res-sub' }, `best ${best}`, parV != null ? ` · par ${parV}` : ''));
     };
-    const close = () => modal.replaceChildren();
+    const close = () => { modal.replaceChildren(); coach.relight(); };
     modal.replaceChildren(h('div', { class: 'modal-back', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
       h('div', { class: 'modal results' },
         h('div', { class: 'res-suits' }, '♠ ♦ ♣ ♥'),
@@ -652,10 +655,11 @@ export function openEditor(root, ctx, level) {
             onPick: (i) => { close(); loadSolution(i); }, height: 250,
           })),
         h('div', { class: 'modal-actions' },
-          h('button', { class: 'btn', onclick: () => { close(); leavePlay(); } }, 'Keep tinkering'),
+          h('button', { class: `btn${tinker ? ' gold' : ''}`, autofocus: tinker, onclick: () => { close(); leavePlay(); } }, 'Keep tinkering'),
           h('button', { class: 'btn', onclick: () => ctx.go('#/') }, 'All floors'),
-          next ? h('button', { class: 'btn gold', autofocus: true, onclick: () => ctx.go(`#/level/${next.id}/story`) }, `Next: ${next.title} →`) : null))));
-    modal.querySelector('.btn.gold, .btn')?.focus();
+          next ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go(`#/level/${next.id}/story`) }, `Next: ${next.title} →`) : null))));
+    coach.relight();
+    (modal.querySelector('.modal-actions .btn.gold') ?? modal.querySelector('.modal-actions .btn'))?.focus();
   }
 
   // ---------- dev mode (dev.js) ----------
@@ -2309,7 +2313,7 @@ export function openEditor(root, ctx, level) {
   function onKey(e) {
     if (e.defaultPrevented || e.target.closest?.('input, textarea, select, .list-field') || dialogOpen() || coach.blocking()) return;
     if (modal.firstChild) {
-      if (e.key === 'Escape') modal.replaceChildren();
+      if (e.key === 'Escape') { modal.replaceChildren(); coach.relight(); }
       return;
     }
     if (ctx.helpOpen()) return;

@@ -156,19 +156,37 @@ export const LEVELS = [
       'Your new croupier splits cards by suit. A suit you don\'t give a direction drops on the carpet, and cards on the carpet are gone for good.',
     ],
     brief: 'Pay every red card (hearts and diamonds) at desk X, and every black card (spades and clubs) at desk Y.',
-    // The tutorial, part 2: croupiers with several ports, and fixing
-    // mistakes. Nothing here says how to point Suits.
+    // The tutorial, part 2: croupiers with several ports, scoring on croupier
+    // count, and moving / undoing / deleting croupiers to tighten a build.
     tutorial: [
       { say: 'Two desks tonight, and each card must reach the right one, X or Y: the brief at the top says which.', ui: 'brief', until: 'next' },
-      { say: 'Place a Pass on the ringed hex, pointing east.', at: [-2, 0], side: E, until: { cell: { at: [-2, 0], fn: 'pass', out: { out: E } } } },
-      { say: 'Now the new croupier, Suits, on the ringed hex. The floor panel\'s list of croupiers says what each one does.', at: [-1, 0], until: { cell: { at: [-1, 0], fn: 'suits' } } },
-      { say: 'Suits has a port for each suit, and one (misc) for any card without an assigned direction. With it selected, each {click} on an edge points the highlighted port there and moves on to the next, and a {hold} on an edge opens a menu to pick which port points there. The panel lists its ports, with buttons for the six sides. A port pointing nowhere drops its cards on the carpet.', ui: 'ports', until: {
-          // Every suit pointed, or misc (which takes the rest).
-          any: [{ cell: { at: [-1, 0], fn: 'suits', out: { S: ANY, H: ANY, D: ANY, C: ANY } } }, { cell: { at: [-1, 0], fn: 'suits', out: { misc: ANY } } }],
+      {
+        say: 'Try starting with the new croupier, Suits, right next to the player. The floor panel\'s list of croupiers says what each one does.',
+        at: [-2, 0],
+        until: { any: [{ cell: { at: [-2, 0], fn: 'suits' } }, { cell: { at: [-1, 0], fn: 'suits' } }] },
+      },
+      {
+        say: 'Suits has a port for each suit, and one (misc) for any card without an assigned direction. With it selected, each {click} on an edge points the highlighted port there and moves on to the next, and a {hold} on an edge opens a menu to pick which port points there. The panel lists its ports, with buttons for the six sides. A port pointing nowhere drops its cards on the carpet.',
+        ui: 'ports',
+        until: {
+          // Every suit pointed, or misc (which takes the rest), on whichever hex Suits sits on.
+          any: [
+            { cell: { at: [-2, 0], fn: 'suits', out: { S: ANY, D: ANY, C: ANY, H: ANY } } },
+            { cell: { at: [-2, 0], fn: 'suits', out: { misc: ANY } } },
+            { cell: { at: [-1, 0], fn: 'suits', out: { S: ANY, D: ANY, C: ANY, H: ANY } } },
+            { cell: { at: [-1, 0], fn: 'suits', out: { misc: ANY } } },
+          ],
         },
       },
-      { say: 'Made a mistake? Undo takes back any change, a croupier can be dragged to another hex, and the 🗑 on a selected croupier\'s bar{kbd: (or the Delete key)} takes it away.', ui: 'undo', until: 'next' },
-      { say: 'Your turn: get every card to its desk. Once a machine passes the tests, it is also tried on a few random deals, so it has to follow the rule, not just the tests.', until: 'cleared' },
+      {
+        say: 'Your turn: get every card to its desk — Passes can carry them the rest of the way — then press play. Once a machine passes the tests, it is also tried on a few random deals, so it has to follow the rule, not just the tests.',
+        until: 'cleared',
+      },
+      {
+        say: 'That works — though floors are scored on croupiers and rounds, and par here is 2 croupiers. Can you get it down to 2? You can drag a croupier to another hex, Undo takes back any change, and 🗑 on a selected croupier\'s bar{kbd: (or the Delete key)} removes it.',
+        ui: 'undo',
+        until: 'par',
+      },
       // Out of the sequence: the first failed run points at where the rules are.
       { say: 'That run failed. Every floor\'s rules are written at the top of the screen, in the brief: it says exactly where each card must go.', ui: 'brief', on: 'failed', until: 'next' },
     ],

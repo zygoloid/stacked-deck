@@ -201,8 +201,8 @@ async function checkOneLevel(level, bonusSpecialsMap) {
       checkL(st.on === undefined || (st.on === 'failed' && st.until === 'next' && !st.at && !st.modal), `${where} on is 'failed', on a step that waits for Next and rings no hex`);
       const u = st.until;
       const cellOk = (x) => x && x.cell && Array.isArray(x.cell.at);
-      checkL(['next', 'ran', 'cleared'].includes(u) || cellOk(u) || (Array.isArray(u?.any) && u.any.length && u.any.every(cellOk)),
-        `${where} until is next, ran, cleared, { cell } or { any: [{ cell }, ...] }`);
+      checkL(['next', 'ran', 'cleared', 'par'].includes(u) || cellOk(u) || (Array.isArray(u?.any) && u.any.length && u.any.every(cellOk)),
+        `${where} until is next, ran, cleared, par, { cell } or { any: [{ cell }, ...] }`);
       const inRef = (x) => {
         const ref = cells.find((c) => key(c.at) === key(x.cell.at));
         return ref && (!x.cell.fn || (ref.fn ?? ref.kind) === x.cell.fn) &&
