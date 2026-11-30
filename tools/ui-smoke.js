@@ -947,7 +947,7 @@ try {
     const lv = LEVELS[1];
     const seq = (lv.tutorial ?? []).filter((st) => !st.on);
     const step = seq.findIndex((st) => st.ui === 'ports');
-    const before = seq.slice(0, step).filter((st) => st.until?.cell).map((st) => st.until.cell);
+    const before = seq.slice(0, step).map((st) => st.until?.cell ?? st.until?.any?.[0]?.cell).filter(Boolean);
     if (step >= 0 && before.length) {
       await page.goto(base);
       await page.evaluate(([id, cells]) => {
@@ -995,6 +995,78 @@ try {
       check((await page.textContent('.coach .coach-count')).trim() === `2 / ${seq.length}`, `${lv.id}: Got it goes back to the step it was on`);
       await page.evaluate(() => localStorage.removeItem('stacked-deck-coach'));
     }
+  }
+
+  // Red and Black's par-2 challenge: a 3-croupier clear focuses "Keep
+  // tinkering" in gold, closing the modal lights the Undo buttons on step 5/5,
+  // and clearing in 2 croupiers (either afterwards or on the first try)
+  // finishes the tutorial with "Next" in gold; leaving after a 3-croupier
+  // clear also marks the tutorial done.
+  {
+    const threeCells = [
+      { at: [-2, 0], kind: 'croupier', fn: 'suits', out: { H: 5, D: 5, S: 1, C: 1 } },
+      { at: [-1, -1], kind: 'croupier', fn: 'pass', out: { out: 0 } },
+      { at: [-2, 1], kind: 'croupier', fn: 'pass', out: { out: 0 } },
+    ];
+    const twoCells = [
+      { at: [-2, 0], kind: 'croupier', fn: 'pass', out: { out: 0 } },
+      { at: [-1, 0], kind: 'croupier', fn: 'suits', out: { H: 5, D: 5, S: 1, C: 1 } },
+    ];
+    await page.goto(base);
+    await page.evaluate((cells) => {
+      localStorage.removeItem('stacked-deck-coach');
+      localStorage.setItem('stacked-deck-v1', JSON.stringify({ levels: { 'red-and-black': { cells } } }));
+    }, threeCells);
+    await page.goto(`${base}?unlockall#/level/red-and-black`);
+    await page.waitForSelector('svg.board');
+    check((await page.textContent('.coach .coach-count')).trim() === '4 / 5', 'red-and-black: Suits at [-2,0] with pointed ports reaches step 4 / 5');
+    await page.click('.speeds .sp:last-child');
+    await page.waitForSelector('.modal.results', { timeout: 20000 });
+    check(((await page.textContent('.modal-actions .btn.gold')) || '').trim() === 'Keep tinkering' &&
+      await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Keep tinkering') &&
+      await page.locator('.coach-dim.on').count() === 0,
+    'red-and-black: clearing in 3 croupiers focuses "Keep tinkering" in gold without dimming over the modal');
+    await page.click('.modal-actions .btn.gold');
+    await page.waitForSelector('.coach-dim.on');
+    check((await page.textContent('.coach .coach-count')).trim() === '5 / 5' &&
+      await page.locator('.board-wrap .history.coach-glow').count() === 1,
+    'red-and-black: "Keep tinkering" returns to step 5 / 5 and lights Undo/Redo');
+
+    // Leaving after clearing in 3 croupiers marks the tutorial done so a later visit doesn't restart at 1 / 5.
+    await page.click('.topbar .btn.ghost');
+    await page.waitForSelector('.deck');
+    check(await page.evaluate(() => !!JSON.parse(localStorage.getItem('stacked-deck-coach') || '{}').done?.['red-and-black']),
+      'red-and-black: leaving the floor after a 3-croupier clear marks the tutorial done');
+
+    // Replay tutorial: 3-croupier clear -> Keep tinkering -> 2-croupier clear finishes with "Next" in gold.
+    await page.goto(`${base}?unlockall#/level/red-and-black/story`);
+    await page.click('.story-actions .coach-again');
+    await page.waitForSelector('svg.board');
+    await page.evaluate((cells) => {
+      const s = JSON.parse(localStorage.getItem('stacked-deck-v1') || '{}');
+      s.levels = { ...(s.levels || {}), 'red-and-black': { ...(s.levels?.['red-and-black'] || {}), cells } };
+      localStorage.setItem('stacked-deck-v1', JSON.stringify(s));
+    }, threeCells);
+    await page.reload();
+    await page.waitForSelector('svg.board');
+    await page.click('.speeds .sp:last-child');
+    await page.waitForSelector('.modal.results', { timeout: 20000 });
+    check(((await page.textContent('.modal-actions .btn.gold')) || '').trim() === 'Keep tinkering',
+      'red-and-black: Replay tutorial still challenges a 3-croupier clear even with an old par best');
+    await page.click('.modal-actions .btn.gold');
+    await page.evaluate((cells) => {
+      const s = JSON.parse(localStorage.getItem('stacked-deck-v1') || '{}');
+      s.levels['red-and-black'].cells = cells;
+      localStorage.setItem('stacked-deck-v1', JSON.stringify(s));
+    }, twoCells);
+    await page.reload();
+    await page.waitForSelector('svg.board');
+    await page.click('.speeds .sp:last-child');
+    await page.waitForSelector('.modal.results', { timeout: 20000 });
+    check(/^Next:/.test(((await page.textContent('.modal-actions .btn.gold')) || '').trim()) &&
+      await page.locator('.coach.hidden').count() === 1,
+    'red-and-black: clearing in 2 croupiers finishes the tutorial immediately with "Next" in gold');
+    await page.evaluate(() => localStorage.removeItem('stacked-deck-coach'));
   }
 
   // A one-step tutorial is a note: no count, no Skip; Got it puts it away.

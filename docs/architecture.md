@@ -266,7 +266,8 @@ of the editor (`play`, `tests`, `ports`, `roster`, `undo`, `brief`,
 `stats`) with a pulsing glow, and dims the rest of the screen but the strip
 (while the step waits for Next; for a moment on a step the player acts on);
 `until` is `'next'` (the player presses Next), `'ran'` (a test has
-run), `'cleared'` (since the editor opened), `{ cell: { at, fn, out? } }`
+run), `'cleared'` (since the editor opened), `'par'` (cleared in at most
+`par.croupiers` croupiers), `{ cell: { at, fn, out? } }`
 (that croupier there, with those ports; `'*'` for a port pointed anywhere),
 or `{ any: [...] }` (any one of those). `modal: true` (the first step only)
 shows that step as a dialog in the middle of the screen, which on Next flies
@@ -277,10 +278,11 @@ tutorial goes back to where it was (the second floor's: the rules are in the
 brief). Steps only go forward, and a player who is ahead skips the steps
 between: to a later step that is done when every croupier the steps before it
 ask for is in place too (so pressing play early doesn't skip the building),
-or to `'cleared'`. Back shows the steps before, skipped ones too, each with
-Next, until the player is back where they were. The last step is usually
-`'cleared'`: the results that follow would hide anything after it. Finishing or skipping
-it is remembered in this browser (`stacked-deck-coach`); the floor's story
+or to `'cleared'` / `'par'`. Back shows the steps before, skipped ones too, each with
+Next, until the player is back where they were. If a tutorial step remains
+after clearing (2♥'s par-2 challenge after a 3-croupier clear), the results
+dialog focuses "Keep tinkering" instead of "Next"; finishing, skipping, or
+leaving the floor after clearing is remembered in this browser (`stacked-deck-coach`), and the floor's story
 page offers it again (Replay the tutorial, on an empty floor). A tutorial of
 one step is a note (no count, no Skip, no Back, and Replay tutorial shows it
 over the floor as it is). `test/levels.js` checks the steps, and that every

@@ -13,6 +13,7 @@
 //   'next'                 the player presses Next
 //   'ran'                  a test has been run (a round or more)
 //   'cleared'              the floor is cleared (since the editor opened)
+//   'par'                  the floor is cleared in <= par.croupiers croupiers
 //   { cell: { at, fn, out? } }   a croupier `fn` at `at`, with these ports
 //                          pointed so (only the ports named; '*': anywhere)
 //   { any: [until, ...] }  any one of these
@@ -26,11 +27,11 @@
 // machine later changes (the player may well build it some other way). A
 // player who is ahead skips the steps between: to a later step that is done
 // when every croupier the steps before it ask for is in place too (so
-// pressing play early doesn't skip the building), or to 'cleared'. Back
-// shows the steps before (skipped ones too), each with Next, until the
+// pressing play early doesn't skip the building), or to 'cleared' / 'par'.
+// Back shows the steps before (skipped ones too), each with Next, until the
 // player is back at the one they had reached.
-// Finishing or skipping the tutorial is remembered in this browser; the
-// floor's story page offers it again (forgetTutorial).
+// Finishing or skipping the tutorial (or leaving the floor after clearing it)
+// is remembered in this browser; the floor's story page offers it again (forgetTutorial).
 import { h, uiScale } from './dom.js';
 import { CHANNEL } from '../build.js';
 
@@ -75,22 +76,6 @@ export function forgetTutorial(id) {
 const hexKey = ([q, r]) => `${q},${r}`;
 // A step that asks for a croupier.
 const builds = (until) => !!(until?.cell || until?.any);
-
-// Whether `state` ({ cells, round, cleared }) meets a step's `until`;
-// `acked`: Next was pressed on it.
-function met(until, state, acked) {
-  if (until === 'next') return acked;
-  if (until === 'ran') return state.round > 0;
-  if (until === 'cleared') return !!state.cleared;
-  if (until?.any) return until.any.some((u) => met(u, state, acked));
-  if (until?.cell) {
-    const want = until.cell;
-    const c = state.cells.find((x) => hexKey(x.at) === hexKey(want.at));
-    if (!c || (want.fn && (c.fn ?? c.kind) !== want.fn)) return false;
-    return Object.entries(want.out ?? {}).every(([port, side]) => (side === '*' ? c.out?.[port] !== undefined : c.out?.[port] === side));
-  }
-  return false;
-}
 
 // A rectangle with rounded corners, as an SVG path.
 function roundRect(x, y, w, h, r) {
@@ -140,6 +125,23 @@ export function createCoach(level, { tapWord, root, changed }) {
     if (byPlayer) changed();
   };
 
+  // Whether `state` ({ cells, round, cleared, clearedCroupiers }) meets a
+  // step's `until`; `acked`: Next was pressed on it.
+  function met(until, s, ack) {
+    if (until === 'next') return ack;
+    if (until === 'ran') return s.round > 0;
+    if (until === 'cleared') return !!s.cleared;
+    if (until === 'par') return !!s.cleared && (s.clearedCroupiers ?? Infinity) <= (level.par?.croupiers ?? Infinity);
+    if (until?.any) return until.any.some((u) => met(u, s, ack));
+    if (until?.cell) {
+      const want = until.cell;
+      const c = s.cells.find((x) => hexKey(x.at) === hexKey(want.at));
+      if (!c || (want.fn && (c.fn ?? c.kind) !== want.fn)) return false;
+      return Object.entries(want.out ?? {}).every(([port, side]) => (side === '*' ? c.out?.[port] !== undefined : c.out?.[port] === side));
+    }
+    return false;
+  }
+
   // Past every step that is done, and on to a later step the player has got
   // ahead to: one (not a Next) already done, with every croupier the steps
   // before it ask for in place (or the floor cleared). Looking back (index <
@@ -149,7 +151,7 @@ export function createCoach(level, { tapWord, root, changed }) {
     const built = (j) => steps.slice(0, j).every((st) => !builds(st.until) || met(st.until, state, false));
     for (let j = steps.length - 1; j > far; j--) {
       const u = steps[j].until;
-      if (u !== 'next' && met(u, state, false) && (u === 'cleared' || built(j))) { index = far = j; acked = false; break; }
+      if (u !== 'next' && met(u, state, false) && (u === 'cleared' || u === 'par' || built(j))) { index = far = j; acked = false; break; }
     }
     // Looking back, and the step reached is done: on from there.
     if (index < far && steps[far].until !== 'next' && met(steps[far].until, state, false)) { index = far; acked = false; }
@@ -297,7 +299,8 @@ export function createCoach(level, { tapWord, root, changed }) {
     lit = now;
     if (lit) { lit.classList.add('coach-glow'); dimRo?.observe(lit); }
     if (el.isConnected) dimRo?.observe(el);
-    const want = card || flying ? null : step;
+    const modalUp = !!root()?.querySelector('.modal-back');
+    const want = card || flying || modalUp ? null : step;
     if (want !== dimFor) {
       clearTimeout(dimTimer);
       dimFor = want;
@@ -325,6 +328,7 @@ export function createCoach(level, { tapWord, root, changed }) {
     // The hex (and edge) to ring on the board, or null.
     mark,
     destroy() {
+      if (on && state.cleared) finish();
       document.removeEventListener('keydown', onCardKey, true);
       removeEventListener('resize', scheduleDim);
       document.removeEventListener('scroll', scheduleDim, { capture: true });
