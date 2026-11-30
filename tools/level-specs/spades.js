@@ -85,17 +85,6 @@ export const SPECS = {
       pass([2, -2], SE), war([2, -1], { dealer: NW, out: { win: W } }),
     ],
   },
-  'seven-heaven': {
-    // Hand(4) turns a shoe of sevens into a stack of four; on top of the
-    // hand, seven of a kind means three sevens in the hand, and the cut takes
-    // the four off again. (Five sevens and eight of a kind work too, slower.)
-    cells: [
-      shoe([-1, -2], '7C', { out: SW }), c([-2, -1], 'hand', { n: 4, out: { out: SE } }),
-      c([-2, 0], 'gather', { under: W, out: { out: E } }),
-      c([-1, 0], 'kind', { n: 7, out: { yes: E } }),
-      c([0, 0], 'cut', { out: { bottom: E } }),
-    ],
-  },
   'suit-yourself': {
     // Split the cards by suit, and collect each suit in its own Hand(5): the
     // suits go S, D, C, H clockwise round the splitter from its NW side. (Only
@@ -110,6 +99,17 @@ export const SPECS = {
     links: [
       ['suits', 'S', 'hs'], ['suits', 'D', 'hd'], ['suits', 'C', 'hc'], ['suits', 'H', 'hh'],
       ['hs', 'out', 'desk'], ['hd', 'out', 'desk'], ['hc', 'out', 'desk'], ['hh', 'out', 'desk'],
+    ],
+  },
+  'seven-heaven': {
+    // Hand(4) turns a shoe of sevens into a stack of four; on top of the
+    // hand, seven of a kind means three sevens in the hand, and the cut takes
+    // the four off again. (Five sevens and eight of a kind work too, slower.)
+    cells: [
+      shoe([-1, -2], '7C', { out: SW }), c([-2, -1], 'hand', { n: 4, out: { out: SE } }),
+      c([-2, 0], 'gather', { under: W, out: { out: E } }),
+      c([-1, 0], 'kind', { n: 7, out: { yes: E } }),
+      c([0, 0], 'cut', { out: { bottom: E } }),
     ],
   },
   'change-of-heart': {
