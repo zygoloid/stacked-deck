@@ -156,8 +156,8 @@ under the cash tray, sealed with an ace of spades.
 | 5♠ | Full House | the council in the back room; the door |
 | 6♠ | The Wheel | Old Thursday's favourite straight |
 | 7♠ | Calling Card | spades in every hatband; sort |
-| 8♠ | Seven Heaven | the Owner's three sevens; hand |
-| 9♠ | Suit Yourself | Dmitri's spreadsheet of suits |
+| 8♠ | Suit Yourself | Dmitri's spreadsheet of suits; hand |
+| 9♠ | Seven Heaven | the Owner's three sevens |
 | 10♠ | Change of Heart | Old Thursday's birthday: hearts for spades |
 | J♠ | Next in Line | the mayor's napkin grows a column |
 | Q♠ | Jacks or Better | the rival's video poker machine, replaced by a croupier |

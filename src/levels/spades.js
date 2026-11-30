@@ -15,8 +15,8 @@ const L4 = [source([-2, 0], E), desk([0, 0])];
 const L5 = [source([0, 0], E), desk([1, -1])];
 const L6 = [source([-3, 0], E), desk([2, 0])];
 const L7 = [source([1, 1], NE), desk([1, -1])];
-const L8 = [source([-3, 0], E), desk([1, 0])];
-const L9 = [source([-3, 0], E), desk([0, -1])];
+const L8 = [source([-3, 0], E), desk([0, -1])];
+const L9 = [source([-3, 0], E), desk([1, 0])];
 const L10 = [source([-3, 0], E), desk([1, 0])];
 const L11 = [source([-3, 0], E), desk([2, 0])];
 const L12 = [source([-4, 0], E), desk([-2, 0])];
@@ -218,39 +218,18 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'seven-heaven',
-    title: 'Seven Heaven',
-    difficulty: 4,
-    story: [
-      'The Owner\'s note this week is three sevens long. A five-card hand with three or more sevens wins, and the note adds that the house is not superstitious.',
-      'Your newest croupier collects cards until she holds as many as you tell her, then deals the first of them out as one hand and keeps the rest for the next.',
-    ],
-    brief: 'Five-card hands. Pay out every hand with three or four 7s.',
-    handSize: 5,
-    floor: floorOf(hexRect(-3, 2, -7, 4), L8, [[-1, 1]]),
-    fixed: L8,
-    croupiers: paletteThrough('hand'),
-    warRules: ALL,
-    pays: (h) => countOf(h, '7') >= 3,
-    tests: makeTests({
-      handSize: 5, handsPerTest: 10,
-      fixed: [['7S 7D 7C 2H 3S', '7S 7D 2C 3H 4S', '7S 7D 7C 7H 2S', 'KS KD KC 2H 3S', '2S 7D 3C 7H 7S',
-        '8S 8D 8C 8H 7S', '6S 6D 7C 8H 8S', '7H 7C 2D 2S 2C', 'AS 7H 7D KC 7C', '7D 6D 5D 4D 3D']],
-      nRandom: 4, seed: 144,
-    }),
-  },
-  {
     id: 'suit-yourself',
     title: 'Suit Yourself',
     difficulty: 4,
     story: [
       'Dmitri has a new spreadsheet, with one column for each suit. Every card played tonight goes into its suit\'s column, in the order it was played, top card first, and every time a column reaches five cards, those five are a flush and the house pays them out as one hand, however many hands they came from.',
       'Then the column starts again. Cards left in a column at closing time stay with the house. Dmitri calls this fair; the Owner calls it accounting.',
+      'Your newest croupier collects cards until she holds as many as you tell her, then deals the first of them out as one hand and keeps the rest for the next.',
     ],
     brief: 'Five-card hands. Every time five cards of one suit have been played (since that suit last paid), pay out those five as one hand. Cards count in the order played, top card first.',
     handSize: 5,
-    floor: floorOf(hexRect(-3, 3, -7, 5), L9),
-    fixed: L9,
+    floor: floorOf(hexRect(-3, 3, -7, 5), L8),
+    fixed: L8,
     croupiers: paletteThrough('hand'),
     warRules: ALL,
     expected: flushesOf,
@@ -265,6 +244,27 @@ export const LEVELS = [
         ['AH KD QC JS 2H'],
       ],
       nRandom: 4, seed: 155,
+    }),
+  },
+  {
+    id: 'seven-heaven',
+    title: 'Seven Heaven',
+    difficulty: 4,
+    story: [
+      'The Owner\'s note this week is three sevens long. A five-card hand with three or more sevens wins, and the note adds that the house is not superstitious.',
+    ],
+    brief: 'Five-card hands. Pay out every hand with three or four 7s.',
+    handSize: 5,
+    floor: floorOf(hexRect(-3, 2, -7, 4), L9, [[-1, 1]]),
+    fixed: L9,
+    croupiers: paletteThrough('hand'),
+    warRules: ALL,
+    pays: (h) => countOf(h, '7') >= 3,
+    tests: makeTests({
+      handSize: 5, handsPerTest: 10,
+      fixed: [['7S 7D 7C 2H 3S', '7S 7D 2C 3H 4S', '7S 7D 7C 7H 2S', 'KS KD KC 2H 3S', '2S 7D 3C 7H 7S',
+        '8S 8D 8C 8H 7S', '6S 6D 7C 8H 8S', '7H 7C 2D 2S 2C', 'AS 7H 7D KC 7C', '7D 6D 5D 4D 3D']],
+      nRandom: 4, seed: 144,
     }),
   },
   {
@@ -391,8 +391,8 @@ const PAR = {
   'full-house': { croupiers: 13, rounds: 433 },
   'the-wheel': { croupiers: 6, rounds: 63 },
   'calling-card': { croupiers: 11, rounds: 212 },
-  'seven-heaven': { croupiers: 5, rounds: 180 },
   'suit-yourself': { croupiers: 9, rounds: 68 },
+  'seven-heaven': { croupiers: 5, rounds: 180 },
   'change-of-heart': { croupiers: 6, rounds: 696 },
   'next-in-line': { croupiers: 6, rounds: 133 },
   'jacks-or-better': { croupiers: 19, rounds: 147 },

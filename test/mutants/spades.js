@@ -43,10 +43,6 @@ export const MUTANTS = {
     'top card spade': (h) => suitOf(h[0]) === 'S', 'spade flush': (h) => h.every((c) => suitOf(c) === 'S'),
     'black card': (h) => h.some((c) => !isRed(c)),
   },
-  'seven-heaven': {
-    'two or more sevens': (h) => count(h, '7') >= 2, 'exactly three': (h) => count(h, '7') === 3,
-    'any three of a kind': (h) => largestSet(h) >= 3, 'any seven': (h) => has(h, '7'),
-  },
   // Expected-payout floors: mutants are (inputs) => payouts.
   'suit-yourself': {
     'flushes as dealt': (t) => t.filter((h) => isFlush(h)),
@@ -54,6 +50,10 @@ export const MUTANTS = {
     'hands of five in order': (t) => chunks(t.flat(), 5),
     'last five of a suit': (t) => groupBy(t.flat(), suitOf).flatMap((p) => p.length >= 5 ? [p.slice(-5)] : []),
     'one flush per suit': (t) => groupBy(t.flat(), suitOf).flatMap((p) => p.length >= 5 ? [p.slice(0, 5)] : []),
+  },
+  'seven-heaven': {
+    'two or more sevens': (h) => count(h, '7') >= 2, 'exactly three': (h) => count(h, '7') === 3,
+    'any three of a kind': (h) => largestSet(h) >= 3, 'any seven': (h) => has(h, '7'),
   },
   'change-of-heart': {
     'pay the spades': (t) => t.filter(([c]) => suitOf(c) === 'S'),

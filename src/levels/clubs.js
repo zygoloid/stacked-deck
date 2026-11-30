@@ -388,7 +388,7 @@ const PAR = {
   'top-pair': { croupiers: 5, rounds: 74 },
   'new-rules': { croupiers: 4, rounds: 53 },
   'bottom-dealer': { croupiers: 5, rounds: 77 },
-  'upside-down': { croupiers: 3, rounds: 63 },
+  'upside-down': { croupiers: 11, rounds: 98 },
   'second-fiddle': { croupiers: 4, rounds: 98 },
   'knockout': { croupiers: 17, rounds: 220 },
   'low-ball': { croupiers: 14, rounds: 103 },

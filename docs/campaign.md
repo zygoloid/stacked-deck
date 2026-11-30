@@ -52,8 +52,7 @@ into chapter 1 (Flush now comes after War):
 | 3♠ | burn | Burn Card |
 | 5♠ | the ticket door (technique) | Full House |
 | 7♠ | sort | Calling Card |
-| 8♠ | hand (n 1–13) | Seven Heaven |
-| 9♠ | payouts regrouped from several input hands | Suit Yourself |
+| 8♠ | hand (n 1–13); payouts regrouped from several input hands | Suit Yourself |
 | 10♠ | payouts made of house cards | Change of Heart |
 | `?` | monochrome joker (`specialCards: ['?']`) | Mind the Gap |
 | `??` | colour joker | One Card Short |
@@ -137,7 +136,7 @@ loses his own Tuesday game.
 | 3♣ | top-pair | Top Pair | set | 5 | high | pair or better, highest card in the largest set | K2 yes, duplicate, the copy's set pile is the gate's dealer, pay on lose (5/74) | 6 | yes |
 | 4♣ | new-rules | New Rules | top-card War | 5 | top | top card beats a 10 | top-card War vs a 10 shoe (4/53) | 3 | yes |
 | 5♣ | bottom-dealer | Bottom Dealer | in/out shuffles | 4 | top | bottom card beats a 10 | on 4 cards a cut only swaps the halves; in, in brings the bottom card up (in, cut too), then War vs a 10 (5/77) | 4 | yes (now 4-card hands) |
-| 6♣ | upside-down | Upside Down | **expected**, `ordered` | 5 | top | pay every hand in reverse order (card order checked) | completed cut, in, out reverses five cards (3/63); cutting into halves, reversing each (completed cut on 2, out + completed cut on 3) and stacking them also works (5) | 4 | new (replaces Fourth Street) |
+| 6♣ | upside-down | Upside Down | **expected**, `ordered` | 5 | top | pay every hand in reverse order (card order checked) | cut into the five single cards and gather them in reverse order (11/98). Cutting into halves, reversing each (completed cut on 2, out + completed cut on 3) and stacking them takes 5; completed cut, in, out does it in 3/63 | 4 | new (replaces Fourth Street) |
 | 7♣ | second-fiddle | Second Fiddle | a non-rotation | 5 | top | top card beats the second card | out-shuffle gives [a d b e c]; cut, so the halves' top cards are a and b; top-card War of the halves, winner and dealer's loser stack to the desk (4/98). Rotations never put a and b on different halves' tops | 5 | new |
 | 8♣ | knockout | Knockout | deal | 5 | top | holds an ace | deal to five singles round the dealer; each merge is a War, a gather and a pass (the winning card goes straight to the gather, the loser round the pass to its under side, so the better top card stays on top); four merges bring the best card up; final War vs a K (17/220). One War with all four ports to one side (winner on top) is a whole merge: 8 | 6 | yes |
 | 9♣ | low-ball | Low Ball | | 5 | top | every card beats a 5 | a chain of five top-card Wars, each card in turn against a 5 from its own shoe: a completed cut between Wars rotates the hand by two, so all five get a turn (14/103). Passing the 5 just beaten along as the next dealer saves the shoes: 10. Pryce loses; the regulation goes | 7 | yes |
@@ -159,8 +158,8 @@ Both War rules throughout.
 | 5♠ | full-house | Full House | the ticket door | 5 | full house | test a copy (K3, set, K2 on the rest), release, gate, door (13/433). The copy's decision comes at different depths, so verdicts overtake each other: this is where the door is needed | 8 | yes |
 | 6♠ | the-wheel | The Wheel | burn strips a ref | 5 | ace-to-five straights only | 6 on top → straight (only A–5 or 7–J and the like) → burn → beats a K (6/63) | 5 | new |
 | 7♠ | calling-card | Calling Card | sort | 5 | holds a spade | duplicate; sort the copy so a spade comes to the top; burn isolates the top card; suits turn it into a verdict (2 or A); gate. One decision, equal routes, no door (11/212; old par 14 with a door) | 6 | yes |
-| 8♠ | seven-heaven | Seven Heaven | hand | 5 | three or more 7s | shoe of 7s → Hand(4) → four 7s on top → K7 → cut (5/180); five 7s and K8 also work, slower; compare Lucky Number's loop | 4 | new |
-| 9♠ | suit-yourself | Suit Yourself | **expected**: regrouping | 5 | every five cards of one suit played (in play order, top card first) are paid as one hand; leftovers never | Suits to four sides (S, D, C, H clockwise from NW), a Hand(5) per suit, passes to the desk (9/68; giving spades and hearts the two shortest routes makes 9/66) | 4 | new (replaces After a Pair, now in the bonus deck) |
+| 8♠ | suit-yourself | Suit Yourself | hand; **expected**: regrouping | 5 | every five cards of one suit played (in play order, top card first) are paid as one hand; leftovers never | Suits to four sides (S, D, C, H clockwise from NW), a Hand(5) per suit, passes to the desk (9/68; giving spades and hearts the two shortest routes makes 9/66) | 4 | new (replaces After a Pair, now in the bonus deck) |
+| 9♠ | seven-heaven | Seven Heaven | a ref stack from Hand | 5 | three or more 7s | shoe of 7s → Hand(4) → four 7s on top → K7 → cut (5/180); five 7s and K8 also work, slower; compare Lucky Number's loop | 4 | new |
 | 10♠ | change-of-heart | Change of Heart | **expected**: house cards | 1 | for every spade, pay the heart of the same rank | a shoe stacked A♥..K♥ into Hand(13) makes a whole suit; gather a spade on top, Set pulls out [spade, heart], burn drops the spade by the desk (6/696). A suit kept circulating (duplicate, a `once` build) is much faster | 6 | new (replaces Bookends, now in the bonus deck) |
 | J♠ | next-in-line | Next in Line | windows: remembering the previous card | 1 | a card next in rank to the card before (the first card is compared with the dealer's 7) | duplicate: one copy into a gather, the other round a pass to its under side, where it waits as the previous card (a `once` shoe seeds a 7); straight; the cut's top card (the current one) to the desk (6/133). Duplicate with both ports one way into Hand(2) makes the windows in 5 | 6 | new |
 | Q♠ | jacks-or-better | Jacks or Better | everything, no door | 5 | video poker: a pair of jacks or better, or any better hand | straight / flush / K3 pay directly; K2 no drops; pairs: copy → set → burn → K2 (two pair) or the lone pair card vs a 10 (high pair); release; gate. A pass beside the second K2 matches the War vs the 10, so every route from the last decision takes the same time and no door is needed (19/147) | 9 | new |
@@ -680,7 +679,7 @@ references came to (par croupiers):
   6 as the sandwich); Penny Ante 10 with a cut per stage (9 sharing one);
   Royalty 13 with three single-ref stages (10 with the sandwich and a shared
   cut).
-* Expected floors: Upside Down 3 (cut, in, out; 5 splitting the halves);
+* Expected floors: Upside Down 11 (pure cut and gather; 5 splitting into halves and reversing each; 3 with cut, in, out);
   Ace Count 13 with three copy-test-cut stages on 3-card hands (5-card hands
   would need five stages, 18 plus passes); Suit Yourself 9 (four Hand(5)
   croupiers, four passes: a desk can't be next to more than two of the
