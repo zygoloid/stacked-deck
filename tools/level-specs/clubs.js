@@ -50,11 +50,19 @@ export const SPECS = {
     ],
   },
   'upside-down': {
-    // A completed cut, an in-shuffle and an out-shuffle reverse five cards.
-    // (Cutting into halves, reversing each and stacking them also works.)
+    // Cut into the five single cards and gather them back in reverse order.
+    // (Cutting into halves and reversing each with shuffles takes 5; a
+    // completed cut, an in-shuffle and an out-shuffle do it in 3.)
     cells: [
-      c([-2, 0], 'cut', { out: { top: E, bottom: E } }), c([-1, 0], 'inshuffle', { out: { out: E } }),
-      c([0, 0], 'outshuffle', { out: { out: E } }),
+      c([-2, 0], 'cut', { out: { top: NE, bottom: SE } }),
+      c([-1, -1], 'cut', { out: { bottom: E, top: NE } }), pass([0, -2], SE),
+      c([0, -1], 'gather', { under: NW, out: { out: E } }),
+      c([-2, 1], 'cut', { out: { top: NE, bottom: E } }),
+      c([-1, 1], 'cut', { out: { bottom: E, top: SE } }), pass([-1, 2], NE),
+      c([0, 1], 'gather', { under: SW, out: { out: NW } }),
+      pass([-1, 0], E),
+      c([0, 0], 'gather', { under: W, out: { out: NE } }),
+      c([1, -1], 'gather', { under: W, out: { out: SE } }),
     ],
   },
   'second-fiddle': {
