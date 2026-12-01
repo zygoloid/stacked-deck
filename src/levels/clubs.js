@@ -1,24 +1,24 @@
 // Chapter 3 (clubs): House Rules. Copies of a hand (duplicate), sets,
-// Commissioner Pryce's top-card regulation (4♣ to 9♣) with the riffles and
-// the deal it calls for, the first floors that pay something other than the
-// hands dealt (Upside Down, Ace Count), and finally verdict cards: a copy decides, a
-// released card carries the verdict, the original is paid at a gate.
-// See docs/campaign.md for the plan.
+// riffles on Upside Down (4♣), Commissioner Pryce's top-card regulation
+// (5♣ to 8♣) and the deal it calls for, lifting the regulation on Four Sevens
+// (9♣, where top-card and high-card War work together), Ace Count, and finally
+// verdict cards: a copy decides, a released card carries the verdict, the
+// original is paid at a gate. See docs/campaign.md for the plan.
 import {
-  hexRange, hexRect, makeTests, floorOf, source, desk, E,
+  hexRange, hexRect, makeTests, dealtTests, floorOf, source, desk, E,
   hv, high, spadesOf, paletteThrough, finishChapter,
 } from './shared.js';
-import { rankOf, rankCounts } from '../cards.js';
+import { RANKS, fullDeck, shuffled, rankOf, rankCounts, largestSet } from '../cards.js';
 
 const F1 = [source([-2, 0], E), desk([2, 0])];
 const F2 = [source([-3, 0], E), desk([1, 0])];
 const F3 = [source([-3, 0], E), desk([2, 0])];
-const F4 = [source([-2, 0], E), desk([2, 0])];
+const F4 = [source([-3, 0], E), desk([1, 0])];
 const F5 = [source([-3, 0], E), desk([2, 0])];
 const F6 = [source([-3, 0], E), desk([1, 0])];
-const F7 = [source([-3, 0], E), desk([1, 0])];
-const F8 = [source([-1, 0], E), desk([-2, -1])];
-const F9 = [source([-3, 0], E), desk([3, 0])];
+const F7 = [source([-1, 0], E), desk([-2, -1])];
+const F8 = [source([-3, 0], E), desk([3, 0])];
+const F9 = [source([-4, 0], E), desk([3, -1])];
 const F10 = [source([-3, 0], E), desk([1, -2])];
 const F11 = [source([-2, -1], E), desk([3, -2])];
 const F12 = [source([-4, -1], E), desk([3, -2])];
@@ -27,6 +27,40 @@ const F13 = [source([-3, -1], E), desk([3, -2])];
 // Rank counts as a sorted shape, e.g. '1,2,2' for two pair.
 const shape = (h) => [...rankCounts(h).values()].sort().join();
 const paired = (h) => { const n = rankCounts(h); return h.filter((c) => n.get(rankOf(c)) >= 2); };
+function beatsFourSevens(h) {
+  const ls = largestSet(h);
+  if (ls >= 5) return true;
+  if (ls < 4) return false;
+  const q = [...rankCounts(h).entries()].find(([, n]) => n === 4)[0];
+  const v = hv(q + 'S');
+  return v > 7 || (v === 7 && high(h) > 9);
+}
+function quadDeals(rand, nTests) {
+  const FOCUS = ['5', '6', '7', '7', '7', '8', '9', 'K', 'A'];
+  return Array.from({ length: nTests }, () => {
+    const pool = shuffled([...fullDeck(), ...fullDeck()], rand);
+    const take = (pred) => { const i = pool.findIndex(pred); return i >= 0 ? pool.splice(i, 1)[0] : null; };
+    const hands = [];
+    for (let k = 0; k < 10; k++) {
+      const roll = rand();
+      const h = [];
+      if (roll < 0.15) {
+        const r = RANKS[Math.floor(rand() * 13)];
+        for (let m = 0; m < 5; m++) { const x = take((c) => rankOf(c) === r); if (x) h.push(x); }
+      } else if (roll < 0.65) {
+        const r = FOCUS[Math.floor(rand() * FOCUS.length)];
+        for (let m = 0; m < 4; m++) { const x = take((c) => rankOf(c) === r); if (x) h.push(x); }
+        const kickRanks = r === '7' ? '6899TJA' : RANKS.join('');
+        const kr = kickRanks[Math.floor(rand() * kickRanks.length)];
+        const kx = take((c) => rankOf(c) !== r && rankOf(c) === kr) ?? take((c) => rankOf(c) !== r);
+        if (kx) h.push(kx);
+      }
+      while (h.length < 5) h.push(pool.pop());
+      hands.push(shuffled(h, rand));
+    }
+    return hands;
+  });
+}
 
 export const LEVELS = [
   {
@@ -112,24 +146,26 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'new-rules',
-    title: 'New Rules',
-    difficulty: 3,
+    id: 'upside-down',
+    title: 'Upside Down',
+    difficulty: 4,
     story: [
-      'The city Gaming Commission has visited. Commissioner Pryce left with a fruit basket, an envelope, and a new regulation: until further notice, War is played by the top card only.',
-      'Your War croupiers can still play, but they look only at the first card of each hand.',
+      'The Kessler crew have brought their own dealer, who deals from the bottom of the deck on Sundays. Today is Sunday, and he would like every five-card hand handed to him upside down, so that the card he deals first is the one that came last.',
+      'Tonight the chip desk pays every five-card hand, but upside down: bottom card on top, top card at the bottom, and the cashier checks the order of every card.',
+      'Two new croupiers riffle a hand: they split it in half and interleave the halves perfectly. The out-shuffle keeps the top card on top; the in-shuffle does not.',
     ],
-    brief: 'Five-card hands. Pay out every hand whose top card beats a 10. (Top-card War only.)',
+    brief: 'Five-card hands. Pay out every hand upside down: its cards in reverse order, the bottom card on top. (Order counts.)',
     handSize: 5,
-    floor: floorOf(hexRange(2), F4),
+    floor: floorOf(hexRect(-2, 2, -7, 5), F4),
     fixed: F4,
-    croupiers: paletteThrough('set'),
-    warRules: ['top'],
-    pays: (h) => hv(h[0]) > 10,
+    croupiers: paletteThrough('inshuffle'),
+    expected: (inputs) => inputs.map((h) => [...h].reverse()),
+    ordered: true,
     tests: makeTests({
       handSize: 5, handsPerTest: 10,
-      fixed: [['TS AS AD AC AH', 'JS 2S 3S 4S 5S', 'AH 2H 3H 4H 5H', '9D KD KC KH KS', 'QC 2C 3C 4C 5C', 'TD JD QD KD AD']],
-      nRandom: 4, seed: 117,
+      fixed: [['2S 3D 4C 5H 6S', 'AS KD QC JH TS', '7S 7D 7C 7H 2S', 'AH 2H 3H 4H 5H', 'KS 2D KC 3H KD',
+        '9S 8D 7C 6H 5S', 'JS 2D 3C 4H JD', 'QS QD 2C 3H 4S']],
+      nRandom: 4, seed: 144,
     }),
   },
   {
@@ -137,8 +173,8 @@ export const LEVELS = [
     title: 'Bottom Dealer',
     difficulty: 4,
     story: [
-      'The Kessler crew have brought their own dealer, who deals from the bottom of the deck and sees nothing wrong with it. Rather than argue, the Owner pays the bottom card: a four-card hand wins if its bottom card beats a 10.',
-      'Two new croupiers riffle a hand: they split it in half and interleave the halves perfectly. The out-shuffle keeps the top card on top; the in-shuffle does not. Top-card War is still the law.',
+      'The city Gaming Commission has visited. Commissioner Pryce left with a fruit basket, an envelope, and a new regulation: until further notice, War is played by the top card only — your War croupiers look only at the first card of each hand.',
+      'The Kesslers\' bottom dealer has a cousin who deals weekday nights and sees nothing wrong with the new rule. Rather than argue, the Owner pays the bottom card: a four-card hand wins if its bottom card beats a 10.',
     ],
     brief: 'Four-card hands. Pay out every hand whose bottom card beats a 10. (Top-card War only.)',
     handSize: 4,
@@ -155,29 +191,6 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'upside-down',
-    title: 'Upside Down',
-    difficulty: 4,
-    story: [
-      'The bottom dealer has a cousin, who also deals from the bottom, but only on Sundays. Today is Sunday. He would like every hand handed to him upside down, so that the card he deals first is the one that came last.',
-      'The Owner likes a family business. Tonight the chip desk pays every five-card hand, but upside down: bottom card on top, top card at the bottom. The cashier checks the order of every card.',
-    ],
-    brief: 'Five-card hands. Pay out every hand upside down: its cards in reverse order, the bottom card on top. (Order counts.)',
-    handSize: 5,
-    floor: floorOf(hexRect(-2, 2, -7, 5), F6),
-    fixed: F6,
-    croupiers: paletteThrough('inshuffle'),
-    warRules: ['top'],
-    expected: (inputs) => inputs.map((h) => [...h].reverse()),
-    ordered: true,
-    tests: makeTests({
-      handSize: 5, handsPerTest: 10,
-      fixed: [['2S 3D 4C 5H 6S', 'AS KD QC JH TS', '7S 7D 7C 7H 2S', 'AH 2H 3H 4H 5H', 'KS 2D KC 3H KD',
-        '9S 8D 7C 6H 5S', 'JS 2D 3C 4H JD', 'QS QD 2C 3H 4S']],
-      nRandom: 4, seed: 144,
-    }),
-  },
-  {
     id: 'second-fiddle',
     title: 'Second Fiddle',
     difficulty: 5,
@@ -187,8 +200,8 @@ export const LEVELS = [
     ],
     brief: 'Five-card hands. Pay out every hand whose top card beats its second card. (Top-card War only.)',
     handSize: 5,
-    floor: floorOf(hexRect(-2, 2, -7, 5), F7),
-    fixed: F7,
+    floor: floorOf(hexRect(-2, 2, -7, 5), F6),
+    fixed: F6,
     croupiers: paletteThrough('inshuffle'),
     warRules: ['top'],
     pays: (h) => hv(h[0]) > hv(h[1]),
@@ -214,8 +227,8 @@ export const LEVELS = [
     ],
     brief: 'Five-card hands. Pay out every hand containing an ace. (Top-card War only.)',
     handSize: 5,
-    floor: floorOf(hexRect(-3, 2, -6, 5), F8),
-    fixed: F8,
+    floor: floorOf(hexRect(-3, 2, -6, 5), F7),
+    fixed: F7,
     croupiers: paletteThrough('deal'),
     warRules: ['top'],
     pays: (h) => h.some((c) => rankOf(c) === 'A'),
@@ -241,8 +254,8 @@ export const LEVELS = [
     ],
     brief: 'Five-card hands. Pay out every hand in which every card beats a 5. (Top-card War only.)',
     handSize: 5,
-    floor: floorOf(hexRect(-3, 3, -8, 7), F9),
-    fixed: F9,
+    floor: floorOf(hexRect(-3, 3, -8, 7), F8),
+    fixed: F8,
     croupiers: paletteThrough('deal'),
     warRules: ['top'],
     pays: (h) => h.every((c) => hv(c) > 5),
@@ -259,12 +272,39 @@ export const LEVELS = [
     }),
   },
   {
+    id: 'four-sevens',
+    title: 'Four Sevens',
+    difficulty: 6,
+    story: [
+      'Commissioner Pryce lost his own game on Tuesday. On Wednesday his regulation was withdrawn "pending review", and nobody expects the review. War croupiers may play by the high card or by the top card again, whichever you ask for.',
+      'To celebrate, the house has shuffled two decks together for a high-stakes table. Only four or five of a kind wins tonight, and it has to beat the house\'s benchmark hand: four 7s with a 9. Aces are high, and a tie with the benchmark loses.',
+    ],
+    brief: 'Five-card hands from two decks. Pay out every four or five of a kind that beats four 7s with a 9 (every five of a kind, four 8s or better, or four 7s whose fifth card beats a 9).',
+    handSize: 5,
+    decks: 2,
+    floor: floorOf(hexRect(-2, 2, -8, 8), F9),
+    fixed: F9,
+    croupiers: paletteThrough('deal'),
+    warRules: ['high', 'top'],
+    pays: beatsFourSevens,
+    tests: dealtTests({
+      deal: quadDeals,
+      fixed: [
+        ['7S 7D 7C 7H TS', '7S 7D 7C 7H 9S', '7S 7D 7C 7H 2S', '8S 8D 8C 8H 2S', '6S 6D 6C 6H AS',
+          '5S 5D 5C 5H KS', '7S 7D 7C 7H 7S', '2S 2D 2C 2H 2S', 'KS KD KC KH QS', '9S 9D 9C TH TS'],
+        ['AS 7S 7D 7C 7H', '9H 7S 7D 7C 7H', '2D 8S 8D 8C 8H', 'AH 6S 6D 6C 6H', '3S 3D 3C 4H 5S',
+          'TS TD TC TH 2C', '7C 8C 7D 7H 7S', 'JS 7S 7D 7C 7H', '4S 4D 4C 4H 4S', '6C 6D 6H 6S TD'],
+      ],
+      nRandom: 4, seed: 147,
+    }),
+  },
+  {
     id: 'ace-count',
     title: 'Ace Count',
     difficulty: 5,
     story: [
-      'Commissioner Pryce lost his own game on Tuesday. On Wednesday his regulation was withdrawn "pending review", and nobody expects the review. War croupiers may play by the high card or by the top card again, whichever you ask for.',
-      'The Kesslers have stopped asking whether the house hides aces and started counting them. So tonight the house pays by the ace: a three-card hand is paid out once for every ace in it. Two aces, two payouts of the same hand; no aces, nothing.',
+      'The Kesslers have stopped asking whether the house hides aces and started counting them. Tonight the house pays by the ace: a three-card hand is paid out once for every ace in it.',
+      'Two aces, two payouts of the same hand; no aces, nothing. With the regulation gone, nobody asks which card you looked at.',
     ],
     brief: 'Three-card hands. Pay out every hand once for each ace it holds (a hand with two aces is paid out twice).',
     handSize: 3,
@@ -386,12 +426,12 @@ const PAR = {
   'upper-hand': { croupiers: 4, rounds: 90 },
   'high-spade': { croupiers: 6, rounds: 101 },
   'top-pair': { croupiers: 5, rounds: 74 },
-  'new-rules': { croupiers: 4, rounds: 53 },
-  'bottom-dealer': { croupiers: 5, rounds: 77 },
   'upside-down': { croupiers: 11, rounds: 98 },
+  'bottom-dealer': { croupiers: 5, rounds: 77 },
   'second-fiddle': { croupiers: 4, rounds: 98 },
   'knockout': { croupiers: 17, rounds: 220 },
   'low-ball': { croupiers: 14, rounds: 103 },
+  'four-sevens': { croupiers: 16, rounds: 94 },
   'ace-count': { croupiers: 13, rounds: 112 },
   'bottom-pair': { croupiers: 11, rounds: 94 },
   'small-pairs': { croupiers: 14, rounds: 91 },

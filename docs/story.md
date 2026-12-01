@@ -98,20 +98,21 @@ whole floor, and two blocks away a rival casino switches on its neon.
 | Q♦ | Royal Flush | forty years of waiting |
 | K♦ | Acey-Deucey | the Vellani family game; the rival's neon |
 
-## Chapter 3 ♣ House Rules (duplicate, set, top-card War, shuffles, deal)
+## Chapter 3 ♣ House Rules (duplicate, set, shuffles, top-card War, deal)
 
 The rival casino opens with a brass band and free shrimp, and the regulars
 waver; the Owner answers with ever more generous house games, and you learn
-to copy a hand and let the copy decide. Commissioner Pryce takes an envelope
-and leaves a regulation: War by the top card only (4♣ to 9♣). The Kesslers'
-bottom dealer and his cousin get their own games, so you learn the riffles,
-and the string quartet's second violin gets his; the bottom dealer's cousin
+to copy a hand and let the copy decide. The Kesslers' Sunday bottom dealer
 wants his hands upside down, the first night the desk pays something other
-than the hands as dealt. The knockout brings the best card to the top;
-Pryce's Tuesday game, Low Ball, turns it upside down, and Pryce loses it. The
-next day the regulation is withdrawn "pending review", and the Kesslers,
-who have stopped asking about aces and started counting them, are paid once
-per ace.
+than the hands as dealt, and two new croupiers riffle a hand. Then
+Commissioner Pryce takes an envelope and leaves a regulation: War by the top
+card only (5♣ to 8♣). The bottom dealer's weekday cousin and the string
+quartet's second violin get their own games; the knockout brings the best
+card to the top; Pryce's Tuesday game, Low Ball, turns it upside down, and
+Pryce loses it. On Wednesday the regulation is withdrawn "pending review":
+the house celebrates with a two-deck table beating four sevens and a nine,
+and the Kesslers, who have stopped asking about aces and started counting
+them, are paid once per ace.
 The chapter ends with verdict cards: a copy of the hand decides, a released
 card carries the verdict, and the original is paid or not at a gate. Old
 Thursday comes back from the rival's, and the rival throws its last big night.
@@ -121,13 +122,13 @@ Thursday comes back from the rival's, and the rival throws its last big night.
 | A♣ | Upper Hand | the rival opens; "Be generous"; duplicate |
 | 2♣ | High Spade | the Owner's birthday; the regulars drift back |
 | 3♣ | Top Pair | the rival pays pairs; the Owner's answer; set |
-| 4♣ | New Rules | Pryce's regulation: top-card War only |
-| 5♣ | Bottom Dealer | the Kesslers' bottom dealer; riffles |
-| 6♣ | Upside Down | the bottom dealer's cousin; the desk pays hands reversed |
-| 7♣ | Second Fiddle | the string quartet's second violin |
-| 8♣ | Knockout | the Kesslers still want their aces; deal |
-| 9♣ | Low Ball | Pryce's Tuesday game; somebody tells him |
-| 10♣ | Ace Count | the regulation is withdrawn; both War rules; the Kesslers count aces |
+| 4♣ | Upside Down | the Kesslers' Sunday bottom dealer; the desk pays hands reversed; riffles |
+| 5♣ | Bottom Dealer | Pryce's regulation (top-card War only); the bottom dealer's weekday cousin |
+| 6♣ | Second Fiddle | the string quartet's second violin |
+| 7♣ | Knockout | the Kesslers still want their aces; deal |
+| 8♣ | Low Ball | Pryce's Tuesday game; somebody tells him |
+| 9♣ | Four Sevens | the regulation is withdrawn; both War rules; two decks against four sevens and a nine |
+| 10♣ | Ace Count | the Kesslers count aces |
 | J♣ | Bottom Pair | the bottom dealer again; verdict cards |
 | Q♣ | Small Pairs | Old Thursday is back from the rival's |
 | K♣ | Two Pair | the rival casino's last big night |
@@ -137,9 +138,11 @@ Thursday comes back from the rival's, and the rival throws its last big night.
 The rival casino's neon goes dark and its owner now deals for you on
 Tuesdays, bringing his habit of burning a card and, later, a video poker
 machine. "The house remembers": the mayor's records and superstitions need
-memory, a shoe that deals once, and shoe decks that run in order. The council
-meets in the back room over a full house, admitted through the ticket door.
-Old Thursday wants the wheel; the Vellanis and the Kesslers stop fighting and
+memory, a shoe that deals once, and shoe decks that run in order. A doorman
+unhooks a velvet rope for two waiting queues in turn, and the council meets
+in the back room over a full house, admitted through the ticket door. With
+the council, the mayor, and both families sharing the room, suits pull rank
+for seats near the bar; then the Vellanis and the Kesslers stop fighting and
 both wear spades in their hatbands. Dmitri's spreadsheet gets a column per
 suit, and the house pays flushes built across many hands; for Old
 Thursday's birthday every spade played is changed at the desk for the heart
@@ -152,12 +155,12 @@ under the cash tray, sealed with an ace of spades.
 | A♠ | Hot Streak | the rival folds, its owner deals for you; "the house remembers" |
 | 2♠ | High Roller | the mayor's records |
 | 3♠ | Burn Card | the rival's old owner burns a card; burn |
-| 4♠ | Third Time Lucky | the mayor's superstition about threes |
-| 5♠ | Full House | the council in the back room; the door |
-| 6♠ | The Wheel | Old Thursday's favourite straight |
-| 7♠ | Calling Card | spades in every hatband; sort |
-| 8♠ | Suit Yourself | Dmitri's spreadsheet of suits; hand |
-| 9♠ | Seven Heaven | the Owner's three sevens |
+| 4♠ | Third Time Lucky | the mayor's superstition about threes, counting inside each hand |
+| 5♠ | Velvet Rope | the doorman at the velvet rope waves tables A and B through in turn |
+| 6♠ | Full House | the council in the back room; the door |
+| 7♠ | Pulling Rank | seats near the bar by suit order |
+| 8♠ | Calling Card | spades in every hatband; sort |
+| 9♠ | Suit Yourself | Dmitri's spreadsheet of suits; hand |
 | 10♠ | Change of Heart | Old Thursday's birthday: hearts for spades |
 | J♠ | Next in Line | the mayor's napkin grows a column |
 | Q♠ | Jacks or Better | the rival's video poker machine, replaced by a croupier |
@@ -178,7 +181,7 @@ opening night.
 | Floor | Level | Beat |
 |---|---|---|
 | ? | Mind the Gap | the deeds; the monochrome joker |
-| ?? | One Card Short | the colour joker; Sal's uncle's last game |
+| ?? | One Card Short | the colour joker repairs five-card straight-flush draws; Sal's uncle's last game |
 | $ | Red Carpet | the front advertising card; the Vellanis' party |
 | $$ | Déjà Vu | the back advertising card; the last note is signed by you |
 
@@ -190,7 +193,7 @@ cast and the moment they unlock (the rival's split pots after Top Pair, the city
 Déjà Vu), but they never move the plot, so the campaign reads the same
 without them. Floors cut from the campaign keep their stories, reworded
 where a beat moved elsewhere (Every Other no longer withdraws the
-regulation; Ace Count does).
+regulation; Four Sevens does).
 
 | Level | After | Beat |
 |---|---|---|
@@ -199,6 +202,7 @@ regulation; Ace Count does).
 | Two Apart | Déjà Vu | the doormen's new game for their break |
 | Snap | Next in Line | the Marchetti twins play snap; the first card meets the mayor's 7 |
 | Three Apart | Two Apart | the cloakroom plays it one better |
+| Seven Heaven | Suit Yourself | the Owner's three sevens |
 | Off Suit | Red Flush | the suits croupier is at a wedding; the uncle's red flushes |
 | Every Other | Ace Count | the string quartet's game for the bar |
 | Bookends | Burn Card | the doormen's game, hand against hand |

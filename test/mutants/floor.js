@@ -1,10 +1,12 @@
 // Mutants for the floor's levels (floors that left the campaign); see
 // test/mutants/shared.js.
 import { rankOf, suitOf, rankValue, isStraight, isFlush, largestSet } from '../../src/cards.js';
-import { hv, high, isRed, has, countsOf } from './shared.js';
+import { hv, high, isRed, has, count, countsOf } from './shared.js';
 
 const r = (h) => rankOf(h[0]);
 const s = (h) => suitOf(h[0]);
+const wheel = (h) => 'A2345'.split('').every((x) => count(h, x) === 1);
+const draw = (h) => isFlush(h) && isStraight([...h, '?']);
 
 export const MUTANTS = {
   // Chapter 1's first floors.
@@ -45,6 +47,26 @@ export const MUTANTS = {
     '9 to K': (h) => high(h) >= 9 && high(h) <= 13, '10 to Q': (h) => high(h) >= 10 && high(h) <= 12,
     '8 to Q': (h) => high(h) >= 8 && high(h) <= 12, '9 to J': (h) => high(h) >= 9 && high(h) <= 11,
     'top card': (h) => hv(h[0]) >= 9 && hv(h[0]) <= 12,
+  },
+  // Chapters 3–5 retired floors.
+  'new-rules': { 'high card': (h) => high(h) > 10, 'ties pay': (h) => hv(h[0]) >= 10 },
+  'third-time-lucky': {
+    'first of three': (h, b) => b.length % 3 === 0, 'second of three': (h, b) => b.length % 3 === 1,
+    'every other': (h, b) => b.length % 2 === 1, 'third hand only': (h, b) => b.length === 2,
+    'from the third on': (h, b) => b.length >= 2,
+  },
+  'the-wheel': {
+    'any straight': (h) => isStraight(h), 'straight with an ace': (h) => isStraight(h) && has(h, 'A'),
+    'ace and a five': (h) => has(h, 'A') && has(h, '5'), 'all five or lower': (h) => h.every((c) => rankValue(c) <= 5),
+    'wheel or 2-6': (h) => wheel(h) || '23456'.split('').every((x) => count(h, x) === 1),
+    'suited wheel': (h) => wheel(h) && isFlush(h),
+  },
+  'straight-flush-draw': {
+    'already a straight flush': (h) => isFlush(h) && isStraight(h),
+    'flush': (h) => isFlush(h), 'straight draw': (h) => isStraight([...h, '?']),
+    'no inside draws': (h) => isFlush(h) && isStraight(h),
+    'aces high only': (h) => draw(h) && !(h.some((c) => rankOf(c) === 'A') && h.some((c) => '2345'.includes(rankOf(c)))),
+    'two wild cards': (h) => isFlush(h) && isStraight([...h, '?', '?']),
   },
 };
 
