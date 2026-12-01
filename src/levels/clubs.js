@@ -36,24 +36,36 @@ function beatsFourSevens(h) {
   return v > 7 || (v === 7 && high(h) > 9);
 }
 function quadDeals(rand, nTests) {
-  const FOCUS = ['5', '6', '7', '7', '7', '8', '9', 'K', 'A'];
+  const FIVE_RANKS = RANKS.filter((r) => r !== '7');
+  const QUAD_FOCUS = ['5', '6', '7', '7', '7', '8', '9', 'K', 'A'];
   return Array.from({ length: nTests }, () => {
     const pool = shuffled([...fullDeck(), ...fullDeck()], rand);
+    // The house's hand (four 7s and a 9) has already been dealt from the shoe.
+    for (const r of ['7', '7', '7', '7', '9']) {
+      pool.splice(pool.findIndex((c) => rankOf(c) === r), 1);
+    }
     const take = (pred) => { const i = pool.findIndex(pred); return i >= 0 ? pool.splice(i, 1)[0] : null; };
+    const countInPool = (r) => pool.reduce((n, c) => n + (rankOf(c) === r ? 1 : 0), 0);
     const hands = [];
     for (let k = 0; k < 10; k++) {
       const roll = rand();
       const h = [];
       if (roll < 0.15) {
-        const r = RANKS[Math.floor(rand() * 13)];
-        for (let m = 0; m < 5; m++) { const x = take((c) => rankOf(c) === r); if (x) h.push(x); }
+        const avail = FIVE_RANKS.filter((r) => countInPool(r) >= 5);
+        if (avail.length) {
+          const r = avail[Math.floor(rand() * avail.length)];
+          for (let m = 0; m < 5; m++) h.push(take((c) => rankOf(c) === r));
+        }
       } else if (roll < 0.65) {
-        const r = FOCUS[Math.floor(rand() * FOCUS.length)];
-        for (let m = 0; m < 4; m++) { const x = take((c) => rankOf(c) === r); if (x) h.push(x); }
-        const kickRanks = r === '7' ? '6899TJA' : RANKS.join('');
-        const kr = kickRanks[Math.floor(rand() * kickRanks.length)];
-        const kx = take((c) => rankOf(c) !== r && rankOf(c) === kr) ?? take((c) => rankOf(c) !== r);
-        if (kx) h.push(kx);
+        const avail = QUAD_FOCUS.filter((r) => countInPool(r) >= 4);
+        if (avail.length) {
+          const r = avail[Math.floor(rand() * avail.length)];
+          for (let m = 0; m < 4; m++) h.push(take((c) => rankOf(c) === r));
+          const kickRanks = r === '7' ? '6899TJA' : RANKS.join('');
+          const kr = kickRanks[Math.floor(rand() * kickRanks.length)];
+          const kx = take((c) => rankOf(c) !== r && rankOf(c) === kr) ?? take((c) => rankOf(c) !== r);
+          if (kx) h.push(kx);
+        }
       }
       while (h.length < 5) h.push(pool.pop());
       hands.push(shuffled(h, rand));
@@ -277,9 +289,9 @@ export const LEVELS = [
     difficulty: 6,
     story: [
       'Commissioner Pryce lost his own game on Tuesday. On Wednesday his regulation was withdrawn "pending review", and nobody expects the review. War croupiers may play by the high card or by the top card again, whichever you ask for.',
-      'To celebrate, the house has shuffled two decks together for a high-stakes table. Only four or five of a kind wins tonight, and it has to beat the house\'s benchmark hand: four 7s with a 9. Aces are high, and a tie with the benchmark loses.',
+      'To celebrate, the Owner has shuffled two decks together and dealt the house\'s hand face up on the baize: four 7s and a 9. Only four or five of a kind wins tonight, and it has to beat the house\'s hand — aces high, and a tie goes to the house.',
     ],
-    brief: 'Five-card hands from two decks. Pay out every four or five of a kind that beats four 7s with a 9 (every five of a kind, four 8s or better, or four 7s whose fifth card beats a 9).',
+    brief: 'Five-card hands from two decks (after the house\'s four 7s and a 9). Pay out every four or five of a kind that beats four 7s with a 9: five of a kind, four 8s or better, or the other four 7s with a kicker above 9.',
     handSize: 5,
     decks: 2,
     floor: floorOf(hexRect(-2, 2, -8, 8), F9),
@@ -290,10 +302,15 @@ export const LEVELS = [
     tests: dealtTests({
       deal: quadDeals,
       fixed: [
-        ['7S 7D 7C 7H TS', '7S 7D 7C 7H 9S', '7S 7D 7C 7H 2S', '8S 8D 8C 8H 2S', '6S 6D 6C 6H AS',
-          '5S 5D 5C 5H KS', '7S 7D 7C 7H 7S', '2S 2D 2C 2H 2S', 'KS KD KC KH QS', '9S 9D 9C TH TS'],
-        ['AS 7S 7D 7C 7H', '9H 7S 7D 7C 7H', '2D 8S 8D 8C 8H', 'AH 6S 6D 6C 6H', '3S 3D 3C 4H 5S',
-          'TS TD TC TH 2C', '7C 8C 7D 7H 7S', 'JS 7S 7D 7C 7H', '4S 4D 4C 4H 4S', '6C 6D 6H 6S TD'],
+        ['7S 7D 7C 7H TS', '8S 8S 8D 8H 2S', '6S 6D 6C 6H AS', '2D 2C 2H 2D 2C', '5S 5D 5C 5H KS',
+          'KS KD KC KH QS', '9S 9D 9C TH TC', 'AH 4S 4D 4C 4H', '3D JS JD JC JH', 'AC AD QH QD 3S'],
+        ['9H 7S 7D 7C 7H', '6S 6D 6C 6H 6S', '2D 8S 8D 8C 8H', '3S 3D 3C 4H 5S', '9C 9D 9H 9S 2C',
+          'AS AD AC KH KS', 'TS TD TC TH 3H', 'AH 5C 5D 5H 5S', 'QS QD QC QH 4C', 'JC JD JH KC KD'],
+        ['7C 8C 7D 7H 7S', '4S 4D 4C 4H 4S', '6C 6D 6H 6S TD', '8S 8D 8H 8D 8S', 'AD 5S 5D 5C 5H',
+          'JS JD JC JH 2H', 'KS KD KC 2S 2D', 'AS AD AC AH 3S', 'QS QD QC 9C TS', '3C 3D 3H 3S KC'],
+        // winners back to back, then losers back to back
+        ['AS 7S 7S 7D 7H', '3S 3D 3C 3H 3S', '2C 8S 8D 8C 8H', '9S 9D 9C 9H 4D', 'TS TD TC TH 5C',
+          'AH 6S 6D 6C 6H', 'KS 5D 5C 5H 5S', 'QD 4S 4C 4H 4D', 'AC AD AH KH KD', 'QS QC QH JC JD'],
       ],
       nRandom: 4, seed: 147,
     }),
@@ -431,7 +448,7 @@ const PAR = {
   'second-fiddle': { croupiers: 4, rounds: 98 },
   'knockout': { croupiers: 17, rounds: 220 },
   'low-ball': { croupiers: 14, rounds: 103 },
-  'four-sevens': { croupiers: 16, rounds: 94 },
+  'four-sevens': { croupiers: 16, rounds: 125 },
   'ace-count': { croupiers: 13, rounds: 112 },
   'bottom-pair': { croupiers: 11, rounds: 94 },
   'small-pairs': { croupiers: 14, rounds: 91 },
