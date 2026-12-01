@@ -1,11 +1,15 @@
 // Mutants and door levels for chapter 3 (clubs). See test/mutants/shared.js.
-import { rankOf, suitOf, rankValue, largestSet } from '../../src/cards.js';
+import { rankOf, suitOf, rankValue, rankCounts, largestSet } from '../../src/cards.js';
 import { hv, high, low, has, countsOf, setOf } from './shared.js';
 
 const spades = (h) => h.filter((c) => suitOf(c) === 'S');
 const rv = (c) => rankValue(c);
 const highIn = (h, idx) => Math.max(...idx.map((i) => hv(h[i])));
 const pairedRanks = (h) => setOf(h).map(hv);
+const quadVal = (h, val = hv) => {
+  const e = [...rankCounts(h).entries()].find(([, n]) => n === 4);
+  return e ? val(e[0] + 'S') : 0;
+};
 
 export const MUTANTS = {
   'upper-hand': {
@@ -25,17 +29,16 @@ export const MUTANTS = {
     'highest card paired': (h) => h.filter((c) => hv(c) === high(h)).length >= 2,
     'no pair counts': (h) => high(setOf(h)) === high(h),
   },
-  'new-rules': { 'high card': (h) => high(h) > 10, 'ties pay': (h) => hv(h[0]) >= 10 },
-  'bottom-dealer': {
-    'top card': (h) => hv(h[0]) > 10, 'high card': (h) => high(h) > 10, 'ties pay': (h) => hv(h[3]) >= 10,
-    'second from bottom': (h) => hv(h[2]) > 10, 'second card': (h) => hv(h[1]) > 10,
-  },
   // Expected-payout floors: mutants are (inputs) => payouts.
   'upside-down': {
     'unchanged': (t) => t,
     'bottom card to the top': (t) => t.map((h) => [h[4], ...h.slice(0, 4)]),
     'top card to the bottom': (t) => t.map((h) => [...h.slice(1), h[0]]),
     'ends swapped': (t) => t.map((h) => [h[4], ...h.slice(1, 4), h[0]]),
+  },
+  'bottom-dealer': {
+    'top card': (h) => hv(h[0]) > 10, 'high card': (h) => high(h) > 10, 'ties pay': (h) => hv(h[3]) >= 10,
+    'second from bottom': (h) => hv(h[2]) > 10, 'second card': (h) => hv(h[1]) > 10,
   },
   'second-fiddle': {
     'beats the bottom card': (h) => hv(h[0]) > hv(h[4]), 'ties pay': (h) => hv(h[0]) >= hv(h[1]),
@@ -50,6 +53,14 @@ export const MUTANTS = {
     'ties pay': (h) => low(h) >= 5, 'aces low': (h) => Math.min(...h.map(rv)) > 5,
     'top card': (h) => hv(h[0]) > 5, 'high card': (h) => high(h) > 5,
     'four of five': (h) => h.filter((c) => hv(c) > 5).length >= 4,
+  },
+  'four-sevens': {
+    'ties pay': (h) => largestSet(h) >= 5 || quadVal(h) > 7 || (quadVal(h) === 7 && high(h) >= 9),
+    'any four 7s': (h) => largestSet(h) >= 5 || quadVal(h) >= 7,
+    'four 8s or better only': (h) => largestSet(h) >= 5 || quadVal(h) > 7,
+    'no five of a kind': (h) => largestSet(h) === 4 && (quadVal(h) > 7 || (quadVal(h) === 7 && high(h) > 9)),
+    'high card beats 7': (h) => largestSet(h) >= 4 && high(h) > 7,
+    'aces low': (h) => largestSet(h) >= 5 || quadVal(h, rv) > 7 || (quadVal(h, rv) === 7 && Math.max(...h.map(rv)) > 9),
   },
   'ace-count': {
     'once per hand with an ace': (t) => t.filter((h) => has(h, 'A')),

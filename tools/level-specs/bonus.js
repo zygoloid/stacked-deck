@@ -678,6 +678,17 @@ export const SPECS = {
       c([-1, 0], 'set', { out: { set: E, rest: SE } }), pass([-1, 1], NE),
     ],
   },
+  'seven-heaven': {
+    // Hand(4) turns a shoe of sevens into a stack of four; on top of the
+    // hand, seven of a kind means three sevens in the hand, and the cut takes
+    // the four off again. (Five sevens and eight of a kind work too, slower.)
+    cells: [
+      shoe([-1, -2], '7C', { out: SW }), c([-2, -1], 'hand', { n: 4, out: { out: SE } }),
+      c([-2, 0], 'gather', { under: W, out: { out: E } }),
+      c([-1, 0], 'kind', { n: 7, out: { yes: E } }),
+      c([0, 0], 'cut', { out: { bottom: E } }),
+    ],
+  },
   'every-other': {
     // Deal the copy's 1st and 3rd cards to the gate and the others onto the
     // floor (an in-shuffle and a cut also isolate them).

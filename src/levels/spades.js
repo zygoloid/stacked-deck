@@ -1,22 +1,25 @@
 // Chapter 4 (spades): The House Always Wins. Memory (a shoe that deals once,
-// the champion loop), shoe decks as sequences, the ticket door, burn, sort
-// and hand, flushes regrouped across hands and house hearts paid for spades,
-// windows, then the big machines: Jacks or Better and the house record. See docs/campaign.md for the plan.
+// the champion loop), burn, shoe decks as sequences (Third Time Lucky),
+// stream-gating doors (Velvet Rope, Full House), hand-tagging (Pulling Rank),
+// sort and hand, flushes regrouped across hands and house hearts paid for
+// spades, windows, then the big machines: Jacks or Better and House Record.
+// See docs/campaign.md for the plan.
 import {
-  hexRange, hexRect, makeTests, floorOf, source, desk, E, NW, NE,
+  hexRange, hexRect, makeTests, dealtTests, floorOf, source, desk, E, NW, NE,
   hv, high, one, spadesOf, countOf, paletteThrough, finishChapter,
 } from './shared.js';
-import { rankOf, suitOf, largestSet, rankCounts, isFlush, isStraight } from '../cards.js';
+import { SUITS, fullDeck, shuffled, rankOf, suitOf, largestSet, rankCounts, isFlush, isStraight } from '../cards.js';
 
+const seated = (at, out, seat) => ({ ...source(at, out), seat });
 const L1 = [source([-2, 0], E), desk([1, 0])];
 const L2 = [source([0, 0], E), desk([3, 0])];
 const L3 = [source([-2, 0], E), desk([1, 0])];
-const L4 = [source([-2, 0], E), desk([0, 0])];
-const L5 = [source([0, 0], E), desk([1, -1])];
-const L6 = [source([-3, 0], E), desk([2, 0])];
-const L7 = [source([1, 1], NE), desk([1, -1])];
-const L8 = [source([-3, 0], E), desk([0, -1])];
-const L9 = [source([-3, 0], E), desk([1, 0])];
+const L4 = [source([-3, 0], E), desk([2, 0])];
+const L5 = [seated([-3, -1], E, 0), seated([-3, 2], E, 1), seated([-3, 0], E, 2), desk([2, -1])];
+const L6 = [source([0, 0], E), desk([1, -1])];
+const L7 = [source([-4, 0], E), desk([4, 0])];
+const L8 = [source([1, 1], NE), desk([1, -1])];
+const L9 = [source([-3, 0], E), desk([0, -1])];
 const L10 = [source([-3, 0], E), desk([1, 0])];
 const L11 = [source([-3, 0], E), desk([2, 0])];
 const L12 = [source([-4, 0], E), desk([-2, 0])];
@@ -25,7 +28,48 @@ const L13 = [source([0, 0], NW), desk([-1, -2])];
 const ALL = ['high', 'top'];
 const last = (before) => before[before.length - 1];
 const shape = (h) => [...rankCounts(h).values()].sort().join();
-const wheel = (h) => 'A2345'.split('').every((r) => countOf(h, r) === 1);
+function velvetRope(inputs) {
+  const qs = [[], []], calls = [];
+  inputs.forEach((h, i) => {
+    if (!h) return;
+    if (i % 3 < 2) qs[i % 3].push(h);
+    else calls.push(rankOf(h[0]) === 'A' ? 0 : 1);
+  });
+  const idx = [0, 0];
+  return calls.map((s) => qs[s][idx[s]++]);
+}
+function velvetDeals(rand, nTests) {
+  return Array.from({ length: nTests }, () => {
+    const deck = shuffled(fullDeck(), rand);
+    const aces = deck.filter((c) => rankOf(c) === 'A');
+    const twos = deck.filter((c) => rankOf(c) === '2');
+    const rest = deck.filter((c) => rankOf(c) !== 'A' && rankOf(c) !== '2');
+    const nA = 1 + Math.floor(rand() * 4);
+    const nB = Math.max(1, Math.min(4, 6 + Math.floor(rand() * 3) - nA));
+    const tickets = shuffled([...aces.slice(0, nA), ...twos.slice(0, nB)], rand);
+    const aHands = Array.from({ length: nA }, (_, i) => rest.slice(3 * i, 3 * i + 3));
+    const bHands = Array.from({ length: nB }, (_, i) => rest.slice(3 * (nA + i), 3 * (nA + i) + 3));
+    const out = [];
+    for (let k = 0; k < tickets.length; k++) out.push(aHands[k] ?? null, bHands[k] ?? null, [tickets[k]]);
+    return out;
+  });
+}
+const velvetFixed = (calls, aList, bList) => {
+  const out = [];
+  for (let k = 0; k < calls.length; k++) out.push(aList[k] ?? null, bList[k] ?? null, calls[k]);
+  return out;
+};
+function suited3Deals(rand, nTests) {
+  return Array.from({ length: nTests }, () => {
+    const deck = shuffled(fullDeck(), rand);
+    const hands = [];
+    for (const s of SUITS) {
+      const sc = deck.filter((c) => suitOf(c) === s);
+      for (let k = 0; k < 3; k++) hands.push(sc.slice(3 * k, 3 * k + 3));
+    }
+    return shuffled(hands, rand);
+  });
+}
 // Every five cards of one suit, in the order played (top card first), as
 // one hand; leftovers are never paid.
 function flushesOf(inputs) {
@@ -107,27 +151,60 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'third-time-lucky',
+    id: 'lucky-three',
     title: 'Third Time Lucky',
-    difficulty: 3,
+    difficulty: 5,
     story: [
-      'The mayor is superstitious about threes. Tonight every third hand at his table wins, whatever it holds: the third, the sixth, the ninth, and so on through the night.',
-      'The council calls it a lottery. The mayor calls it a tradition, and the Owner, for once, calls it cheap.',
+      'The mayor is superstitious about threes, and tonight he is counting cards inside the hands as well as the hands themselves. On the first hand of the night the house pays out its top card, on the second hand its second card, and on the third hand its third card.',
+      'Then the count goes back to one: first card on the fourth hand, second on the fifth, third on the sixth, and so on until closing time. The rest of each hand stays on the carpet.',
     ],
-    brief: 'Five-card hands. Pay out the 3rd, 6th, 9th, ... hand, whatever it holds.',
+    brief: 'Five-card hands. Pay out the 1st (top) card of the 1st hand, the 2nd card of the 2nd hand, the 3rd card of the 3rd hand, then repeat (1st, 2nd, 3rd, ...) all night.',
     handSize: 5,
-    floor: floorOf(hexRange(2, [-1, 0]), L4),
+    floor: floorOf(hexRect(-2, 2, -7, 5), L4),
     fixed: L4,
     croupiers: paletteThrough('burn'),
     warRules: ALL,
-    pays: (h, before) => before.length % 3 === 2,
+    expected: (inputs) => inputs.map((h, i) => [h[i % 3]]),
     tests: makeTests({
       handSize: 5, handsPerTest: 10,
       fixed: [
-        ['2S 3D 4C 5H 7S', 'AS AD AC AH KS', '2D 3C 4H 5S 7D', 'KD QD JD TD 9D', '2C 3H 4S 5D 7C', 'AS KS QS JS TS', '2H 3S 4D 5C 7H'],
-        ['AH KH QH JH TH', 'AS KD QC JH 9S'],
+        ['AS 2D 3C 4H 5S', '6D 7C 8H 9S TD', 'JC QH KS AD 2C', '3H 4S 5D 6C 7H', '8S 9D TC JH QS',
+          'KD AC 2H 3S 4D', '5C 6H 7S 8D 9C', 'TH JS QD KC AH', '2S 4S 6S 8S TS'],
+        ['KH JD 9C 7H 5S', '2D 4C 6H 8S TD', 'AC 3H 5D 7C 9H', 'QS JC TD 9S 8H'],
       ],
-      nRandom: 4, seed: 142,
+      nRandom: 4, seed: 148,
+    }),
+  },
+  {
+    id: 'velvet-rope',
+    title: 'Velvet Rope',
+    difficulty: 5,
+    story: [
+      'The back room has a velvet rope now, and a doorman to unhook it. Players A and B have queued up at separate tables with three-card hands, and neither moves until the doorman calls their table.',
+      'Player C is the doorman, dealing one card at a time: an ace waves the next hand from table A through to the chip desk, and a 2 waves the next hand from table B through. Every hand from A and B is paid in the exact order the doorman called for it.',
+    ],
+    brief: 'Three seated players. Players A and B hold three-card hands; player C deals single aces and 2s. For each ace from C, pay out A\'s next hand; for each 2 from C, pay out B\'s next hand, in C\'s exact order.',
+    handSize: [1, 3],
+    inOrder: true,
+    floor: floorOf(hexRect(-3, 3, -7, 6), L5),
+    fixed: L5,
+    croupiers: paletteThrough('burn'),
+    warRules: ALL,
+    expected: velvetRope,
+    tests: dealtTests({
+      deal: velvetDeals,
+      fixed: [
+        velvetFixed(['AS', '2S', 'AD', '2D', 'AC', '2C', 'AH', '2H'],
+          ['3S 4S 5S', '6D 7D 8D', '9C TC JC', 'QH KH 3H'],
+          ['4D 5C 6H', '7S 8H 9D', 'TS JD QC', 'KS 3C 4H']),
+        velvetFixed(['2S', '2D', '2C', '2H', 'AS', 'AD', 'AC'],
+          ['3S 5D 7C', '9H JS KD', '4C 6S 8H'],
+          ['TD QC KH', '3D 5S 7H', '8C TS JD', '4H 6D 9S']),
+        velvetFixed(['AS', 'AD', '2C', 'AC', 'AH'],
+          ['3S 4D 5C', '6H 7S 8D', '9C TH JS', 'QD KC 3H'],
+          ['TS JH QD']),
+      ],
+      nRandom: 4, seed: 149,
     }),
   },
   {
@@ -140,8 +217,8 @@ export const LEVELS = [
     ],
     brief: 'Five-card hands. Pay out every full house (three of a kind plus a pair).',
     handSize: 5,
-    floor: floorOf(hexRect(-3, 1, -1, 12), L5),
-    fixed: L5,
+    floor: floorOf(hexRect(-3, 1, -1, 12), L6),
+    fixed: L6,
     croupiers: paletteThrough('burn'),
     warRules: ALL,
     pays: (h) => shape(h) === '2,3',
@@ -163,29 +240,28 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'the-wheel',
-    title: 'The Wheel',
-    difficulty: 5,
+    id: 'pulling-rank',
+    title: 'Pulling Rank',
+    difficulty: 7,
     story: [
-      'Old Thursday has a new favourite hand: the wheel, the straight from the ace up to the five. A 2 3 4 5, any suits, and the ace plays low.',
-      'Ten to ace is a fine straight, he says, but it is not a wheel. Neither is two to six. Thursday has been waiting for one since the casino opened.',
+      'With the city council, the mayor, and two crime families sharing the back room, somebody had to settle who sits nearer the bar. They went by the suits on a fresh box of cards: spades outrank diamonds, diamonds outrank clubs, and clubs outrank hearts.',
+      'Three-card hands, each hand all one suit. Pay out every hand whose suit outranks the suit of the hand played just before it. Equal suits lose, and the first hand of the night has nobody to pull rank on, so it never wins.',
     ],
-    brief: 'Five-card hands. Pay out every ace-to-five straight (A 2 3 4 5, any suits).',
-    handSize: 5,
-    floor: floorOf(hexRect(-2, 1, -7, 5), L6, [[0, 1]]),
-    fixed: L6,
+    brief: 'Three-card hands, each all one suit. Suits rank ♠ > ♦ > ♣ > ♥: pay out every hand whose suit strictly outranks the previous hand\'s suit. (The first hand never wins.)',
+    handSize: 3,
+    floor: floorOf(hexRect(-3, 3, -9, 9), L7),
+    fixed: L7,
     croupiers: paletteThrough('burn'),
     warRules: ALL,
-    pays: wheel,
-    tests: makeTests({
-      handSize: 5, handsPerTest: 10,
+    pays: (h, before) => before.length > 0 && SUITS.indexOf(suitOf(h[0])) < SUITS.indexOf(suitOf(last(before)[0])),
+    tests: dealtTests({
+      deal: suited3Deals,
       fixed: [
-        ['AS 2D 3C 4H 5S', '2S 3D 4C 5H 6S', 'TS JD QC KH AS', '3H 5D AC 2H 4C', '7S 8D 9C TH JS',
-          'AH 2H 3H 4H 5H', 'AS AD 2C 3H 4S', '2S 3D 4C 5H 7S', '5D 4D 3S 2S AC', '4S 5D 6C 7H 8S'],
-        ['9S TD JC QH KS', '6S 5D 4C 3H 2S', 'AC 2C 3C 4C 6C', '3S 4D 5C 6H 7S', 'AD 3D 4S 5H 6C',
-          '2H AH 4D 3S 5C', '5S 6D 7C 8H 9S', 'AS KD QC JH TS', '8D 9C TH JS QD', 'AH 2S 3D 4C KH'],
+        ['2H 5H 9H', '3C 6C TC', '4D 7D JD', '5S 8S QS', 'AS KS JS', 'AD KD QD', 'AC KC QC', 'AH KH QH', '2S 3S 4S'],
+        ['KS QS JS', '2H 3H 4H', '5H 6H 7H', '2D 3D 4D', '5C 6C 7C', '8D 9D TD', '2C 3C 4C', '5S 6S 7S'],
+        ['4C 8C QC', '2D 6D TD'],
       ],
-      nRandom: 4, seed: 143,
+      nRandom: 4, seed: 150,
     }),
   },
   {
@@ -198,8 +274,8 @@ export const LEVELS = [
     ],
     brief: 'Five-card hands. Pay out every hand that holds at least one spade.',
     handSize: 5,
-    floor: floorOf(hexRect(-4, 2, -1, 9), L7),
-    fixed: L7,
+    floor: floorOf(hexRect(-4, 2, -1, 9), L8),
+    fixed: L8,
     croupiers: paletteThrough('sort'),
     warRules: ALL,
     pays: (h) => spadesOf(h).length > 0,
@@ -228,8 +304,8 @@ export const LEVELS = [
     ],
     brief: 'Five-card hands. Every time five cards of one suit have been played (since that suit last paid), pay out those five as one hand. Cards count in the order played, top card first.',
     handSize: 5,
-    floor: floorOf(hexRect(-3, 3, -7, 5), L8),
-    fixed: L8,
+    floor: floorOf(hexRect(-3, 3, -7, 5), L9),
+    fixed: L9,
     croupiers: paletteThrough('hand'),
     warRules: ALL,
     expected: flushesOf,
@@ -244,27 +320,6 @@ export const LEVELS = [
         ['AH KD QC JS 2H'],
       ],
       nRandom: 4, seed: 155,
-    }),
-  },
-  {
-    id: 'seven-heaven',
-    title: 'Seven Heaven',
-    difficulty: 4,
-    story: [
-      'The Owner\'s note this week is three sevens long. A five-card hand with three or more sevens wins, and the note adds that the house is not superstitious.',
-    ],
-    brief: 'Five-card hands. Pay out every hand with three or four 7s.',
-    handSize: 5,
-    floor: floorOf(hexRect(-3, 2, -7, 4), L9, [[-1, 1]]),
-    fixed: L9,
-    croupiers: paletteThrough('hand'),
-    warRules: ALL,
-    pays: (h) => countOf(h, '7') >= 3,
-    tests: makeTests({
-      handSize: 5, handsPerTest: 10,
-      fixed: [['7S 7D 7C 2H 3S', '7S 7D 2C 3H 4S', '7S 7D 7C 7H 2S', 'KS KD KC 2H 3S', '2S 7D 3C 7H 7S',
-        '8S 8D 8C 8H 7S', '6S 6D 7C 8H 8S', '7H 7C 2D 2S 2C', 'AS 7H 7D KC 7C', '7D 6D 5D 4D 3D']],
-      nRandom: 4, seed: 144,
     }),
   },
   {
@@ -387,12 +442,12 @@ const PAR = {
   'hot-streak': { croupiers: 4, rounds: 80 },
   'high-roller': { croupiers: 4, rounds: 91 },
   'burn-card': { croupiers: 3, rounds: 55 },
-  'third-time-lucky': { croupiers: 2, rounds: 49 },
+  'lucky-three': { croupiers: 13, rounds: 83 },
+  'velvet-rope': { croupiers: 12, rounds: 85 },
   'full-house': { croupiers: 13, rounds: 433 },
-  'the-wheel': { croupiers: 6, rounds: 63 },
+  'pulling-rank': { croupiers: 29, rounds: 132 },
   'calling-card': { croupiers: 11, rounds: 212 },
   'suit-yourself': { croupiers: 9, rounds: 68 },
-  'seven-heaven': { croupiers: 5, rounds: 180 },
   'change-of-heart': { croupiers: 6, rounds: 696 },
   'next-in-line': { croupiers: 6, rounds: 133 },
   'jacks-or-better': { croupiers: 19, rounds: 147 },

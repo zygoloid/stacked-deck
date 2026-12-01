@@ -2,21 +2,57 @@
 // '?', '??', '$', '$$'. Jokers as wild reference cards, advertising cards as
 // markers and seeds that nothing can pair with. See docs/campaign.md.
 import {
-  hexRect, makeTests, floorOf, source, desk, E, NE,
+  hexRect, makeTests, dealtTests, floorOf, source, desk, E, NE,
   hv, isRed, one, paletteThrough, finishChapter,
 } from './shared.js';
-import { rankOf, rankValue, largestSet, isFlush, isStraight } from '../cards.js';
+import {
+  RANKS, SUITS, fullDeck, shuffled, rankOf, suitOf, rankValue, largestSet, isFlush, isStraight,
+} from '../cards.js';
 
 const F1 = [source([-3, 0], E), desk([2, 0])];
-const F2 = [source([-3, 0], E), desk([2, 0])];
+const F2 = [source([-5, -2], E), desk([4, 3])];
 const F3 = [source([1, 1], NE), desk([1, -1])];
 const F4 = [source([-3, 0], E), desk([1, 0])];
 
 const ALL = ['high', 'top'];
 // Ranks exactly two apart, aces high or low, no wrapping.
 const gap = (h) => [rankValue, hv].some((v) => Math.abs(v(h[0]) - v(h[1])) === 2);
-// One wild card would make a five-card straight flush.
-const draw = (h) => isFlush(h) && isStraight([...h, '?']);
+// Replacing one card with a colour joker makes a five-card straight flush.
+function validRepairs(h) {
+  if (isFlush(h) && isStraight(h)) return [];
+  const out = [];
+  for (let i = 0; i < 5; i++) {
+    const h4 = h.filter((_, j) => j !== i);
+    if (isFlush(h4) && isStraight([...h4, '??'])) out.push([...h4, '??']);
+  }
+  return out;
+}
+function drawDeals(rand, nTests) {
+  return Array.from({ length: nTests }, () => {
+    const hands = [];
+    while (hands.length < 10) {
+      const deck = shuffled(fullDeck(), rand);
+      let h;
+      if (rand() < 0.35) {
+        const s = SUITS[Math.floor(rand() * 4)];
+        const sc = deck.filter((c) => suitOf(c) === s);
+        const start = Math.floor(rand() * 10);
+        const window5 = start === 9 ? ['T', 'J', 'Q', 'K', 'A'].map((r) => r + s)
+          : sc.filter((c) => { const idx = RANKS.indexOf(rankOf(c)); return idx >= start && idx < start + 5; });
+        const dropIdx = Math.floor(rand() * 5);
+        const h4 = window5.filter((_, j) => j !== dropIdx);
+        const dudPool = rand() < 0.3 ? sc.filter((c) => !h4.includes(c)) : deck.filter((c) => suitOf(c) !== s);
+        h = shuffled([...h4, dudPool[Math.floor(rand() * dudPool.length)]], rand);
+      } else {
+        h = deck.slice(0, 5);
+      }
+      if (isFlush(h) && isStraight(h)) continue;
+      if (validRepairs(h).length > 1) continue;
+      hands.push(h);
+    }
+    return hands;
+  });
+}
 
 export const LEVELS = [
   {
@@ -44,28 +80,29 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'straight-flush-draw',
+    id: 'one-card-short',
     title: 'One Card Short',
-    difficulty: 6,
+    difficulty: 8,
     story: [
       'Under the black joker in the box is a second one, printed in every colour at once. It is just as wild, and it counts as every suit, so it never spoils a flush. The plain joker has no suit at all and spoils any flush it joins.',
-      'Sal\'s uncle, still waiting on his royal flush, has a game for the new Owner: four-card hands that are one card short. A hand wins if one wild card would make it a straight flush: four cards of one suit inside a run of five. Aces high or low.',
+      'Sal\'s uncle, still waiting on his royal flush, has a game for the new Owner: five-card hands that are one bad card away from a straight flush. When replacing one of a hand\'s five cards with a colour joker makes a five-card straight flush, swap that card out and pay the repaired straight flush — four of the player\'s cards and the house\'s colour joker. (Every hand tonight has at most one card that will do.)',
     ],
-    brief: 'Four-card hands. Pay out every hand that one wild card would turn into a five-card straight flush.',
-    handSize: 4,
-    floor: floorOf(hexRect(-2, 2, -7, 5), F2, [[0, 1]]),
+    brief: 'Five-card hands. Whenever replacing one card of a hand with a colour joker (??) makes a five-card straight flush, pay out that straight flush (the other four cards plus ??).',
+    handSize: 5,
+    floor: floorOf(hexRect(-3, 3, -10, 11), F2),
     fixed: F2,
     croupiers: paletteThrough('hand'),
     warRules: ALL,
     specialCards: ['?', '??'],
-    pays: draw,
-    tests: makeTests({
-      handSize: 4, handsPerTest: 13,
+    expected: (inputs) => inputs.flatMap(validRepairs),
+    tests: dealtTests({
+      deal: drawDeals,
       fixed: [
-        ['5S 6S 7S 8S', '5S 6S 8S 9S', '5S 7S 9S JS', '5S 6S 7S 8D', 'JH QH KH AH', 'AH 2H 3H 4H', 'AH 2H 3H 5H',
-          'QH KH AH 2H', 'AD 2D 4D 5D', 'AD 3D 5D 6D', '9C TC JC KC', '9C JC QC KC', '8C 9C JC QC'],
-        ['2S 3S 4S 6S', '2S 4S 6S 8S', 'TD JD QD AD', 'TD JD QD KD', '3C 4C 5C 6H', '6H 7H 8H TH', '6H 7H 9H TH',
-          '4D 6D 7D 9D', 'AS KS QS 9S', '7C 8D 9C TC', '2C 3C 4C 5C', 'KD QD JD 9D', '3H 5H 6H 7H'],
+        ['5S 6S 8S 9S 2H', '2D 3D 4D 5C 6D', 'AH 2H 4H 5H KS', 'TC JC KC AC 3D',
+          'AS 2S JS QS KS', 'KH QH JH 3H AH', '2C 3C 4C 5C KC',
+          '5S 6S 7S 8H 9H', '4D 6D 9D TD KD', 'QS KS AS 2S 9H'],
+        ['7S 8S 9S TS 7H', 'AD 2D 3D 4D TD', '9C TC JC QC 9D', '2H 4H 5H 6H AH',
+          'AS 3S TS QS KS', '6S 7D 8C 9H TS', '3S 3D 4S 5S 6S', 'JC QC KC AC 4C'],
       ],
       nRandom: 4, seed: 152,
     }),
@@ -136,7 +173,7 @@ export const LEVELS = [
 // BEGIN PAR
 const PAR = {
   'mind-the-gap': { croupiers: 5, rounds: 129 },
-  'straight-flush-draw': { croupiers: 5, rounds: 86 },
+  'one-card-short': { croupiers: 42, rounds: 130 },
   'red-carpet': { croupiers: 12, rounds: 114 },
   'deja-vu': { croupiers: 6, rounds: 595 },
 };

@@ -13,14 +13,27 @@ export const SPECS = {
       c([1, 0], 'burn', { out: { rest: E } }),
     ],
   },
-  'straight-flush-draw': {
-    // The colour joker on top fills the run and keeps the flush, so the
-    // tests can come in either order; burn takes it off.
+  'one-card-short': {
+    // Try replacing each of the five cards in turn: Burn with both ports one
+    // way rotates the five-card hand by one card per stage, while a copy
+    // burns its top card, gathers a colour joker and tests Flush + Straight.
+    // (Sort + dropping the ends with a Royal-Ace flush fix does it in 23/76;
+    // a five-turn loop terminated by a monochrome joker does it in 18.)
     cells: [
-      c([-2, 0], 'gather', { under: W, out: { out: E } }), shoe([-2, -1], '??', { out: SE }),
-      c([-1, 0], 'straight', { out: { yes: E } }),
-      c([0, 0], 'flush', { out: { yes: E } }),
-      c([1, 0], 'burn', { out: { rest: E } }),
+      c([-4, -2], 'duplicate', { out: { a: SE, b: E } }), c([-3, -2], 'burn', { out: { rest: E, burn: E } }),
+      c([-2, -2], 'duplicate', { out: { a: SE, b: E } }), c([-1, -2], 'burn', { out: { rest: E, burn: E } }),
+      c([0, -2], 'duplicate', { out: { a: SE, b: E } }), c([1, -2], 'burn', { out: { rest: E, burn: E } }),
+      c([2, -2], 'duplicate', { out: { a: SE, b: E } }), c([3, -2], 'burn', { out: { rest: E, burn: E } }),
+      pass([4, -2], SE),
+      ...[[-4, -1], [-2, -1], [0, -1], [2, -1], [4, -1]].flatMap(([q, r]) => [
+        c([q, r], 'burn', { out: { rest: SE } }),
+        shoe([q - 1, r + 1], '??', { out: E }),
+        c([q, r + 1], 'gather', { under: W, out: { out: SE } }),
+        c([q, r + 2], 'flush', { out: { yes: SE } }),
+        c([q, r + 3], 'straight', { out: { yes: SE } }),
+      ]),
+      pass([-4, 3], E), pass([-3, 3], E), pass([-2, 3], E), pass([-1, 3], E),
+      pass([0, 3], E), pass([1, 3], E), pass([2, 3], E), pass([3, 3], E),
     ],
   },
   'red-carpet': {

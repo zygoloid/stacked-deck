@@ -1,11 +1,20 @@
 // Mutants and door levels for chapter 4 (spades). See test/mutants/shared.js.
-import { rankOf, suitOf, rankValue, largestSet, isFlush, isStraight } from '../../src/cards.js';
-import { hv, high, isRed, last, has, count, countsOf, setOf, chunks, groupBy } from './shared.js';
+import { SUITS, rankOf, suitOf, rankValue, largestSet, isFlush, isStraight } from '../../src/cards.js';
+import { hv, high, isRed, last, countsOf, setOf, chunks, groupBy } from './shared.js';
 
-const wheel = (h) => 'A2345'.split('').every((r) => count(h, r) === 1);
 const pairRank = (h) => hv(setOf(h)[0]);
 const jacks = (h) => isStraight(h) || isFlush(h) || largestSet(h) >= 3 || countsOf(h) === '1,2,2' ||
   (countsOf(h) === '1,1,1,2' && pairRank(h) >= 11);
+const suitIdx = (h) => SUITS.indexOf(suitOf(h[0]));
+const velvetQueues = (t) => {
+  const qs = [[], []], calls = [];
+  t.forEach((h, i) => {
+    if (!h) return;
+    if (i % 3 < 2) qs[i % 3].push(h);
+    else calls.push(rankOf(h[0]) === 'A' ? 0 : 1);
+  });
+  return { qs, calls };
+};
 
 export const MUTANTS = {
   'hot-streak': {
@@ -23,21 +32,37 @@ export const MUTANTS = {
     'third card': (h) => hv(h[2]) > 10, 'bottom card': (h) => hv(h[4]) > 10,
     'aces low': (h) => rankValue(h[1]) > 10,
   },
-  'third-time-lucky': {
-    'first of three': (h, b) => b.length % 3 === 0, 'second of three': (h, b) => b.length % 3 === 1,
-    'every other': (h, b) => b.length % 2 === 1, 'third hand only': (h, b) => b.length === 2,
-    'from the third on': (h, b) => b.length >= 2,
+  'lucky-three': {
+    'always top card': (t) => t.map((h) => [h[0]]),
+    'always third card': (t) => t.map((h) => [h[2]]),
+    '3rd, 2nd, 1st': (t) => t.map((h, i) => [h[2 - (i % 3)]]),
+    '2nd, 3rd, 1st': (t) => t.map((h, i) => [h[(i + 1) % 3]]),
+    'first three hands only': (t) => t.slice(0, 3).map((h, i) => [h[i]]),
+    'every third hand whole': (t) => t.filter((_, i) => i % 3 === 2),
+  },
+  'velvet-rope': {
+    'A and B swapped': (t) => {
+      const { qs, calls } = velvetQueues(t);
+      const idx = [0, 0];
+      return calls.map((s) => qs[1 - s][idx[1 - s]++]).filter(Boolean);
+    },
+    'all A then all B (ignores order)': (t) => {
+      const { qs } = velvetQueues(t);
+      return [...qs[0], ...qs[1]];
+    },
+    'pay C\'s tickets too': (t) => t.filter(Boolean),
   },
   'full-house': {
     'trips or better': (h) => largestSet(h) >= 3,
     'trips and a pair, or quads': (h) => countsOf(h) === '2,3' || largestSet(h) === 4,
     'two pair': (h) => countsOf(h) === '1,2,2',
   },
-  'the-wheel': {
-    'any straight': (h) => isStraight(h), 'straight with an ace': (h) => isStraight(h) && has(h, 'A'),
-    'ace and a five': (h) => has(h, 'A') && has(h, '5'), 'all five or lower': (h) => h.every((c) => rankValue(c) <= 5),
-    'wheel or 2-6': (h) => wheel(h) || '23456'.split('').every((r) => count(h, r) === 1),
-    'suited wheel': (h) => wheel(h) && isFlush(h),
+  'pulling-rank': {
+    'same suit pays too': (h, b) => b.length > 0 && suitIdx(h) <= suitIdx(last(b)),
+    'first hand pays': (h, b) => b.length === 0 || suitIdx(h) < suitIdx(last(b)),
+    'reverse suit order': (h, b) => b.length > 0 && suitIdx(h) > suitIdx(last(b)),
+    'beats all earlier suits': (h, b) => b.length > 0 && b.every((x) => suitIdx(h) < suitIdx(x)),
+    'high card beats previous': (h, b) => b.length > 0 && high(h) > high(last(b)),
   },
   'calling-card': {
     'top card spade': (h) => suitOf(h[0]) === 'S', 'spade flush': (h) => h.every((c) => suitOf(c) === 'S'),
@@ -50,10 +75,6 @@ export const MUTANTS = {
     'hands of five in order': (t) => chunks(t.flat(), 5),
     'last five of a suit': (t) => groupBy(t.flat(), suitOf).flatMap((p) => p.length >= 5 ? [p.slice(-5)] : []),
     'one flush per suit': (t) => groupBy(t.flat(), suitOf).flatMap((p) => p.length >= 5 ? [p.slice(0, 5)] : []),
-  },
-  'seven-heaven': {
-    'two or more sevens': (h) => count(h, '7') >= 2, 'exactly three': (h) => count(h, '7') === 3,
-    'any three of a kind': (h) => largestSet(h) >= 3, 'any seven': (h) => has(h, '7'),
   },
   'change-of-heart': {
     'pay the spades': (t) => t.filter(([c]) => suitOf(c) === 'S'),

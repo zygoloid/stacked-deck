@@ -383,7 +383,7 @@ FLOOR.forEach((level) => {
   const where = `${level.id} (floor):`;
   check(!ids.has(level.id), `${where} id is unique across the campaign, the bonus deck and the floor`); ids.add(level.id);
   check(level.chapter === undefined, `${where} has no chapter`);
-  check(CARDS.has(level.card), `${where} card ${level.card} is a playing card`);
+  check(CARDS.has(level.card) || FINALE_CARDS.includes(level.card), `${where} card ${level.card} is a playing or special card`);
   check(level.unlockAfter === undefined, `${where} has no unlockAfter (always open)`);
 });
 // Difficulty: every floor rates 1 to 10, as the Diff column of its row in
