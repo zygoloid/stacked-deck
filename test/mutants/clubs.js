@@ -59,7 +59,9 @@ export const MUTANTS = {
     'any four 7s': (h) => largestSet(h) >= 5 || quadVal(h) >= 7,
     'four 8s or better only': (h) => largestSet(h) >= 5 || quadVal(h) > 7,
     'no five of a kind': (h) => largestSet(h) === 4 && (quadVal(h) > 7 || (quadVal(h) === 7 && high(h) > 9)),
+    'low five of a kind loses': (h) => (largestSet(h) >= 5 && hv(h[0]) > 7) || quadVal(h) > 7 || (quadVal(h) === 7 && high(h) > 9),
     'high card beats 7': (h) => largestSet(h) >= 4 && high(h) > 7,
+    'top card of hand': (h) => largestSet(h) >= 5 || (largestSet(h) === 4 && (hv(h[0]) > 7 || (hv(h[0]) === 7 && high(h) > 9))),
     'aces low': (h) => largestSet(h) >= 5 || quadVal(h, rv) > 7 || (quadVal(h, rv) === 7 && Math.max(...h.map(rv)) > 9),
   },
   'ace-count': {
