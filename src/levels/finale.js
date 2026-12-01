@@ -29,28 +29,29 @@ function validRepairs(h) {
 }
 function drawDeals(rand, nTests) {
   return Array.from({ length: nTests }, () => {
-    const hands = [];
-    while (hands.length < 10) {
-      const deck = shuffled(fullDeck(), rand);
-      let h;
-      if (rand() < 0.35) {
-        const s = SUITS[Math.floor(rand() * 4)];
-        const sc = deck.filter((c) => suitOf(c) === s);
+    for (;;) {
+      const pool = shuffled(fullDeck(), rand);
+      const take = (c) => pool.splice(pool.indexOf(c), 1)[0];
+      const hands = [];
+      for (const s of shuffled([...SUITS], rand).slice(0, 3)) {
         const start = Math.floor(rand() * 10);
-        const window5 = start === 9 ? ['T', 'J', 'Q', 'K', 'A'].map((r) => r + s)
-          : sc.filter((c) => { const idx = RANKS.indexOf(rankOf(c)); return idx >= start && idx < start + 5; });
+        const ranks5 = start === 9 ? ['T', 'J', 'Q', 'K', 'A'] : RANKS.slice(start, start + 5);
         const dropIdx = Math.floor(rand() * 5);
-        const h4 = window5.filter((_, j) => j !== dropIdx);
-        const dudPool = rand() < 0.3 ? sc.filter((c) => !h4.includes(c)) : deck.filter((c) => suitOf(c) !== s);
-        h = shuffled([...h4, dudPool[Math.floor(rand() * dudPool.length)]], rand);
-      } else {
-        h = deck.slice(0, 5);
+        const h4 = ranks5.filter((_, j) => j !== dropIdx).map((r) => take(r + s));
+        const sameSuit = rand() < 0.3;
+        const duds = pool.filter((c) => (sameSuit ? suitOf(c) === s : suitOf(c) !== s) &&
+          validRepairs([...h4, c]).length === 1 && !(isFlush([...h4, c]) && isStraight([...h4, c])));
+        const dud = duds.length ? duds[Math.floor(rand() * duds.length)] : pool.find((c) => validRepairs([...h4, c]).length === 1);
+        hands.push(shuffled([...h4, take(dud)], rand));
       }
-      if (isFlush(h) && isStraight(h)) continue;
-      if (validRepairs(h).length > 1) continue;
-      hands.push(h);
+      let ok = true;
+      while (hands.length < 10) {
+        const h = pool.splice(0, 5);
+        if ((isFlush(h) && isStraight(h)) || validRepairs(h).length > 1) { ok = false; break; }
+        hands.push(h);
+      }
+      if (ok) return shuffled(hands, rand);
     }
-    return hands;
   });
 }
 
@@ -98,11 +99,10 @@ export const LEVELS = [
     tests: dealtTests({
       deal: drawDeals,
       fixed: [
-        ['5S 6S 8S 9S 2H', '2D 3D 4D 5C 6D', 'AH 2H 4H 5H KS', 'TC JC KC AC 3D',
-          'AS 2S JS QS KS', 'KH QH JH 3H AH', '2C 3C 4C 5C KC',
-          '5S 6S 7S 8H 9H', '4D 6D 9D TD KD', 'QS KS AS 2S 9H'],
-        ['7S 8S 9S TS 7H', 'AD 2D 3D 4D TD', '9C TC JC QC 9D', '2H 4H 5H 6H AH',
-          'AS 3S TS QS KS', '6S 7D 8C 9H TS', '3S 3D 4S 5S 6S', 'JC QC KC AC 4C'],
+        ['5S 6S 8S 9S 2H', '2D 3D 4D 8C 6D', 'AC 2C 4C 5C KD', 'AS 2S JS QS KS',
+          'KH QH JH 3H AH', '5D 7D 9D TD QD', '6C 7C 8H 9H TH', '3S 4S 7S TS JC'],
+        ['7S 8S 9S TS 7H', 'AD 2D 3D 4D TD', '9C TC JC QC 9D', '2H 4H 5H 6H KH',
+          '2C 3C 4C 5C KC', 'AS 3S 6S QS KS', '5S 6D 7C 8H 9H', '8D JD QD KD AH'],
       ],
       nRandom: 4, seed: 152,
     }),
@@ -173,7 +173,7 @@ export const LEVELS = [
 // BEGIN PAR
 const PAR = {
   'mind-the-gap': { croupiers: 5, rounds: 129 },
-  'one-card-short': { croupiers: 42, rounds: 130 },
+  'one-card-short': { croupiers: 42, rounds: 119 },
   'red-carpet': { croupiers: 12, rounds: 114 },
   'deja-vu': { croupiers: 6, rounds: 595 },
 };

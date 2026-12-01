@@ -107,8 +107,8 @@ export const SPECS = {
     // Set and Gather with the four on top and the kicker underneath: two
     // top-card Wars check the four (8s or better pay, 6s or worse drop, leaving
     // four 7s), and a high-card War against a 9 checks the kicker. (Stacking
-    // Set's two piles and then a Cut's two halves puts the four on top in 2,
-    // and tucking the desk between the three winning ports needs no passes: 10.)
+    // Set's two piles puts the four on top in 1, and tucking the desk between
+    // the three winning ports needs no passes: 9.)
     cells: [
       c([-3, 0], 'kind', { n: 5, out: { yes: NE, no: E } }),
       c([-2, 0], 'kind', { n: 4, out: { yes: E } }),
