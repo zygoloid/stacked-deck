@@ -1,6 +1,6 @@
 // Reference-solution recipes for the floor (floors that left the campaign).
 // Regenerate with `node tools/write-solutions.js floor [--par]`.
-import { E, SE, SW, W, NW, NE, c, pass, war, shoe } from './shared.js';
+import { E, SE, SW, W, NW, NE, c, pass, war, twar, shoe } from './shared.js';
 
 export const SPECS = {
   // Chapter 1's first floors (replaced in the campaign's new introduction).
@@ -75,6 +75,34 @@ export const SPECS = {
       shoe([-2, -1], '8C', { out: SE }), war([-2, 0], { dealer: NW, out: { win: E } }),
       shoe([-1, -1], 'QC', { out: SE }), war([-1, 0], { dealer: NW, out: { lose: E } }),
       pass([0, 0], E),
+    ],
+  },
+  // Chapters 3–5 retired floors.
+  'new-rules': {
+    cells: [
+      shoe([-1, -1], 'TC', { out: SE }), twar([-1, 0], { dealer: NW, out: { win: E } }),
+      pass([0, 0], E), pass([1, 0], E),
+    ],
+  },
+  'third-time-lucky': {
+    cells: [
+      war([-1, 0], { dealer: NW, out: { win: E } }), shoe([-1, -1], ['AC', 'AD', '2C'], { out: SE }),
+    ],
+  },
+  'the-wheel': {
+    cells: [
+      c([-2, 0], 'gather', { under: W, out: { out: E } }), shoe([-2, -1], '6C', { out: SE }),
+      c([-1, 0], 'straight', { out: { yes: E } }),
+      c([0, 0], 'burn', { out: { rest: E } }),
+      war([1, 0], { dealer: NW, out: { win: E } }), shoe([1, -1], 'KC', { out: SE }),
+    ],
+  },
+  'straight-flush-draw': {
+    cells: [
+      c([-2, 0], 'gather', { under: W, out: { out: E } }), shoe([-2, -1], '??', { out: SE }),
+      c([-1, 0], 'straight', { out: { yes: E } }),
+      c([0, 0], 'flush', { out: { yes: E } }),
+      c([1, 0], 'burn', { out: { rest: E } }),
     ],
   },
 };

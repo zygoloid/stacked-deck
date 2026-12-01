@@ -35,20 +35,6 @@ export const SPECS = {
       war([0, 0], { dealer: NW, out: { lose: E } }), pass([1, 0], E),
     ],
   },
-  'new-rules': {
-    cells: [
-      shoe([-1, -1], 'TC', { out: SE }), twar([-1, 0], { dealer: NW, out: { win: E } }),
-      pass([0, 0], E), pass([1, 0], E),
-    ],
-  },
-  'bottom-dealer': {
-    // On four cards a cut only swaps the halves; two in-shuffles bring the
-    // bottom card to the top (so does an in-shuffle and a completed cut).
-    cells: [
-      c([-2, 0], 'inshuffle', { out: { out: E } }), c([-1, 0], 'inshuffle', { out: { out: E } }),
-      shoe([0, -1], 'TC', { out: SE }), twar([0, 0], { dealer: NW, out: { win: E } }), pass([1, 0], E),
-    ],
-  },
   'upside-down': {
     // Cut into the five single cards and gather them back in reverse order.
     // (Cutting into halves and reversing each with shuffles takes 5; a
@@ -63,6 +49,14 @@ export const SPECS = {
       pass([-1, 0], E),
       c([0, 0], 'gather', { under: W, out: { out: NE } }),
       c([1, -1], 'gather', { under: W, out: { out: SE } }),
+    ],
+  },
+  'bottom-dealer': {
+    // On four cards a cut only swaps the halves; two in-shuffles bring the
+    // bottom card to the top (so does an in-shuffle and a completed cut).
+    cells: [
+      c([-2, 0], 'inshuffle', { out: { out: E } }), c([-1, 0], 'inshuffle', { out: { out: E } }),
+      shoe([0, -1], 'TC', { out: SE }), twar([0, 0], { dealer: NW, out: { win: E } }), pass([1, 0], E),
     ],
   },
   'second-fiddle': {
@@ -106,6 +100,28 @@ export const SPECS = {
       shoe([0, 1], '5C', { out: NE }), twar([1, 0], { dealer: SW, out: { win: SE } }),
       c([1, 1], 'cut', { out: { top: NE, bottom: NE } }),
       shoe([2, 1], '5C', { out: NW }), twar([2, 0], { dealer: SE, out: { win: E } }),
+    ],
+  },
+  'four-sevens': {
+    // Five of a kind pays at once. Otherwise four of a kind is reassembled by
+    // Set and Gather with the four on top and the kicker underneath: two
+    // top-card Wars check the four (8s or better pay, 6s or worse drop, leaving
+    // four 7s), and a high-card War against a 9 checks the kicker. (Stacking
+    // Set's two piles and then a Cut's two halves puts the four on top in 2,
+    // and tucking the desk between the three winning ports needs no passes: 10.)
+    cells: [
+      c([-3, 0], 'kind', { n: 5, out: { yes: NE, no: E } }),
+      c([-2, 0], 'kind', { n: 4, out: { yes: E } }),
+      c([-1, 0], 'set', { out: { set: E, rest: SE } }),
+      pass([-1, 1], NE),
+      c([0, 0], 'gather', { under: SW, out: { out: E } }),
+      shoe([1, 1], '7C', { out: NW }),
+      twar([1, 0], { dealer: SE, out: { win: NE, lose: E } }),
+      shoe([2, 1], '6C', { out: NW }),
+      twar([2, 0], { dealer: SE, out: { win: E } }),
+      shoe([4, 0], '9C', { out: W }),
+      war([3, 0], { dealer: E, out: { win: NW } }),
+      pass([-2, -1], E), pass([-1, -1], E), pass([0, -1], E), pass([1, -1], E), pass([2, -1], E),
     ],
   },
   'ace-count': {

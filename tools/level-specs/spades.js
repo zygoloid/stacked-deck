@@ -30,11 +30,38 @@ export const SPECS = {
       twar([0, 0], { dealer: NW, out: { win: E } }), shoe([0, -1], 'TC', { out: SE }),
     ],
   },
-  'third-time-lucky': {
-    // The shoe deals its deck in order, one card per hand: two aces (no hand
-    // beats one) and a 2 (every five-card hand beats it).
+  'lucky-three': {
+    // Two sequence shoes ([2, A, A] and [2, A]) split the stream into 1st,
+    // 2nd and 3rd hands; Burn chains peel off the 1st, 2nd or 3rd card.
+    // (Cascading three Burns takes 7; stacking dwin+lose through [A, 2, 2]
+    // and [A, A, 2] puts every target card in 3rd place for one Deal: 5.)
     cells: [
-      war([-1, 0], { dealer: NW, out: { win: E } }), shoe([-1, -1], ['AC', 'AD', '2C'], { out: SE }),
+      shoe([-2, -1], ['2C', 'AC', 'AC'], { out: SE }),
+      war([-2, 0], { dealer: NW, out: { win: NE, lose: E } }),
+      c([-1, -1], 'burn', { out: { burn: E } }),
+      pass([0, -1], E), pass([1, -1], E), pass([2, -1], SE),
+      shoe([-2, 1], ['2C', 'AC'], { out: NE }),
+      war([-1, 0], { dealer: SW, out: { win: E, lose: SE } }),
+      c([0, 0], 'burn', { out: { rest: E } }),
+      c([1, 0], 'burn', { out: { burn: E } }),
+      c([-1, 1], 'burn', { out: { rest: E } }),
+      c([0, 1], 'burn', { out: { rest: E } }),
+      c([1, 1], 'burn', { out: { burn: NE } }),
+    ],
+  },
+  'velvet-rope': {
+    // C's card plays a 7: an ace wins and opens A's War door, a 2 loses and
+    // opens B's War door (win and lose both pointed towards the desk, so the
+    // waiting three-card hand always passes through). Equal total route
+    // lengths keep payouts in C's order.
+    cells: [
+      shoe([-1, 0], '7C', { out: W }),
+      war([-2, 0], { dealer: E, out: { win: NW, lose: SE } }),
+      war([-2, -1], { dealer: SE, out: { win: NE, lose: NE } }),
+      pass([-1, -2], E), pass([0, -2], E), pass([1, -2], SE), pass([1, -1], E),
+      pass([-2, 1], SE),
+      war([-2, 2], { dealer: NW, out: { win: E, lose: E } }),
+      pass([-1, 2], NE), pass([0, 1], NE), pass([1, 0], NE),
     ],
   },
   'full-house': {
@@ -61,15 +88,33 @@ export const SPECS = {
       ['gate', 'win', 'desk'], ['gate', ['dwin', 'dlose'], 'door'],
     ],
   },
-  'the-wheel': {
-    // With a 6 on top, a five-card hand is a run only for A-5 or 7-J (or
-    // 2-5 with a 7, and so on); burn takes the 6 off, and of those only the
-    // wheel beats a king.
+  'pulling-rank': {
+    // Suits splits whole 3-card flushes into four equal-latency lanes, each
+    // gathering a rank tag on top (5 for spades down to 2 for hearts);
+    // Hot Streak's top-card War memory compares consecutive tags and Burn
+    // strips the tag before the desk. (Chaining bottom-tags into one Deal(4)
+    // halves the croupiers.)
     cells: [
-      c([-2, 0], 'gather', { under: W, out: { out: E } }), shoe([-2, -1], '6C', { out: SE }),
-      c([-1, 0], 'straight', { out: { yes: E } }),
-      c([0, 0], 'burn', { out: { rest: E } }),
-      war([1, 0], { dealer: NW, out: { win: E } }), shoe([1, -1], 'KC', { out: SE }),
+      c([-3, 0], 'suits', { out: { S: NW, D: NE, C: E, H: SE } }),
+      shoe([-4, -1], '5C', { out: E }),
+      c([-3, -1], 'gather', { under: SE, out: { out: NE } }),
+      pass([-2, -2], E), pass([-1, -2], E), pass([0, -2], E), pass([1, -2], SE), pass([1, -1], SE),
+      pass([-2, -1], E),
+      shoe([-1, 0], '4C', { out: NW }),
+      c([-1, -1], 'gather', { under: W, out: { out: E } }),
+      pass([0, -1], SE), pass([0, 0], SE), pass([0, 1], E), pass([1, 1], NW),
+      pass([-2, 0], SE),
+      shoe([-1, 1], '3C', { out: W }),
+      c([-2, 1], 'gather', { under: NW, out: { out: SE } }),
+      pass([-2, 2], E), pass([-1, 2], E), pass([0, 2], NE),
+      shoe([-4, 1], '2C', { out: E }),
+      c([-3, 1], 'gather', { under: NW, out: { out: SE } }),
+      pass([-3, 2], E),
+      c([1, 0], 'duplicate', { out: { a: E, b: NE } }),
+      pass([2, -1], SE),
+      shoe([3, -2], 'AC', { out: SW, once: true }),
+      twar([2, 0], { dealer: NW, out: { win: E } }),
+      c([3, 0], 'burn', { out: { rest: E } }),
     ],
   },
   'calling-card': {
@@ -99,17 +144,6 @@ export const SPECS = {
     links: [
       ['suits', 'S', 'hs'], ['suits', 'D', 'hd'], ['suits', 'C', 'hc'], ['suits', 'H', 'hh'],
       ['hs', 'out', 'desk'], ['hd', 'out', 'desk'], ['hc', 'out', 'desk'], ['hh', 'out', 'desk'],
-    ],
-  },
-  'seven-heaven': {
-    // Hand(4) turns a shoe of sevens into a stack of four; on top of the
-    // hand, seven of a kind means three sevens in the hand, and the cut takes
-    // the four off again. (Five sevens and eight of a kind work too, slower.)
-    cells: [
-      shoe([-1, -2], '7C', { out: SW }), c([-2, -1], 'hand', { n: 4, out: { out: SE } }),
-      c([-2, 0], 'gather', { under: W, out: { out: E } }),
-      c([-1, 0], 'kind', { n: 7, out: { yes: E } }),
-      c([0, 0], 'cut', { out: { bottom: E } }),
     ],
   },
   'change-of-heart': {

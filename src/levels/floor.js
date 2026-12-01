@@ -8,13 +8,15 @@
 // no saved machine loses a croupier.
 import {
   hexRange, hexRing, hexRect, makeTests, floorOf, source, desk, E, SE, NE,
-  hv, high, isRed, one, suitRun, countOf, paletteOf, finishChapter,
+  hv, high, isRed, one, suitRun, countOf, paletteOf, paletteThrough, finishChapter,
 } from './shared.js';
 import { rankOf, suitOf, isStraight, isFlush, largestSet } from '../cards.js';
 
 const ranks = (s) => (h) => s.split(' ').includes(rankOf(h[0]));
 const suited = (h) => isFlush(h);
 const connected = (h) => isStraight(h);
+const wheel = (h) => 'A2345'.split('').every((r) => countOf(h, r) === 1);
+const draw = (h) => isFlush(h) && isStraight([...h, '?']);
 
 // Chapter 1's first floors (replaced in the campaign's new introduction).
 const H1 = [source([-2, 0], E), desk([2, 0])];
@@ -34,6 +36,12 @@ const D4 = [source([-3, 1], NE), desk([2, -1])];
 const D7 = [source([-2, 0], E), desk([2, -1])];
 const D8 = [source([-2, 0], E), desk([2, 0])];
 const D9 = [source([-3, 0], E), desk([1, 0])];
+
+// Chapters 3–5 floors replaced in the mid/late-campaign rework.
+const C4 = [source([-2, 0], E), desk([2, 0])];
+const S4 = [source([-2, 0], E), desk([0, 0])];
+const S6 = [source([-3, 0], E), desk([2, 0])];
+const F2 = [source([-3, 0], E), desk([2, 0])];
 
 export const LEVELS = [
   {
@@ -358,6 +366,108 @@ export const LEVELS = [
       nRandom: 4, seed: 135,
     }),
   },
+  {
+    id: 'new-rules',
+    card: '4C',
+    title: 'New Rules',
+    difficulty: 3,
+    story: [
+      'The city Gaming Commission has visited. Commissioner Pryce left with a fruit basket, an envelope, and a new regulation: until further notice, War is played by the top card only.',
+      'Your War croupiers can still play, but they look only at the first card of each hand.',
+    ],
+    brief: 'Five-card hands. Pay out every hand whose top card beats a 10. (Top-card War only.)',
+    handSize: 5,
+    floor: floorOf(hexRange(2), C4),
+    fixed: C4,
+    croupiers: paletteThrough('set'),
+    warRules: ['top'],
+    pays: (h) => hv(h[0]) > 10,
+    tests: makeTests({
+      handSize: 5, handsPerTest: 10,
+      fixed: [['TS AS AD AC AH', 'JS 2S 3S 4S 5S', 'AH 2H 3H 4H 5H', '9D KD KC KH KS', 'QC 2C 3C 4C 5C', 'TD JD QD KD AD']],
+      nRandom: 4, seed: 117,
+    }),
+  },
+  {
+    id: 'third-time-lucky',
+    card: '4S',
+    title: 'Third Time Lucky',
+    difficulty: 3,
+    story: [
+      'The mayor is superstitious about threes. Tonight every third hand at his table wins, whatever it holds: the third, the sixth, the ninth, and so on through the night.',
+      'The council calls it a lottery. The mayor calls it a tradition, and the Owner, for once, calls it cheap.',
+    ],
+    brief: 'Five-card hands. Pay out the 3rd, 6th, 9th, ... hand, whatever it holds.',
+    handSize: 5,
+    floor: floorOf(hexRange(2, [-1, 0]), S4),
+    fixed: S4,
+    croupiers: paletteThrough('burn'),
+    warRules: ['high', 'top'],
+    pays: (h, before) => before.length % 3 === 2,
+    tests: makeTests({
+      handSize: 5, handsPerTest: 10,
+      fixed: [
+        ['2S 3D 4C 5H 7S', 'AS AD AC AH KS', '2D 3C 4H 5S 7D', 'KD QD JD TD 9D', '2C 3H 4S 5D 7C', 'AS KS QS JS TS', '2H 3S 4D 5C 7H'],
+        ['AH KH QH JH TH', 'AS KD QC JH 9S'],
+      ],
+      nRandom: 4, seed: 142,
+    }),
+  },
+  {
+    id: 'the-wheel',
+    card: '6S',
+    title: 'The Wheel',
+    difficulty: 5,
+    story: [
+      'Old Thursday has a new favourite hand: the wheel, the straight from the ace up to the five. A 2 3 4 5, any suits, and the ace plays low.',
+      'Ten to ace is a fine straight, he says, but it is not a wheel. Neither is two to six. Thursday has been waiting for one since the casino opened.',
+    ],
+    brief: 'Five-card hands. Pay out every ace-to-five straight (A 2 3 4 5, any suits).',
+    handSize: 5,
+    floor: floorOf(hexRect(-2, 1, -7, 5), S6, [[0, 1]]),
+    fixed: S6,
+    croupiers: paletteThrough('burn'),
+    warRules: ['high', 'top'],
+    pays: wheel,
+    tests: makeTests({
+      handSize: 5, handsPerTest: 10,
+      fixed: [
+        ['AS 2D 3C 4H 5S', '2S 3D 4C 5H 6S', 'TS JD QC KH AS', '3H 5D AC 2H 4C', '7S 8D 9C TH JS',
+          'AH 2H 3H 4H 5H', 'AS AD 2C 3H 4S', '2S 3D 4C 5H 7S', '5D 4D 3S 2S AC', '4S 5D 6C 7H 8S'],
+        ['9S TD JC QH KS', '6S 5D 4C 3H 2S', 'AC 2C 3C 4C 6C', '3S 4D 5C 6H 7S', 'AD 3D 4S 5H 6C',
+          '2H AH 4D 3S 5C', '5S 6D 7C 8H 9S', 'AS KD QC JH TS', '8D 9C TH JS QD', 'AH 2S 3D 4C KH'],
+      ],
+      nRandom: 4, seed: 143,
+    }),
+  },
+  {
+    id: 'straight-flush-draw',
+    card: '??',
+    title: 'One Card Short',
+    difficulty: 6,
+    story: [
+      'Under the black joker in the box is a second one, printed in every colour at once. It is just as wild, and it counts as every suit, so it never spoils a flush. The plain joker has no suit at all and spoils any flush it joins.',
+      'Sal\'s uncle, still waiting on his royal flush, has a game for the new Owner: four-card hands that are one card short. A hand wins if one wild card would make it a straight flush: four cards of one suit inside a run of five. Aces high or low.',
+    ],
+    brief: 'Four-card hands. Pay out every hand that one wild card would turn into a five-card straight flush.',
+    handSize: 4,
+    floor: floorOf(hexRect(-2, 2, -7, 5), F2, [[0, 1]]),
+    fixed: F2,
+    croupiers: paletteThrough('hand'),
+    warRules: ['high', 'top'],
+    specialCards: ['?', '??'],
+    pays: draw,
+    tests: makeTests({
+      handSize: 4, handsPerTest: 13,
+      fixed: [
+        ['5S 6S 7S 8S', '5S 6S 8S 9S', '5S 7S 9S JS', '5S 6S 7S 8D', 'JH QH KH AH', 'AH 2H 3H 4H', 'AH 2H 3H 5H',
+          'QH KH AH 2H', 'AD 2D 4D 5D', 'AD 3D 5D 6D', '9C TC JC KC', '9C JC QC KC', '8C 9C JC QC'],
+        ['2S 3S 4S 6S', '2S 4S 6S 8S', 'TD JD QD AD', 'TD JD QD KD', '3C 4C 5C 6H', '6H 7H 8H TH', '6H 7H 9H TH',
+          '4D 6D 7D 9D', 'AS KS QS 9S', '7C 8D 9C TC', '2C 3C 4C 5C', 'KD QD JD 9D', '3H 5H 6H 7H'],
+      ],
+      nRandom: 4, seed: 152,
+    }),
+  },
 ];
 
 // Par, from the reference solutions in solutions/levels/ (croupiers including
@@ -381,6 +491,10 @@ const PAR = {
   'beat-the-dealer': { croupiers: 4, rounds: 69 },
   'ace-in-the-hole': { croupiers: 4, rounds: 52 },
   'inside-bet': { croupiers: 5, rounds: 60 },
+  'new-rules': { croupiers: 4, rounds: 53 },
+  'third-time-lucky': { croupiers: 2, rounds: 49 },
+  'the-wheel': { croupiers: 6, rounds: 63 },
+  'straight-flush-draw': { croupiers: 5, rounds: 86 },
 };
 // END PAR
 finishChapter(LEVELS, PAR);

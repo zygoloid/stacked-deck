@@ -199,6 +199,10 @@ export const MUTANTS = {
     'beats the bottom card': (h) => hv(h[0]) > hv(h[4]), 'holds the high card': (h) => h.some((c) => hv(c) === high(h)),
     'aces low': (h) => h.slice(1).every((c) => rankValue(h[0]) > rankValue(c)),
   },
+  'seven-heaven': {
+    'two or more sevens': (h) => count(h, '7') >= 2, 'exactly three': (h) => count(h, '7') === 3,
+    'any three of a kind': (h) => largestSet(h) >= 3, 'any seven': (h) => has(h, '7'),
+  },
   checkerboard: {
     'black on top': colours((r, b) => alternate(b, r)),
     'reds then blacks': colours((r, b) => [...r, ...b]),

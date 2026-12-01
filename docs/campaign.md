@@ -13,8 +13,8 @@ tables below follow the code (`src/levels/*.js`, `tools/level-specs/*.js`).
 |---|---|---|---|---|---|
 | 1 | ♥ | Opening Night | `hearts` | Opening night, the Owner's notes, Sal and the Kesslers, the twins, Old Thursday; one new croupier a floor (pass, suits, straight, gather, cut, shoe, kind), the first two floors with the tutorial; the house learns to stack the deck. Ends with Dmitri's Even Money and Lucky Number. | **built** |
 | 2 | ♦ | Stacking the Deck | `diamonds` | War, from one card against a shoe to a rigged game on the pieces of a hand, with Flush brought in after it; the Vellanis' games, the doormen's. Ends with the Vellani family game; a rival casino lights up two blocks away. | **built** |
-| 3 | ♣ | House Rules | `clubs` | The rival casino opens; copies of a hand. Commissioner Pryce's top-card regulation (4♣ to 9♣); the Kesslers' bottom dealer and the riffles; the first floors that pay something other than the hands dealt (a hand upside down, a hand once per ace); Pryce loses Low Ball. Ends with verdict cards and the rival's last big night. | **built** |
-| 4 | ♠ | The House Always Wins | `spades` | The rival folds and its owner deals for you. Memory, burn, the ticket door, sort, hand; flushes regrouped across hands, house hearts paid for spades. The council, the mayor's records, the house record. Ends with the envelope under the cash tray. | **built** |
+| 3 | ♣ | House Rules | `clubs` | The rival casino opens; copies of a hand. Riffles, then Commissioner Pryce's top-card regulation (5♣ to 8♣); the first floors that pay something other than the hands dealt (a hand upside down, a hand once per ace); Pryce loses Low Ball and a two-deck table lifts the regulation. Ends with verdict cards and the rival's last big night. | **built** |
+| 4 | ♠ | The House Always Wins | `spades` | The rival folds and its owner deals for you. Memory, burn, sequence shoes, stream-gating doors and the ticket door, tagging hands, sort, hand; flushes regrouped across hands, house hearts paid for spades. The council, the mayor's records, the house record. Ends with the envelope under the cash tray. | **built** |
 | 5 | | The Envelope | `finale` | You are the Owner now. The new printing of the house deck has extras: jokers and advertising cards. | **built** |
 
 The chapter name for the finale is deliberately neutral: special cards are an
@@ -42,25 +42,28 @@ into chapter 1 (Flush now comes after War):
 | 4♦ | flush | Red Flush |
 | A♣ | duplicate | Upper Hand |
 | 3♣ | set | Top Pair |
-| 4♣ | top-card War (regulation: top only, 4♣–9♣) | New Rules |
-| 5♣ | inshuffle, outshuffle | Bottom Dealer |
-| 8♣ | deal | Knockout |
-| 6♣ | expected payouts, `ordered` (the payouts are not the input hands) | Upside Down |
-| 10♣ | both War rules again (regulation lifted); a hand paid more than once | Ace Count |
+| 4♣ | inshuffle, outshuffle; expected payouts, `ordered` (the payouts are not the input hands) | Upside Down |
+| 5♣ | top-card War (regulation: top only, 5♣–8♣) | Bottom Dealer |
+| 7♣ | deal | Knockout |
+| 9♣ | both War rules again (regulation lifted); two-deck shoe (`decks: 2`) | Four Sevens |
+| 10♣ | a hand paid more than once | Ace Count |
 | J♣ | releasing a verdict card (technique, no new croupier) | Bottom Pair |
 | A♠ | shoe `once` (memory; technique) | Hot Streak |
 | 3♠ | burn | Burn Card |
-| 5♠ | the ticket door (technique) | Full House |
-| 7♠ | sort | Calling Card |
-| 8♠ | hand (n 1–13); payouts regrouped from several input hands | Suit Yourself |
+| 4♠ | a shoe deck as a sequence | Third Time Lucky |
+| 5♠ | stream-gating doors; `inOrder` payouts | Velvet Rope |
+| 6♠ | the ticket door (technique) | Full House |
+| 7♠ | tagging hands with house cards (technique) | Pulling Rank |
+| 8♠ | sort | Calling Card |
+| 9♠ | hand (n 1–13); payouts regrouped from several input hands | Suit Yourself |
 | 10♠ | payouts made of house cards | Change of Heart |
 | `?` | monochrome joker (`specialCards: ['?']`) | Mind the Gap |
 | `??` | colour joker | One Card Short |
 | `$` | front advertising card | Red Carpet |
 | `$$` | back advertising card | Déjà Vu |
 
-`warRules`: `['high']` until 3♣; `['top']` for 4♣–9♣; `['high', 'top']`
-from 10♣ on. `specialCards`: `[]` everywhere except the finale, where it grows
+`warRules`: `['high']` until 4♣; `['top']` for 5♣–8♣; `['high', 'top']`
+from 9♣ on. `specialCards`: `[]` everywhere except the finale, where it grows
 `['?']`, `['?', '??']`, `['?', '??', '$']`, then all four. (Bonus floors list
 all four: the bonus deck uses the player's house deck as it is now, so its
 shoes offer each special card once the player has reached it here.)
@@ -126,7 +129,7 @@ War first, then Flush. The floors this replaced are on the floor.
 
 ### Chapter 3 ♣ House Rules (built)
 
-Regulation: top-card War only from 4♣ to 9♣ (Pryce); lifted at 10♣ when Pryce
+Regulation: top-card War only from 5♣ to 8♣ (Pryce); lifted at 9♣ when Pryce
 loses his own Tuesday game.
 
 | Card | id | Title | New | Hand | War | Puzzle | Reference (par) | Diff | Reused |
@@ -134,13 +137,13 @@ loses his own Tuesday game.
 | A♣ | upper-hand | Upper Hand | duplicate | 5 | high | highest card (ties count) is one of the top two | duplicate; cut the copy; gate: the original vs the copy's top half, pay on **lose** (ties go to the house) (4/90). Cutting the hand itself and playing the halves also works | 4 | new |
 | 2♣ | high-spade | High Spade | | 5 | high | no card outranks the best spade | copy + 2♠ ref gathered → suits → spade pile is the gate's dealer, pay on lose (6/101) | 6 | yes |
 | 3♣ | top-pair | Top Pair | set | 5 | high | pair or better, highest card in the largest set | K2 yes, duplicate, the copy's set pile is the gate's dealer, pay on lose (5/74) | 6 | yes |
-| 4♣ | new-rules | New Rules | top-card War | 5 | top | top card beats a 10 | top-card War vs a 10 shoe (4/53) | 3 | yes |
-| 5♣ | bottom-dealer | Bottom Dealer | in/out shuffles | 4 | top | bottom card beats a 10 | on 4 cards a cut only swaps the halves; in, in brings the bottom card up (in, cut too), then War vs a 10 (5/77) | 4 | yes (now 4-card hands) |
-| 6♣ | upside-down | Upside Down | **expected**, `ordered` | 5 | top | pay every hand in reverse order (card order checked) | cut into the five single cards and gather them in reverse order (11/98). Cutting into halves, reversing each (completed cut on 2, out + completed cut on 3) and stacking them takes 5; completed cut, in, out does it in 3/63 | 4 | new (replaces Fourth Street) |
-| 7♣ | second-fiddle | Second Fiddle | a non-rotation | 5 | top | top card beats the second card | out-shuffle gives [a d b e c]; cut, so the halves' top cards are a and b; top-card War of the halves, winner and dealer's loser stack to the desk (4/98). Rotations never put a and b on different halves' tops | 5 | new |
-| 8♣ | knockout | Knockout | deal | 5 | top | holds an ace | deal to five singles round the dealer; each merge is a War, a gather and a pass (the winning card goes straight to the gather, the loser round the pass to its under side, so the better top card stays on top); four merges bring the best card up; final War vs a K (17/220). One War with all four ports to one side (winner on top) is a whole merge: 8 | 6 | yes |
-| 9♣ | low-ball | Low Ball | | 5 | top | every card beats a 5 | a chain of five top-card Wars, each card in turn against a 5 from its own shoe: a completed cut between Wars rotates the hand by two, so all five get a turn (14/103). Passing the 5 just beaten along as the next dealer saves the shoes: 10. Pryce loses; the regulation goes | 7 | yes |
-| 10♣ | ace-count | Ace Count | both rules again; **expected** (a hand paid several times) | 3 | both | pay each hand once per ace it holds | three stages: a copy plays a K by its top card (only an ace wins) and pays on a win; the hand is cut (on 3 cards a completed cut brings the next card up) (13/112, 3 passes). Passing the K just played on as the next War's dealer saves shoes | 5 | new (replaces Every Other, now in the bonus deck) |
+| 4♣ | upside-down | Upside Down | in/out shuffles; **expected**, `ordered` | 5 | high | pay every hand in reverse order (card order checked) | cut into the five single cards and gather them in reverse order (11/98). Cutting into halves, reversing each (completed cut on 2, out + completed cut on 3) and stacking them takes 5; completed cut, in, out does it in 3/63 | 4 | new (replaces Fourth Street) |
+| 5♣ | bottom-dealer | Bottom Dealer | top-card War | 4 | top | bottom card beats a 10 | on 4 cards a cut only swaps the halves; in, in brings the bottom card up (in, cut too), then War vs a 10 (5/77) | 4 | yes (now 4-card hands) |
+| 6♣ | second-fiddle | Second Fiddle | a non-rotation | 5 | top | top card beats the second card | out-shuffle gives [a d b e c]; cut, so the halves' top cards are a and b; top-card War of the halves, winner and dealer's loser stack to the desk (4/98). Rotations never put a and b on different halves' tops | 5 | new |
+| 7♣ | knockout | Knockout | deal | 5 | top | holds an ace | deal to five singles round the dealer; each merge is a War, a gather and a pass (the winning card goes straight to the gather, the loser round the pass to its under side, so the better top card stays on top); four merges bring the best card up; final War vs a K (17/220). One War with all four ports to one side (winner on top) is a whole merge: 8 | 6 | yes |
+| 8♣ | low-ball | Low Ball | | 5 | top | every card beats a 5 | a chain of five top-card Wars, each card in turn against a 5 from its own shoe: a completed cut between Wars rotates the hand by two, so all five get a turn (14/103). Passing the 5 just beaten along as the next dealer saves the shoes: 10. Pryce loses; the regulation goes | 7 | yes |
+| 9♣ | four-sevens | Four Sevens | both rules again; two decks | 5, two decks | both | four or five of a kind beating four 7s with a 9 | K5 pays at once; K4 yes → Set and Gather put the four on top and the kicker underneath: two top-card Wars check the four (8s or better pay, 6s or worse drop, leaving four 7s) and a high-card War vs a 9 checks the kicker (16/94). Stacking Set's two piles and a Cut's two halves puts the four on top in 2, and tucking the desk between the three winning ports needs no passes: 10 | 6 | new |
+| 10♣ | ace-count | Ace Count | **expected** (a hand paid several times) | 3 | both | pay each hand once per ace it holds | three stages: a copy plays a K by its top card (only an ace wins) and pays on a win; the hand is cut (on 3 cards a completed cut brings the next card up) (13/112, 3 passes). Passing the K just played on as the next War's dealer saves shoes | 5 | new (replaces Every Other, now in the bonus deck) |
 | J♣ | bottom-pair | Bottom Pair | **release a verdict, no door** | 5 | both | the bottom two cards are a pair | duplicate; deal drops the copy's top three cards; K2 on the bottom two: yes releases a 2, no an ace, both routes one War and one shared pass long; gate the original vs the verdict with high-card War (11/94) | 6 | new |
 | Q♣ | small-pairs | Small Pairs | | 5 | both | largest set is a pair (or two pair) and every paired card is 6 or lower | K2 yes, K3 no, duplicate; copy → set → War(set pile vs a 6): the 6 it loses to releases a 2, the 6 it beats an ace; same verdict and gate as Bottom Pair (14/91) | 7 | new |
 | K♣ | two-pair | Two Pair | finale | 5 | both | exactly two pair (trips, full houses and quads don't count) | K3 no; duplicate; copy → set → deal drops one paired card, so what's left still holds a pair only if there were two → K2; release; gate (13/104) | 7 | new |
@@ -154,12 +157,12 @@ Both War rules throughout.
 | A♠ | hot-streak | Hot Streak | memory (`once`) | 1 | beats the card before | a copy of each card waits as the next card's dealer; a `once` ace makes the first card lose (4/80) | 5 | yes |
 | 2♠ | high-roller | High Roller | champion loop | 5 | high card ties or beats every earlier hand | the champion loop, seeded by a `once` 2 (4/91) | 5 | yes |
 | 3♠ | burn-card | Burn Card | burn | 5 | the second card beats a 10 | burn with both ports to one side (top card to the bottom), then top-card War vs a 10 (3/55); vs 2 shuffles or 3 cuts | 3 | new |
-| 4♠ | third-time-lucky | Third Time Lucky | a shoe deck as a sequence | 5 | every third hand pays | a shoe stacked [A, A, 2] as the gate's dealer (shoes only deal when the slot is free, so the sequence stays in step) (2/49) | 3 | new |
-| 5♠ | full-house | Full House | the ticket door | 5 | full house | test a copy (K3, set, K2 on the rest), release, gate, door (13/433). The copy's decision comes at different depths, so verdicts overtake each other: this is where the door is needed | 8 | yes |
-| 6♠ | the-wheel | The Wheel | burn strips a ref | 5 | ace-to-five straights only | 6 on top → straight (only A–5 or 7–J and the like) → burn → beats a K (6/63) | 5 | new |
-| 7♠ | calling-card | Calling Card | sort | 5 | holds a spade | duplicate; sort the copy so a spade comes to the top; burn isolates the top card; suits turn it into a verdict (2 or A); gate. One decision, equal routes, no door (11/212; old par 14 with a door) | 6 | yes |
-| 8♠ | suit-yourself | Suit Yourself | hand; **expected**: regrouping | 5 | every five cards of one suit played (in play order, top card first) are paid as one hand; leftovers never | Suits to four sides (S, D, C, H clockwise from NW), a Hand(5) per suit, passes to the desk (9/68; giving spades and hearts the two shortest routes makes 9/66) | 4 | new (replaces After a Pair, now in the bonus deck) |
-| 9♠ | seven-heaven | Seven Heaven | a ref stack from Hand | 5 | three or more 7s | shoe of 7s → Hand(4) → four 7s on top → K7 → cut (5/180); five 7s and K8 also work, slower; compare Lucky Number's loop | 4 | new |
+| 4♠ | lucky-three | Third Time Lucky | a shoe deck as a sequence | 5 | **expected**: 1st card of 1st hand, 2nd of 2nd, 3rd of 3rd, repeating | two sequence shoes ([2, A, A] and [2, A]) split the stream into 1st, 2nd and 3rd hands, and Burn chains peel off the 1st, 2nd or 3rd card (13/83). Cascading three Burns takes 7; stacking dwin and lose through [A, 2, 2] and [A, A, 2] puts every target card in 3rd place for one Deal: 5 | 5 | new (replaces third-time-lucky) |
+| 5♠ | velvet-rope | Velvet Rope | stream-gating doors; `inOrder` | 1–3, three players | **expected**, `inOrder`: C deals aces and 2s; each ace releases A's next 3-card hand and each 2 releases B's, in C's order | C's card plays a 7: an ace wins and opens A's War door, a 2 loses and opens B's War door (both player ports pointed towards the desk), with equal total route lengths so payouts arrive in C's order (12/85) | 5 | new |
+| 6♠ | full-house | Full House | the ticket door | 5 | full house | test a copy (K3, set, K2 on the rest), release, gate, door (13/433). The copy's decision comes at different depths, so verdicts overtake each other: this is where the door is needed | 8 | yes |
+| 7♠ | pulling-rank | Pulling Rank | tagging hands with house cards | 3, each all one suit | suits rank ♠ > ♦ > ♣ > ♥: suit strictly outranks the previous hand's suit | Suits splits whole flushes into four equal-latency lanes, each gathering a rank tag on top (5 for spades down to 2 for hearts); Hot Streak's top-card War memory compares consecutive tags and Burn strips the tag before the desk (29/132). Chaining bottom-tags into one Deal(4) halves the croupiers | 7 | new (replaces the-wheel) |
+| 8♠ | calling-card | Calling Card | sort | 5 | holds a spade | duplicate; sort the copy so a spade comes to the top; burn isolates the top card; suits turn it into a verdict (2 or A); gate. One decision, equal routes, no door (11/212; old par 14 with a door) | 6 | yes |
+| 9♠ | suit-yourself | Suit Yourself | hand; **expected**: regrouping | 5 | every five cards of one suit played (in play order, top card first) are paid as one hand; leftovers never | Suits to four sides (S, D, C, H clockwise from NW), a Hand(5) per suit, passes to the desk (9/68; giving spades and hearts the two shortest routes makes 9/66) | 4 | new (replaces After a Pair, now in the bonus deck) |
 | 10♠ | change-of-heart | Change of Heart | **expected**: house cards | 1 | for every spade, pay the heart of the same rank | a shoe stacked A♥..K♥ into Hand(13) makes a whole suit; gather a spade on top, Set pulls out [spade, heart], burn drops the spade by the desk (6/696). A suit kept circulating (duplicate, a `once` build) is much faster | 6 | new (replaces Bookends, now in the bonus deck) |
 | J♠ | next-in-line | Next in Line | windows: remembering the previous card | 1 | a card next in rank to the card before (the first card is compared with the dealer's 7) | duplicate: one copy into a gather, the other round a pass to its under side, where it waits as the previous card (a `once` shoe seeds a 7); straight; the cut's top card (the current one) to the desk (6/133). Duplicate with both ports one way into Hand(2) makes the windows in 5 | 6 | new |
 | Q♠ | jacks-or-better | Jacks or Better | everything, no door | 5 | video poker: a pair of jacks or better, or any better hand | straight / flush / K3 pay directly; K2 no drops; pairs: copy → set → burn → K2 (two pair) or the lone pair card vs a 10 (high pair); release; gate. A pass beside the second K2 matches the War vs the 10, so every route from the last decision takes the same time and no door is needed (19/147) | 9 | new |
@@ -170,7 +173,7 @@ Both War rules throughout.
 | Card | id | Title | New | Hand | Puzzle | Reference (par) | Diff |
 |---|---|---|---|---|---|---|---|
 | `?` | mind-the-gap | Mind the Gap | monochrome joker as a wild reference | 2 | the ranks are exactly two apart (5–7, Q–A, A–3; no wrapping) | straight no → joker on top → straight yes → burn the joker (5/129). Without jokers it needs a ref per rank | 6 |
-| `??` | straight-flush-draw | One Card Short | colour joker keeps a flush | 4 | one wild card would make a straight flush | colour joker on top → straight → flush → burn (5/86); the colour joker keeps the flush, so the tests can come in either order (a monochrome joker would spoil it) | 6 |
+| `??` | one-card-short | One Card Short | colour joker keeps a flush | 5 | **expected**: replace one card with `??` to form a five-card straight flush (deals guarantee at most one repair) | five rotation stages (Burn with both ports one way rotates the hand), each burning a copy's top card, gathering `??` and testing Flush + Straight (42/130). Sort + dropping the ends with a Royal-Ace flush fix is 23/76, and a five-turn loop terminated by `?` is 18 | 8 |
 | `$` | red-carpet | Red Carpet | advertising card as a filler | 5 | the red cards alone hold a pair or better | duplicate; a `$` joins the copy so the red pile is never empty (it never pairs); suits drop the black cards; K2: yes releases a 2, no an ace, equal routes; gate (12/114) | 7 |
 | `$$` | deja-vu | Déjà Vu | memory of the player's own cards | 1 | the card's rank has been played before tonight | a gather stacks [X, memory]; K2 yes: burn X to the desk, the memory goes round; no: [X, memory] is the new memory. A `once` shoe seeds the memory with `$$` (no natural card could, it might pair the first card) (6/595). Harder variants (only the second time) need two memories and were not found to work | 8 |
 
@@ -250,8 +253,9 @@ Vu; Last In, First Out follows Three Apart (the cloakroom again) and The
 Rest of the Deck (paying back at closing time). Red Flush opens Off Suit,
 which opens Night Off; Skeleton Crew needs Calling Card (for Sort) and Night
 Off; No Kings follows Skeleton Crew. The auditors' floors open from One Deck
-(after Seven Heaven): In-Between (with Low Kicker; the War taken away) and
-Dumbwaiter (with Déjà Vu, for its special cards; a bolted Hand(1)).
+(after Seven Heaven, itself after Suit Yourself): In-Between (with Low Kicker;
+the War taken away) and Dumbwaiter (with Déjà Vu, for its special cards; a
+bolted Hand(1)).
 
 Perfect Pair and Counterfeit deal from two decks (`decks: 2`), so a hand
 may hold a card twice and a card may be played twice in a night.
@@ -286,6 +290,7 @@ by the floor's campaign floors, so every floor can be solved without them.
 | two-apart | Two Apart | deja-vu | 2 | ranks exactly two apart (ace high or low) | not a Straight, but a Straight once a joker is gathered on; Suits drops the joker (5/120) | 3 | new |
 | snap | Snap | next-in-line | 1 | a card of the same rank as the card before (the first card is compared with a 7) | Next in Line's windows with Kind 2 instead of Straight: duplicate, one copy round a pass to wait as the card before (a `once` 7 seeds it), gather [current, previous], Kind 2, the cut's top card to the desk (6/150). Duplicate with both ports one way into Hand(2), the seed beside it: 5/150 | 3 | new (the spare idea from the finale notes) |
 | three-apart | Three Apart | two-apart | 2 | ranks exactly three apart (ace high or low) | as Two Apart with two jokers: not a run with one, a run with two (7/125) | 3 | new |
+| seven-heaven | Seven Heaven | suit-yourself | 5 | three or more 7s | shoe of 7s → Hand(4) → four 7s on top → K7 → cut (5/180); five 7s and K8 also work, slower; compare Lucky Number's loop | 4 | cut from 9♠ |
 | off-suit | Off Suit | red-flush | 3 | **pays**: as Red Flush (a flush in hearts or diamonds), but with no Suits. Beat par with both Flush yes outputs straight into the stripping Cut (no merging pass): 12/70 | an ace of hearts gathered under the hand: a flush only for a heart flush. Otherwise strip the ace (Cut: [c0 c1] [c2 A♥]; Cut the bottom: [c2] and the ace; Gather the hand back) and try an ace of diamonds; either flush loses its ace the same way on the way to the desk (13/71). Without Burn or Suits, stripping a card takes two Cuts and a Gather | 4 | new |
 | every-other | Every Other | ace-count | 5 | highest card (ties count) is the 1st or 3rd card | duplicate; deal the copy's 1st and 3rd cards to the gate and the rest onto the floor; gate on lose (4/90) | 5 | cut from 10♣ (it repeated Upper Hand) |
 | bookends | Bookends | burn-card | 2 | top card beats the previous hand's bottom card. Beat par with the copy sent through a Burn with both ports one way (turning [top, bottom] over) straight into the War's dealer side, the `once` ace through the same Burn: 4/109 | duplicate; the copy's bottom card waits in the gate's dealer line behind a `once` ace; top-card War (5/134) | 5 | cut from 10♠ (it repeated Hot Streak's carried card) |
@@ -436,6 +441,10 @@ only when it has a floor.
 | 7♦ | beat-the-dealer | Beat the Dealer | 1 | beats a 9 | War vs a 9 shoe (4/69) | 4 | chapter 2 |
 | 8♦ | ace-in-the-hole | Ace in the Hole | 5 | holds an ace | War vs a king (4/52) | 3 | chapter 2 |
 | 9♦ | inside-bet | Inside Bet | 5 | high card 9–Q | beat an 8, then lose to a Q (5/60); or the hand as dealer against a K | 4 | chapter 2 |
+| 4♣ | new-rules | New Rules | 5 | top card beats a 10 (top-card War) | top-card War vs a 10 shoe (4/53) | 3 | chapter 3 |
+| 4♠ | third-time-lucky | Third Time Lucky | 5 | every third hand pays | a shoe stacked [A, A, 2] as the gate's dealer (2/49) | 3 | chapter 4 |
+| 6♠ | the-wheel | The Wheel | 5 | ace-to-five straights only | 6 on top → straight → burn → beats a K (6/63) | 5 | chapter 4 |
+| `??` | straight-flush-draw | One Card Short | 4 | one wild card would make a straight flush | colour joker on top → straight → flush → burn (5/86) | 6 | chapter 5 |
 
 ## Conventions for chapter builders
 
@@ -592,17 +601,17 @@ desks on a movable floor are seated/labelled so movers are uniquely identified.
   has a door.
 * **Top-card gates.** With top-card War a released 2 does not always lose to
   the original (its top card may be a 2). Gate with high-card War (allowed
-  from 10♣) or, in the finale, with `$` (loses to everything) and `?`
+  from 9♣) or, in the finale, with `$` (loses to everything) and `?`
   (beats everything). One-card hands have the same problem with a 2 or an A.
 * **Shuffles.** On 5 cards the completed cut gives all five rotations, and
   cut/in/out reach 20 of the 120 orders; on 4 cards cut gives 2 orders,
   cut/in/out 8 (the 1st and 4th cards always land in different halves), and
   burn adds the rest. Shuffle floors must need a non-rotation (or be cheaper
-  than the rotation by cuts). From 8♣ on, Deal with repeated sides picks any
+  than the rotation by cuts). From 7♣ on, Deal with repeated sides picks any
   subset of a hand's positions, reversed (unlisted sides drop cards), so shuffles
-  are only ever necessary on 5♣–7♣; later floors that pick out positions use
+  are only ever necessary on 4♣–6♣; later floors that pick out positions use
   Deal (Bottom Pair, Two Pair; Every Other in the bonus deck). Upside Down
-  (6♣) is a non-rotation too: completed cut, in, out reverses five cards.
+  (4♣) is a non-rotation too: completed cut, in, out reverses five cards.
 * **Stacking.** Outputs to one side are stacked: War with all four ports one
   way stacks winner on top (so a knockout merge can be one War, a way to beat
   Knockout's par, but a "loser on top" merge still needs a gather); Duplicate with both ports one way doubles
@@ -614,7 +623,7 @@ desks on a movable floor are seated/labelled so movers are uniquely identified.
   k ∈ {n−1, n}; underneath, k ∈ {n, n+1}. Burn (3♠) strips one ref on top.
 * The sandwich: [X, R−1, R+1] is a run only for R (no reference uses it; it
   beats par on Lucky Seven and Royalty).
-* A reference stack built by Hand(n) (Seven Heaven), or by a loop (beats
+* A reference stack built by Hand(n) (bonus Seven Heaven), or by a loop (beats
   Lucky Number's unrolled par).
 * Deal as a selector: list a side once per card position to keep, an empty
   side for cards to drop (Bottom Pair, Two Pair, bonus Every Other).
@@ -635,14 +644,19 @@ desks on a movable floor are seated/labelled so movers are uniquely identified.
 * A shoe deck as a sequence (Third Time Lucky): shoes deal in order, one card
   per free slot. With Hand(13) a shoe stacked with a suit deals whole suits
   (Change of Heart).
+* Stream-gating doors (Velvet Rope): a War with both player ports pointed on
+  holds a stream until a ticket card arrives on its dealer side.
+* Tagging hands with house cards (Pulling Rank): Gather puts a rank tag on a
+  hand so War can compare non-rank properties, and Burn strips the tag again.
 * Set as a lookup (Change of Heart): put a card on top of a whole suit and
   Set pulls out the pair, its own card and the house card of the same rank.
-* Rotate and test (Ace Count): copy, test the top card, rotate the hand
-  (completed cut on 3 or 5 cards, burn with both ports one way), repeat.
+* Rotate and test (Ace Count, One Card Short): copy, test or modify the top
+  card, rotate the hand (completed cut on 3 or 5 cards, burn with both ports
+  one way), repeat.
 * A Hand(n) per pile regroups cards across hands (Suit Yourself).
 * Carry a card to the next hand: put it in the gate's dealer line behind a
-  `once` seed for the first hand (Hot Streak; in the bonus deck, After a
-  Pair's verdicts and Bookends' bottom cards).
+  `once` seed for the first hand (Hot Streak, Pulling Rank; in the bonus deck,
+  After a Pair's verdicts and Bookends' bottom cards).
 * Windows: Duplicate (both ports one way) + a seed + Hand(2) gives
   [previous, current] pairs.
 * Advertising cards as fillers and seeds: a `$` keeps a pile from being
@@ -669,19 +683,25 @@ references came to (par croupiers):
 * Knockout: 17 with War + gather + pass merges; one-War merges (all four
   ports one way) make 8 (planned ~10, old campaign par 16). Low Ball: a cut
   chain, 14 with a shoe of 5s per War, 10 passing the beaten 5 along (planned
-  ~16 as a loser-on-top tournament).
-* Third Time Lucky 2 (planned 7 with passes). The Wheel 6 (planned 8). Seven
-  Heaven 5 with Hand(4) and K7 (planned 8 with Hand(5) and K8). Déjà Vu 6
-  (planned 7). Snap 6, 5 with Hand(2) windows (bonus deck). Acey-Deucey: see the last note. Lucky
-  Number 11 unrolled, 8 with the loop. Top Dog 5 and Top of the Heap 6 with
-  gathers, 4 and 5 with stacking.
+  ~16 as a loser-on-top tournament). Four Sevens: 16 reassembling the four on
+  top for two top-card Wars and a high-card kicker War (10 stacking Set + Cut
+  with the desk tucked between the three winning ports).
+* Third Time Lucky (`lucky-three`) 13 with two sequence shoes and Burn chains
+  (7 cascading three Burns; 5 stacking dwin + lose into one Deal); Velvet Rope
+  12; Pulling Rank 29 with four equal-latency tagged lanes (15 chaining
+  bottom-tags into Deal(4)). Seven Heaven (bonus) 5 with Hand(4) and K7.
+  Déjà Vu 6 (planned 7). Snap 6, 5 with Hand(2) windows (bonus deck).
+  Acey-Deucey: see the last note. Lucky Number 11 unrolled, 8 with the loop.
+  Top Dog 5 and Top of the Heap 6 with gathers, 4 and 5 with stacking.
 * Hearts stages: Lucky Seven 8 with two stages and two cuts (7 as a chain,
   6 as the sandwich); Penny Ante 10 with a cut per stage (9 sharing one);
   Royalty 13 with three single-ref stages (10 with the sandwich and a shared
   cut).
 * Expected floors: Upside Down 11 (pure cut and gather; 5 splitting into halves and reversing each; 3 with cut, in, out);
   Ace Count 13 with three copy-test-cut stages on 3-card hands (5-card hands
-  would need five stages, 18 plus passes); Suit Yourself 9 (four Hand(5)
+  would need five stages, 18 plus passes); One Card Short (`one-card-short`)
+  42 with five Burn-rotation stages (23 with Sort + ends + a Royal-Ace flush
+  fix; 18 with a `?`-terminated loop); Suit Yourself 9 (four Hand(5)
   croupiers, four passes: a desk can't be next to more than two of the
   splitter's neighbours); Change of Heart 6 but slow (a new suit takes 13
   rounds to collect); Small Change 6; Split Pot 3; Four of a Kind 6. On

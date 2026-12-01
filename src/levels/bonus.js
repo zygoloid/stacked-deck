@@ -21,12 +21,13 @@
 // (`decks: 2`); Four of a Kind deals single cards from three.
 import {
   hexRange, hexRect, makeTests, makeMixedTests, dealtTests, floorOf, source, desk, E, SE, SW, W, NW, NE,
-  hv, high, one, suitRun, paletteThrough, paletteOf, finishBonus,
+  hv, high, one, suitRun, countOf, paletteThrough, paletteOf, finishBonus,
 } from './shared.js';
 import {
   RANKS, rankOf, suitOf, rankValue, highValue, largestSet, rankCounts, fullDeck, shuffled, isFlush, rng,
 } from '../cards.js';
 
+const SV = [source([-3, 0], E), desk([1, 0])];
 const B2 = [source([-3, 0], E), desk([0, 0])];
 const B3 = [source([-2, 0], E), desk([2, 0])];
 const B4 = [source([-3, 0], E), desk([-1, 0])];
@@ -862,6 +863,29 @@ export const LEVELS = [
         ['3S 6D', '9C 6H', 'QS 9D', 'KC TH', 'AD 4C', '3H 5S', 'KS AC', '7D 7C', '2D 7H', '8C 9D'],
       ],
       nRandom: 4, seed: 172,
+    }),
+  },
+  {
+    id: 'seven-heaven',
+    unlockAfter: 'suit-yourself',
+    title: 'Seven Heaven',
+    difficulty: 4,
+    story: [
+      'The Owner\'s note this week is three sevens long. A five-card hand with three or four sevens wins, and the note adds that the house is not superstitious.',
+    ],
+    brief: 'Five-card hands. Pay out every hand with three or four 7s.',
+    handSize: 5,
+    floor: floorOf(hexRect(-3, 2, -7, 4), SV, [[-1, 1]]),
+    fixed: SV,
+    croupiers: paletteThrough('hand'),
+    warRules: ALL,
+    specialCards: ['?', '??', '$', '$$'],
+    pays: (h) => countOf(h, '7') >= 3,
+    tests: makeTests({
+      handSize: 5, handsPerTest: 10,
+      fixed: [['7S 7D 7C 2H 3S', '7S 7D 2C 3H 4S', '7S 7D 7C 7H 2S', 'KS KD KC 2H 3S', '2S 7D 3C 7H 7S',
+        '8S 8D 8C 8H 7S', '6S 6D 7C 8H 8S', '7H 7C 2D 2S 2C', 'AS 7H 7D KC 7C', '7D 6D 5D 4D 3D']],
+      nRandom: 4, seed: 144,
     }),
   },
   {
@@ -2311,6 +2335,7 @@ const PAR = {
   'two-apart': { croupiers: 5, rounds: 120 },
   'snap': { croupiers: 6, rounds: 150 },
   'three-apart': { croupiers: 7, rounds: 125 },
+  'seven-heaven': { croupiers: 5, rounds: 180 },
   'off-suit': { croupiers: 13, rounds: 71 },
   'every-other': { croupiers: 4, rounds: 90 },
   'bookends': { croupiers: 5, rounds: 134 },
