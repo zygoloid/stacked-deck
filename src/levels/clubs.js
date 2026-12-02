@@ -289,7 +289,7 @@ export const LEVELS = [
     difficulty: 6,
     story: [
       'Commissioner Pryce lost his own game on Tuesday. On Wednesday his regulation was withdrawn "pending review", and nobody expects the review. War croupiers may play by the high card or by the top card again, whichever you ask for.',
-      'To celebrate, the Owner has shuffled two decks together and dealt the house\'s hand face up on the baize: four 7s and a 9. Only four or five of a kind wins tonight, and it has to beat the house\'s hand — aces high, and a tie goes to the house.',
+      'To celebrate, the house has shuffled two decks together for a high-stakes table and dealt itself a hand of four 7s and a 9. Any hand that beats it, with a better four or five of a kind, wins. Aces are high.',
     ],
     brief: 'Five-card hands from two decks (after the house\'s four 7s and a 9). Pay out every four or five of a kind that beats four 7s with a 9: five of a kind, four 8s or better, or the other four 7s with a kicker above 9.',
     handSize: 5,
