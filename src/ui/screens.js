@@ -2,11 +2,12 @@
 import { h, s, handEl, SPECIAL_FACE, SUIT_GLYPH, SUIT_NAME, uiScale } from './dom.js';
 import { CROUPIERS, PORT_STYLE, chipLabel, sampleCell } from './croupiers.js';
 import { BONUS_SUITS } from '../levels.js';
-import { CAMPAIGN as LEVELS, BONUS, FLOOR, ALL_LEVELS, findLevel } from './catalog.js';
+import { SPECIALS } from '../cards.js';
+import { CAMPAIGN as LEVELS, BONUS, FLOOR, ADVENT, ALL_LEVELS, findLevel, isAdvent } from './catalog.js';
 import { RULES_VERSION } from '../engine.js';
 import { CHANNEL } from '../build.js';
 import { devMode, devShowAll, devBar, channelBadge } from './dev.js';
-import { isUnlocked, isBonusOpen, unlockIds, specialCardsUnlocked } from './model.js';
+import { isUnlocked, isBonusOpen, unlockIds, adventUnlockedDays, isAdventOpen, specialCardsUnlocked } from './model.js';
 import { floorLabel, chapterInfo, floorBadge } from './floors.js';
 import { accountButton } from './account.js';
 import { tutorialDone, forgetTutorial } from './coach.js';
@@ -107,6 +108,7 @@ export function levelSelect(root, ctx, focus = null) {
           channelBadge()),
         solvedCount + bonusSolved + floorSolved ? legend() : null,
         devBar(() => (ctx.rerender ?? draw)(), () => ctx.rescoreAll())),
+      ADVENT.length ? adventBanner() : null,
       decks.length > 1 ? deckTabs() : null,
       ui.deck === 'bonus' ? bonusDeck() : ui.deck === 'floor' ? floorDeck() : campaignDeck(),
       pop].flat().filter(Boolean));
@@ -115,6 +117,28 @@ export function levelSelect(root, ctx, focus = null) {
     fitBriefs();
     recordWidth();
   };
+
+  function adventBanner() {
+    const now = new Date();
+    const openDoors = ADVENT.filter((l) => showAll || isAdventOpen(save, l, now)).length;
+    const cleared = ADVENT.filter((l) => save.levels[l.id]?.solved).length;
+    const badgeDay = now.getFullYear() === 2026 && now.getMonth() === 11 ? Math.min(25, now.getDate()) : 25;
+    const status = openDoors === 0
+      ? 'Opens 1 December 2026 · 25 seasonal floors'
+      : openDoors < ADVENT.length
+        ? `${cleared} / ${openDoors} open cleared · ${openDoors} of 25 doors unlocked`
+        : `${cleared} / ${ADVENT.length} doors cleared`;
+    return h('div', { class: 'advent-banner' },
+      h('a', { class: 'advent-link', href: '#/advent' },
+        h('span', { class: 'advent-seal', 'aria-hidden': 'true' },
+          h('small', {}, 'DEC'),
+          h('b', {}, String(badgeDay))),
+        h('span', { class: 'advent-link-text' },
+          h('b', {}, '❄ Advent Calendar 2026'),
+          h('span', { class: 'advent-link-sub' }, 'The Winterfeldt Grand · one parlour door a day, 1–25 December'),
+          h('span', { class: 'advent-link-count' }, status)),
+        h('span', { class: 'advent-link-cta' }, 'Open calendar →')));
+  }
 
   // What the marks on the cards mean.
   function legend() {
@@ -877,6 +901,279 @@ export function levelSelect(root, ctx, focus = null) {
 }
 
 const AXES = ['croupiers', 'rounds'];
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+// December 2026 calendar selector (#/advent): 1 December 2026 falls on a
+// Tuesday, so a Monday-first four-week sheet runs [30 Nov, 1..25 Dec, 26..27 Dec].
+export function adventSelect(root, ctx) {
+  const { save, cloud } = ctx;
+  const signedIn = cloud?.state() === 'signed-in';
+  const page = h('div', { class: 'select advent-page' });
+  const pop = h('div', { class: 'tile-pop hidden' });
+
+  const scoresOf = (lv) => (signedIn ? cloud.floorScores(lv.id) : { everyone: null, stats: null, friends: [] });
+  const bestOf = (lv) => (save.levels[lv.id]?.solved ? save.levels[lv.id].best ?? null : null);
+  const standingOf = (lv) => {
+    const sc = scoresOf(lv);
+    return standing({ best: bestOf(lv), par: lv.par, everyone: sc.everyone, friends: sc.friends });
+  };
+
+  function devEnter(lv, el) {
+    if (!devMode()) return el;
+    el.classList.add('dev-enter');
+    el.dataset.diff = `diff ${lv.difficulty ?? '?'}`;
+    el.setAttribute('title', `${el.getAttribute('title')} (dev mode: click to enter) · difficulty ${lv.difficulty ?? '?'}`);
+    el.setAttribute('role', 'link');
+    el.tabIndex = 0;
+    const go = () => ctx.go(`#/level/${lv.id}`);
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    return el;
+  }
+
+  function scoreBox(lv, sd) {
+    const best = bestOf(lv);
+    return h('div', { class: 'tile-score' }, AXES.map((k) => {
+      const m = parMark(best?.[k], lv.par?.[k]);
+      return h('div', { class: `ts-axis ${m?.cls ?? ''}${sd.top[k] ? ' top' : ''}` },
+        h('span', { class: 'ts-k' }, k),
+        h('span', { class: 'ts-v' }, h('b', {}, best?.[k] ?? '–'), m ? h('i', { title: m.title }, m.text) : null,
+          sd.top[k] ? h('span', { class: 'ts-top', title: 'Best known score' }, '★') : null),
+        h('span', { class: 'ts-par' }, lv.par?.[k] != null ? `par ${lv.par[k]}` : 'no par'));
+    }));
+  }
+
+  // Score scatter popup on calendar doors.
+  const POP_OPEN_MS = 250, POP_GRACE_MS = 400;
+  let popFor = null, popPinned = false, popTimer = 0, popPlotState = {};
+  const clampPop = () => {
+    const pad = 8 * uiScale(), vw = innerWidth, vh = innerHeight;
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
+    const curL = parseFloat(pop.style.left) || pad, curT = parseFloat(pop.style.top) || pad;
+    pop.style.left = `${Math.max(pad, Math.min(vw - pw - pad, curL))}px`;
+    pop.style.top = `${Math.max(pad, Math.min(vh - ph - pad, curT))}px`;
+  };
+  function popContent(lv) {
+    const st = save.levels[lv.id] ?? {};
+    const sc = scoresOf(lv);
+    const sd = standingOf(lv);
+    const best = bestOf(lv);
+    const rows = AXES.map((k) => h('tr', {},
+      h('th', {}, k),
+      h('td', { class: parMark(best?.[k], lv.par?.[k])?.cls ?? '' }, best?.[k] ?? '–', sd.top[k] ? h('span', { class: 'ts-top' }, ' ★') : null),
+      h('td', {}, lv.par?.[k] ?? '–'),
+      sd.record ? h('td', {}, sd.record[k] ?? '–') : null));
+    return [
+      h('div', { class: 'pop-head' }, floorBadge(lv), h('b', {}, lv.title), h('span', { class: 'muted small' }, `${lv.day} Dec`)),
+      h('table', { class: 'pop-table' },
+        h('thead', {}, h('tr', {}, h('th'), h('th', {}, 'You'), h('th', {}, 'Par'), sd.record ? h('th', {}, 'Best known') : null)),
+        h('tbody', {}, rows)),
+      scatterPlot({
+        solutions: st.solutions ?? [], par: lv.par, others: sc.stats?.points ?? [], friends: sc.friends, width: 340, height: 230,
+        state: popPlotState,
+        onPick: ctx.openSolution ? (i) => { hidePop(); ctx.openSolution(lv, i); } : undefined,
+      }),
+      (st.solutions ?? []).length && ctx.openSolution ? h('p', { class: 'pop-note muted small' }, 'Click one of your points to open the floor with that machine.') : null,
+    ].filter(Boolean);
+  }
+  function showPop(lv, anchor, pin = false) {
+    clearTimeout(popTimer);
+    popTimer = 0;
+    if (popFor !== lv) popPlotState = {};
+    popFor = lv;
+    popPinned = pin;
+    pop.replaceChildren(...popContent(lv));
+    pop.classList.remove('hidden');
+    const k = uiScale(), gap = 10 * k, pad = 8 * k;
+    const r = anchor.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
+    const below = r.bottom + gap + ph <= vh - pad;
+    let left, top;
+    if (r.right + gap + pw <= vw - pad || r.left - gap - pw >= pad) {
+      left = r.right + gap + pw <= vw - pad ? r.right + gap : r.left - gap - pw;
+      top = Math.max(pad, Math.min(vh - pad - ph, r.top));
+    } else {
+      left = r.left + r.width / 2 - pw / 2;
+      top = below ? r.bottom + gap : r.top - gap - ph;
+    }
+    pop.style.left = `${Math.max(pad, Math.min(vw - pw - pad, left))}px`;
+    pop.style.top = `${Math.max(pad, Math.min(vh - ph - pad, top))}px`;
+    if (signedIn && !cloud.cachedStats(lv.id)) {
+      cloud.statsFor(lv.id).then(() => {
+        if (popFor === lv && !pop.classList.contains('hidden') && page.isConnected) {
+          pop.replaceChildren(...popContent(lv));
+          clampPop();
+        }
+      }, () => {});
+    }
+  }
+  function hidePop() {
+    clearTimeout(popTimer);
+    popTimer = 0;
+    pop.classList.add('hidden');
+    popFor = null;
+    popPinned = false;
+    popPlotState = {};
+  }
+  function hoverPop(lv, anchor) {
+    if (popPinned) return;
+    clearTimeout(popTimer);
+    popTimer = 0;
+    if (popFor === lv && !pop.classList.contains('hidden')) return;
+    popTimer = setTimeout(() => showPop(lv, anchor), popFor ? POP_GRACE_MS : POP_OPEN_MS);
+  }
+  function leavePop() {
+    if (popPinned) return;
+    clearTimeout(popTimer);
+    popTimer = 0;
+    if (!popFor || pop.classList.contains('hidden')) return;
+    popTimer = setTimeout(hidePop, POP_GRACE_MS);
+  }
+  pop.addEventListener('pointerenter', () => { if (!popPinned) { clearTimeout(popTimer); popTimer = 0; } });
+  pop.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leavePop(); });
+
+  function doorCell(lv, now, showAll) {
+    const day = lv.day;
+    // 1 Dec 2026 is Tuesday (index 1 in Mon..Sun).
+    const dow = WEEKDAYS[day % 7];
+    const st = save.levels[lv.id] ?? {};
+    const open = showAll || isAdventOpen(save, lv, now);
+    const isToday = now.getFullYear() === 2026 && now.getMonth() === 11 && now.getDate() === day;
+    if (!open) {
+      return devEnter(lv, h('div', {
+        class: `cal-cell cal-door locked${day === 25 ? ' day-25' : ''}`,
+        'data-day': String(day), 'data-dow': dow,
+        title: `Opens ${day} December 2026`,
+      },
+      h('div', { class: 'cal-door-head' },
+        h('span', { class: 'cal-dow-chip' }, dow),
+        h('span', { class: 'cal-glyph', 'aria-hidden': 'true' }, day === 25 ? '★' : '❄')),
+      h('div', { class: 'cal-door-num' }, String(day)),
+      h('div', { class: 'cal-door-lock' }, `Opens ${day} Dec`)));
+    }
+    const sd = standingOf(lv);
+    const tops = AXES.filter((k) => sd.top[k]).length;
+    const finish = st.solved ? (tops === 2 ? ' holo' : tops === 1 ? ' foil' : '') : '';
+    const el = h('a', {
+      class: `cal-door open${day === 25 ? ' day-25' : ''}${isToday ? ' today' : ''}${st.solved ? ' solved' : ''}${finish}`,
+      href: `#/level/${lv.id}/story`, 'data-level': lv.id, 'data-day': String(day), 'data-dow': dow,
+    },
+    finish ? h('div', { class: 'tile-foil', 'aria-hidden': 'true' }) : null,
+    h('div', { class: 'cal-door-top' },
+      h('span', { class: 'cal-day-badge' },
+        h('b', {}, String(day)),
+        h('i', {}, day === 25 ? '★' : '❄')),
+      h('span', { class: 'cal-dow-chip' }, dow),
+      isToday ? h('span', { class: 'cal-today-tag' }, 'Today') : null,
+      st.solved
+        ? h('span', { class: 'cal-paid' }, 'PAID')
+        : h('span', { class: `tile-mark${st.cells?.length ? ' started' : ''}`, 'aria-hidden': 'true' })),
+    h('div', { class: 'cal-door-title' }, lv.title),
+    h('div', { class: 'cal-door-brief' }, lv.brief ?? ''),
+    st.solved ? scoreBox(lv, sd) : h('div', { class: 'tile-score open' },
+      h('span', { class: 'ts-state' }, st.cells?.length ? 'In progress' : 'Open'),
+      lv.par ? h('span', { class: 'ts-par' }, `par ${lv.par.croupiers ?? '–'} · ${lv.par.rounds ?? '–'}`) : null),
+    devMode() ? h('div', { class: 'tile-dev', title: 'Difficulty (dev mode)' }, `diff ${lv.difficulty ?? '?'}`) : null);
+
+    if (finish) {
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        el.classList.add('lit');
+        el.style.setProperty('--lx', `${Math.round(e.clientX - r.left)}px`);
+        el.style.setProperty('--ly', `${Math.round(e.clientY - r.top)}px`);
+      });
+      el.addEventListener('pointerleave', () => el.classList.remove('lit'));
+    }
+    const sc = scoresOf(lv);
+    const scored = (st.solutions ?? []).some((p) => !p.broken) || sc.everyone?.croupiers != null || sc.stats?.points.length || sc.friends.length;
+    if (!scored) return h('div', { class: 'cal-cell tile-slot' }, el);
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hoverPop(lv, el); });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leavePop(); });
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) showPop(lv, el); });
+    el.addEventListener('blur', (e) => { if (!popPinned && !pop.contains(e.relatedTarget)) hidePop(); });
+    return h('div', { class: 'cal-cell tile-slot' }, el,
+      h('button', {
+        class: 'tile-chart', title: 'Scores chart', 'aria-label': `Scores chart for ${lv.title}`, tabindex: -1,
+        onclick: () => { if (popFor === lv && popPinned) hidePop(); else showPop(lv, el, true); },
+      }, chartIcon()));
+  }
+
+  const padCell = (label, sub = '') => h('div', { class: 'cal-cell cal-pad', 'aria-hidden': 'true' },
+    h('span', { class: 'cal-pad-date' }, label),
+    sub ? h('span', { class: 'cal-pad-sub' }, sub) : null);
+
+  function draw() {
+    hidePop();
+    const now = new Date();
+    const showAll = devShowAll();
+    const openCount = ADVENT.filter((l) => showAll || isAdventOpen(save, l, now)).length;
+    const solvedCount = ADVENT.filter((l) => save.levels[l.id]?.solved).length;
+    const unlockedByDate = adventUnlockedDays(now);
+    const note = unlockedByDate === 0 && !showAll
+      ? 'Doors unlock one per day from 1 to 25 December 2026.'
+      : `${solvedCount} / ${openCount} open doors cleared · ${openCount} / ${ADVENT.length} unlocked`;
+
+    page.replaceChildren(...[
+      h('header', { class: 'marquee advent-marquee' },
+        h('div', { class: 'advent-top-nav' },
+          h('a', { class: 'btn ghost small', href: '#/' }, '← All floors'),
+          h('button', { class: 'btn ghost small', onclick: () => ctx.help() }, '? How to play'),
+          cloud ? accountButton(cloud) : null,
+          h('button', { class: 'btn ghost small', title: 'Download your progress, or load a save file', onclick: () => saveFileDialog(ctx, ALL_LEVELS) }, 'Save file'),
+          channelBadge()),
+        h('div', { class: 'marquee-suits advent-garland' }, '❄ ♠ ♦ ★ ♣ ♥ ❄'),
+        h('h1', {}, 'Advent Calendar'),
+        h('p', { class: 'tagline' }, 'The Winterfeldt Grand · twenty-five winter parlour puzzles, 1–25 December 2026.'),
+        h('div', { class: 'marquee-meta' }, h('span', { class: 'meta-count' }, note)),
+        solvedCount ? h('div', { class: 'select-legend' },
+          h('span', {}, h('b', { class: 'ts-at' }, '✓'), ' par'),
+          h('span', {}, h('b', { class: 'ts-under' }, '−1'), ' under par'),
+          h('span', {}, h('b', { class: 'ts-over' }, '+1'), ' over par')) : null,
+        devBar(() => (ctx.rerender ?? draw)(), () => ctx.rescoreAll())),
+      h('section', { class: 'advent-cal', 'aria-label': 'December 2026 Advent Calendar' },
+        h('div', { class: 'cal-banner' },
+          h('span', { class: 'cal-ring', 'aria-hidden': 'true' }),
+          h('div', { class: 'cal-month' },
+            h('span', { class: 'cal-month-kicker' }, 'THE WINTERFELDT GRAND'),
+            h('h2', {}, 'December 2026')),
+          h('span', { class: 'cal-ring', 'aria-hidden': 'true' })),
+        h('div', { class: 'cal-weekdays', 'aria-hidden': 'true' },
+          WEEKDAYS.map((d) => h('div', { class: 'cal-wd' }, d))),
+        h('div', { class: 'cal-grid' },
+          padCell('30 Nov', 'Pass snows shut'),
+          ADVENT.map((lv) => doorCell(lv, now, showAll)),
+          padCell('26 Dec', 'Boxing Day'),
+          padCell('27 Dec', 'Sleigh departs'))),
+      pop].filter(Boolean));
+
+    // Pin foil coordinates for any foil/holo doors.
+    page.querySelectorAll('.cal-grid .tile-slot').forEach((slot, j) => {
+      slot.style.setProperty('--px', `${j * 47}px`);
+      slot.style.setProperty('--py', `${(j % 7) * 31}px`);
+    });
+  }
+
+  const onKey = (e) => {
+    if (e.key === 'Escape' && !pop.classList.contains('hidden')) hidePop();
+  };
+  const onDown = (e) => {
+    if (popPinned && !pop.contains(e.target) && !e.target.closest?.('.tile-chart')) hidePop();
+  };
+  const onScroll = () => { if (!pop.classList.contains('hidden')) hidePop(); };
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', onDown);
+  addEventListener('scroll', onScroll, { passive: true });
+
+  root.replaceChildren(page);
+  draw();
+  if (signedIn) cloud.overview().then((got) => { if (got && page.isConnected) draw(); });
+  return () => {
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('pointerdown', onDown);
+    removeEventListener('scroll', onScroll);
+    clearTimeout(popTimer);
+  };
+}
 
 
 // A small staircase chart, for the chart button.
@@ -886,10 +1183,12 @@ const chartIcon = () => s('svg', { class: 'chart-icon', viewBox: '0 0 16 16', wi
   s('circle', { cx: 5, cy: 8.5, r: 1.6, fill: 'currentColor' }), s('circle', { cx: 9, cy: 11.5, r: 1.6, fill: 'currentColor' }));
 
 export function storyScreen(root, ctx, level) {
+  const backHash = isAdvent(level) ? '#/advent' : '#/';
+  const backText = isAdvent(level) ? '← Advent calendar' : '← All floors';
   const go = () => ctx.go(`#/level/${level.id}`);
   const onKey = (e) => {
     if (ctx.helpOpen() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Escape') { e.preventDefault(); ctx.go('#/'); return; }
+    if (e.key === 'Escape') { e.preventDefault(); ctx.go(backHash); return; }
     if (e.target.closest?.('button, a, input, textarea, select, summary, [role="button"]')) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
   };
@@ -903,7 +1202,7 @@ export function storyScreen(root, ctx, level) {
       storyScore(ctx.save.levels[level.id], level.par),
       h('div', { class: 'story-actions' },
         h('div', { class: 'story-back' },
-          h('button', { class: 'btn ghost', onclick: () => ctx.go('#/') }, '← All floors'),
+          h('button', { class: 'btn ghost', onclick: () => ctx.go(backHash) }, backText),
           // A tutorial finished or skipped can be shown again, on an empty
           // floor (the tutorial floors are small). A one-step note just
           // shows again, over the machine as it is.
@@ -939,6 +1238,12 @@ function storyScore(ls, par) {
 
 function storyHead(level) {
   const f = floorLabel(level);
+  if (f.advent) {
+    return h('div', { class: 'story-head' },
+      floorBadge(level, 'big'),
+      h('div', { class: 'story-no' }, h('span', { class: 'advent-flake' }, f.glyph), ' Advent Calendar',
+        h('span', { class: 'story-floor' }, ` · ${f.day} December 2026`)));
+  }
   if (f.bonus) {
     return h('div', { class: 'story-head' },
       floorBadge(level, 'big'),
@@ -954,12 +1259,13 @@ function storyHead(level) {
 
 // Help panel, generated from the croupier table. Special cards are only
 // explained once a floor that allows them is open.
-export function helpPanel(close, save) {
+export function helpPanel(close, save, extraSpecials = []) {
   const portTag = (p) => {
     const st = PORT_STYLE[p];
     return h('span', { class: `port-tag${st.input ? ' input' : ''}`, style: st.input ? { color: st.color, borderColor: st.color } : { background: st.color } }, st.label);
   };
-  const specials = save ? specialCardsUnlocked(save) : [];
+  const unlocked = new Set([...(save ? specialCardsUnlocked(save) : []), ...extraSpecials]);
+  const specials = SPECIALS.filter((c) => unlocked.has(c));
   const rows = Object.entries(CROUPIERS).map(([fn, c]) => h('tr', {},
     h('td', {}, h('span', { class: 'pal-chip', style: { background: c.family } }, h('span', {}, chipLabel(sampleCell(fn))))),
     h('td', {}, h('b', {}, c.name), h('div', { class: 'muted small' }, fn)),

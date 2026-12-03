@@ -1,7 +1,7 @@
 // Saves (localStorage), unlocking and the saved-solutions list. Turning cells
 // into an engine spec and scoring them lives in ../score.js (re-exported here).
 import { RULES_VERSION } from '../engine.js';
-import { CAMPAIGN as LEVELS, BONUS, FLOOR, ALL_LEVELS, campaignIndex } from './catalog.js';
+import { CAMPAIGN as LEVELS, BONUS, FLOOR, ADVENT, ALL_LEVELS, campaignIndex } from './catalog.js';
 import { SPECIALS } from '../cards.js';
 import { specialCardsOf, canonicalCells, scoreMachine, desksMove } from '../score.js';
 import { CHANNEL } from '../build.js';
@@ -120,12 +120,28 @@ export function isBonusOpen(save, level) {
   return unlockIds(level).every((id) => !!save.levels[id]?.solved);
 }
 
-// Whether any floor (campaign, bonus or the floor) is open. The floor's
-// levels are always open (the floors list shows only those already played).
-export function isOpen(save, level) {
+export const ADVENT_YEAR = 2026;
+// Number of Advent Calendar doors (0..25) unlocked by local date `now`: one per
+// day across 1..25 December 2026, 0 beforehand, and all 25 afterwards.
+export function adventUnlockedDays(now = new Date()) {
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  if (y < ADVENT_YEAR || (y === ADVENT_YEAR && m < 11)) return 0;
+  if (y === ADVENT_YEAR && m === 11) return Math.min(25, Math.max(0, d));
+  return 25;
+}
+
+export function isAdventOpen(save, level, now = new Date()) {
+  if (unlockAll() || save?.levels?.[level.id]?.solved) return true;
+  const day = level.day ?? (ADVENT.indexOf(level) + 1);
+  return day >= 1 && day <= adventUnlockedDays(now);
+}
+
+// Whether any floor (campaign, bonus, the floor or the advent calendar) is open.
+export function isOpen(save, level, now) {
   const i = campaignIndex(level);
   if (i >= 0) return isUnlocked(save, i);
   if (FLOOR.includes(level)) return true;
+  if (ADVENT.includes(level)) return isAdventOpen(save, level, now);
   return BONUS.includes(level) && isBonusOpen(save, level);
 }
 

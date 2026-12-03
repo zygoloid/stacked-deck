@@ -12,7 +12,7 @@
 //           `// END PAR`) in src/levels/<chapter>.js for the levels written
 //           (src/levels/bonus.js for the bonus deck)
 import { readFileSync, writeFileSync } from 'node:fs';
-import { BONUS, FLOOR, ALL_LEVELS, CHAPTER_FILES, BONUS_FILE, FLOOR_FILE } from '../src/levels.js';
+import { BONUS, FLOOR, ADVENT, ALL_LEVELS, CHAPTER_FILES, BONUS_FILE, FLOOR_FILE, ADVENT_FILE } from '../src/levels.js';
 import { SPECS } from './level-specs.js';
 import { buildLevel } from './level-build.js';
 import { runTest } from '../src/engine.js';
@@ -27,10 +27,11 @@ const names = args.filter((a) => !a.startsWith('--'));
 const byName = Object.fromEntries(Object.entries(CHAPTER_FILES).map(([n, f]) => [f, Number(n)]));
 byName[BONUS_FILE] = BONUS_FILE;
 byName[FLOOR_FILE] = FLOOR_FILE;
+byName[ADVENT_FILE] = ADVENT_FILE;
 const ALL = ALL_LEVELS;
-// A level's group: its chapter number, BONUS_FILE for the bonus deck or
-// FLOOR_FILE for the floor.
-const groupOf = (level) => (BONUS.includes(level) ? BONUS_FILE : FLOOR.includes(level) ? FLOOR_FILE : level.chapter);
+// A level's group: its chapter number, BONUS_FILE for the bonus deck,
+// FLOOR_FILE for the floor or ADVENT_FILE for the advent calendar.
+const groupOf = (level) => (BONUS.includes(level) ? BONUS_FILE : FLOOR.includes(level) ? FLOOR_FILE : ADVENT.includes(level) ? ADVENT_FILE : level.chapter);
 const fileOf = (group) => (typeof group === 'string' ? group : CHAPTER_FILES[group]);
 const chapters = new Set(), ids = new Set();
 for (const a of names) {

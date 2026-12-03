@@ -251,6 +251,17 @@ regulation; Four Sevens does).
 | Twice Shy | Mirror Image | the twins again; the Owner won't pay twice |
 | Carry the One | Times Tables | two-digit casino numbers; totals of three cards |
 
+## The 2026 Advent Calendar
+
+A standalone 25-day winter story (`src/levels/advent.js`) set at **The
+Winterfeldt Grand**, a snowbound mountain hotel above the pine line, from 1 to
+25 December 2026. Regulars around the parlour stove include **Brigadier
+Finch** (retired cartographer), **Clara** (night switchboard operator), **the
+bellboy twins**, **Lady Marjorie**, and **Herr Lindqvist** (visiting
+clockmaker). Each day sets a seasonal parlour scene without hinting at the
+solution, culminating on Christmas morning when the snowplough brings a
+green-ribboned cipher packet under the lobby fir.
+
 ## Notes for writers
 
 * Keep each floor's story to one to three short paragraphs. New croupiers and
