@@ -39,7 +39,7 @@ import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import {
-  LEVELS, BONUS, FLOOR, CHAPTERS, CHAPTER_FILES, CHAPTER_SUITS, FINALE_CARDS, BONUS_FILE, BONUS_SUITS, FLOOR_FILE,
+  LEVELS, BONUS, FLOOR, ADVENT, CHAPTERS, CHAPTER_FILES, CHAPTER_SUITS, FINALE_CARDS, BONUS_FILE, BONUS_SUITS, FLOOR_FILE, ADVENT_FILE,
 } from '../src/levels.js';
 import {
   runTest, expectedPayouts, payoutKey, payoutHand, FUNCTIONS, DIRS,
@@ -48,7 +48,7 @@ import { RANKS, SUITS, SPECIALS } from '../src/cards.js';
 import { checkDeals, totalRounds, MAX_HAND, cellError, validateCells, countCroupiers } from '../src/score.js';
 
 const MUTANTS = {}, DOOR = [];
-for (const name of [...Object.values(CHAPTER_FILES), BONUS_FILE, FLOOR_FILE]) {
+for (const name of [...Object.values(CHAPTER_FILES), BONUS_FILE, FLOOR_FILE, ADVENT_FILE]) {
   const m = await import(`./mutants/${name}.js`);
   Object.assign(MUTANTS, m.MUTANTS);
   DOOR.push(...m.DOOR);
@@ -59,7 +59,8 @@ const byName = Object.fromEntries(Object.entries(CHAPTER_FILES).map(([n, f]) => 
 const onlyChapter = arg && (/^[1-5]$/.test(arg) ? Number(arg) : byName[arg]);
 const selected = (level) => !arg || level.id === arg ||
   (arg === BONUS_FILE ? BONUS.includes(level) : arg === FLOOR_FILE ? FLOOR.includes(level)
-    : level.chapter !== undefined && level.chapter === onlyChapter);
+    : arg === ADVENT_FILE ? ADVENT.includes(level)
+      : level.chapter !== undefined && level.chapter === onlyChapter);
 const key = ([q, r]) => `${q},${r}`;
 const step = (at, d) => [at[0] + DIRS[d][0], at[1] + DIRS[d][1]];
 
@@ -85,8 +86,8 @@ async function checkOneLevel(level, bonusSpecialsMap) {
   const lines = [];
   let fails = 0;
   const checkL = (cond, msg) => { if (!cond) { fails++; lines.push(`   FAIL ${msg}`); } };
-  const isBonus = BONUS.includes(level), onFloor = FLOOR.includes(level);
-  lines.push(`== ${level.card} ${level.id} (${isBonus ? `bonus, after ${level.unlockAfter}` : onFloor ? 'floor' : `chapter ${level.chapter}`}): ${level.title}`);
+  const isBonus = BONUS.includes(level), onFloor = FLOOR.includes(level), isAdvent = ADVENT.includes(level);
+  lines.push(`== ${level.card ?? `Dec ${level.day}`} ${level.id} (${isBonus ? `bonus, after ${level.unlockAfter}` : onFloor ? 'floor' : isAdvent ? `advent day ${level.day}` : `chapter ${level.chapter}`}): ${level.title}`);
 
   // --- Level shape ---
   checkL(/^[a-z0-9-]+$/.test(level.id), 'id is lowercase-kebab');
@@ -268,7 +269,7 @@ async function checkOneLevel(level, bonusSpecialsMap) {
 }
 
 if (!isMainThread) {
-  const allById = new Map([...LEVELS, ...BONUS, ...FLOOR].map((l) => [l.id, l]));
+  const allById = new Map([...LEVELS, ...BONUS, ...FLOOR, ...ADVENT].map((l) => [l.id, l]));
   const bsMap = new Map(Object.entries(workerData.bonusSpecials));
   const out = [];
   for (const id of workerData.ids) {
@@ -386,6 +387,18 @@ FLOOR.forEach((level) => {
   check(CARDS.has(level.card) || FINALE_CARDS.includes(level.card), `${where} card ${level.card} is a playing or special card`);
   check(level.unlockAfter === undefined, `${where} has no unlockAfter (always open)`);
 });
+check(ADVENT.length === 25, `advent calendar has 25 floors (${ADVENT.length})`);
+ADVENT.forEach((level, i) => {
+  const where = `${level.id} (advent):`;
+  check(!ids.has(level.id), `${where} id is unique across all level sets`); ids.add(level.id);
+  check(level.chapter === undefined, `${where} has no chapter`);
+  check(level.day === i + 1, `${where} day ${level.day} should be ${i + 1}`);
+  check(level.unlockAfter === undefined, `${where} has no unlockAfter (date-unlocked)`);
+  if (i > 0) {
+    check(level.difficulty >= ADVENT[i - 1].difficulty,
+      `${where} difficulty ${level.difficulty} >= day ${i}'s ${ADVENT[i - 1].difficulty}`);
+  }
+});
 // Difficulty: every floor rates 1 to 10, as the Diff column of its row in
 // docs/campaign.md says. The bonus deck is in difficulty order, then par
 // croupiers (ties in any order), except that a floor comes straight after
@@ -404,7 +417,7 @@ const docDiffs = new Map(), docAfter = new Map();
     }
   });
 }
-for (const level of [...LEVELS, ...BONUS, ...FLOOR]) {
+for (const level of [...LEVELS, ...BONUS, ...FLOOR, ...ADVENT]) {
   check(Number.isInteger(level.difficulty) && level.difficulty >= 1 && level.difficulty <= 10, `${level.id}: difficulty is 1 to 10`);
   check(docDiffs.get(level.id) === level.difficulty, `${level.id}: difficulty ${level.difficulty} is the Diff in its docs/campaign.md row (${docDiffs.get(level.id)})`);
 }
@@ -438,7 +451,7 @@ for (const [ch, name] of Object.entries(CHAPTER_FILES)) {
 }
 
 // --- Per-level checks ---
-const toCheck = [...LEVELS, ...BONUS, ...FLOOR].filter(selected);
+const toCheck = [...LEVELS, ...BONUS, ...FLOOR, ...ADVENT].filter(selected);
 const checked = toCheck.length;
 assert(checked > 0, `no level matches ${arg}`);
 
@@ -474,4 +487,4 @@ if (failures) {
   console.log(`\n${failures} level check(s) failed`);
   process.exit(1);
 }
-console.log(`\nlevels ok (${checked} of ${LEVELS.length} campaign, ${BONUS.length} bonus and ${FLOOR.length} floor levels checked)`);
+console.log(`\nlevels ok (${checked} of ${LEVELS.length} campaign, ${BONUS.length} bonus, ${FLOOR.length} floor and ${ADVENT.length} advent levels checked)`);

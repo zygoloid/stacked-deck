@@ -26,6 +26,7 @@ import { LEVELS as SPADES } from './levels/spades.js';
 import { LEVELS as FINALE } from './levels/finale.js';
 import { LEVELS as BONUS_LEVELS } from './levels/bonus.js';
 import { LEVELS as FLOOR_LEVELS } from './levels/floor.js';
+import { LEVELS as ADVENT_LEVELS } from './levels/advent.js';
 
 export {
   hexRange, hexRing, hexRect, makeTests, without, floorOf, paletteThrough,
@@ -50,5 +51,8 @@ export const BONUS = BONUS_LEVELS;
 // The floor's module name (src/levels/, tools/level-specs/, test/mutants/).
 export const FLOOR_FILE = 'floor';
 export const FLOOR = FLOOR_LEVELS;
-// Every floor there is: the campaign, the bonus deck and the floor.
-export const ALL_LEVELS = [...LEVELS, ...BONUS, ...FLOOR];
+// The 2026 Advent Calendar's module name (src/levels/, tools/level-specs/, test/mutants/).
+export const ADVENT_FILE = 'advent';
+export const ADVENT = ADVENT_LEVELS;
+// Every floor there is: the campaign, the bonus deck, the floor and the advent calendar.
+export const ALL_LEVELS = [...LEVELS, ...BONUS, ...FLOOR, ...ADVENT];

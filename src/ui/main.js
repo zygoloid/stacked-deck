@@ -1,15 +1,16 @@
-// Entry point: hash router between level select, story and editor.
+// Entry point: hash router between level select, advent calendar, story and editor.
 //   #/                     level select
+//   #/advent               2026 advent calendar
 //   #/level/<id>/story     story
 //   #/level/<id>           editor
 //   ?unlockall             every floor open; ?testlevels adds test fixtures (catalog.js)
 //   ?dev, ?dev=0           dev mode on or off, remembered (dev.js; not on the live site)
-import { CAMPAIGN, BONUS, ALL_LEVELS, findLevel } from './catalog.js';
+import { CAMPAIGN, BONUS, ADVENT, ALL_LEVELS, findLevel, isAdvent } from './catalog.js';
 import { loadSave, writeSave, watchSave, saveProblem, isOpen, rescoreStale } from './model.js';
-import { levelSelect, storyScreen, helpPanel } from './screens.js';
+import { levelSelect, adventSelect, storyScreen, helpPanel } from './screens.js';
 import { openEditor } from './editor.js';
 import { createCloud } from './cloud.js';
-import { LEVELS as REAL_LEVELS, BONUS as REAL_BONUS, FLOOR as REAL_FLOOR } from '../levels.js';
+import { LEVELS as REAL_LEVELS, BONUS as REAL_BONUS, FLOOR as REAL_FLOOR, ADVENT as REAL_ADVENT } from '../levels.js';
 import { confirmOtherAccount, askName, inviteFlow } from './account.js';
 import { downloadSave } from './savefile.js';
 import { h } from './dom.js';
@@ -38,7 +39,11 @@ const ctx = {
   },
   go: (hash) => { if (location.hash === hash) route(); else location.hash = hash; },
   help: () => {
-    helpHost.replaceChildren(helpPanel(() => helpHost.replaceChildren(), save));
+    const m = /^#\/level\/([^/]+)/.exec(location.hash);
+    const lv = m ? findLevel(decodeURIComponent(m[1])) : null;
+    const extraSpecials = lv && isAdvent(lv) ? (lv.specialCards ?? [])
+      : location.hash === '#/advent' && ADVENT.some((l) => isOpen(save, l)) ? ['?', '??', '$', '$$'] : [];
+    helpHost.replaceChildren(helpPanel(() => helpHost.replaceChildren(), save, extraSpecials));
   },
   helpOpen: () => !!helpHost.firstChild,
   // The title screen (title.js), over the floors list.
@@ -61,7 +66,7 @@ let pendingSolution = null;
 // editor reopens with it. The beta has none: its floors aren't the live
 // game's, so the server would refuse them (ctx.cloud is null).
 ctx.cloud = CHANNEL === 'beta' ? null : createCloud({
-  save, persist: ctx.persist, levels: [...REAL_LEVELS, ...(REAL_BONUS ?? []), ...(REAL_FLOOR ?? [])],
+  save, persist: ctx.persist, levels: [...REAL_LEVELS, ...(REAL_BONUS ?? []), ...(REAL_FLOOR ?? []), ...(REAL_ADVENT ?? [])],
   ui: {
     confirmOtherAccount, askName,
     cleared: () => ctx.go('#/'),
@@ -99,12 +104,16 @@ function showProblem(p) {
 showProblem(saveProblem());
 
 // The floor to offer after clearing `level`: the next campaign floor; for a
-// bonus floor, the next open bonus floor (after it, else an earlier unsolved
-// one), or null (back to the floors list); for one of the floor's levels,
-// null.
+// bonus or advent floor, the next open floor in its set (after it, else an
+// earlier unsolved one), or null; for one of the floor's levels, null.
 function nextLevel(level) {
   const i = CAMPAIGN.indexOf(level);
   if (i >= 0) return CAMPAIGN[i + 1] ?? null;
+  const a = ADVENT.indexOf(level);
+  if (a >= 0) {
+    const open = (l) => l !== level && isOpen(save, l);
+    return ADVENT.slice(a + 1).find(open) ?? ADVENT.slice(0, a).find((l) => open(l) && !save.levels[l.id]?.solved) ?? null;
+  }
   const b = BONUS.indexOf(level);
   if (b < 0) return null;
   const open = (l) => l !== level && isOpen(save, l);
@@ -131,6 +140,15 @@ function route() {
   cleanup?.();
   cleanup = null;
   window.scrollTo(0, 0);
+  if (location.hash === '#/advent') {
+    document.title = 'Advent Calendar · Stacked Deck';
+    document.body.dataset.screen = 'select';
+    cleanup = adventSelect(root, ctx, lastFloor);
+    const door = lastFloor && [...root.querySelectorAll('[data-level]')].find((t) => t.dataset.level === lastFloor && t.getClientRects().length);
+    door?.scrollIntoView({ block: 'center' });
+    lastFloor = null;
+    return;
+  }
   const m = /^#\/level\/([^/]+)(\/story)?$/.exec(location.hash);
   if (m) {
     const level = findLevel(decodeURIComponent(m[1]));

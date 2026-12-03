@@ -1610,3 +1610,392 @@ body.title-deal .select :is(.marquee-meta, .select-legend, .dev-bar, .decks, .ch
   .title-go { padding-top: 0.375rem; }
   .btn.title-start { padding: 0.4375rem 2rem; font-size: 0.9375rem; }
 }
+
+/* ---------- 2026 Advent Calendar ---------- */
+.floor-badge.advent {
+  background: linear-gradient(180deg, #8f2232, #5c1420);
+  color: #fdf5df;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(242, 193, 78, 0.55);
+  gap: 0.1875rem;
+}
+.floor-badge.advent i { color: var(--gold-2); font-size: 0.8em; }
+.advent-flake { color: var(--gold-2); }
+
+/* Link banner above the deck tab bar on the main level selector */
+.advent-banner {
+  max-width: 82.5rem;
+  margin: 0 auto 1.375rem;
+  display: flex;
+  justify-content: center;
+}
+.advent-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: min(42rem, calc(100% - 2.5rem));
+  padding: 0.75rem 1.125rem;
+  border-radius: 0.875rem;
+  border: 1px solid rgba(242, 193, 78, 0.42);
+  background:
+    radial-gradient(ellipse at 15% 50%, rgba(192, 41, 63, 0.28), transparent 60%),
+    linear-gradient(135deg, rgba(92, 20, 32, 0.72), rgba(7, 44, 25, 0.85) 60%, rgba(12, 58, 34, 0.85));
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 245, 210, 0.14);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.advent-link:hover {
+  border-color: var(--gold-2);
+  transform: translateY(-0.125rem);
+  box-shadow: 0 0.75rem 1.875rem rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(242, 193, 78, 0.45);
+}
+.advent-seal {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3.375rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, #9c2436 0 1.0625rem, #fdf7e8 1.0625rem);
+  box-shadow: 0 0.1875rem 0.5rem rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+.advent-seal small {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font: 800 0.5625rem/1.0625rem var(--sans);
+  letter-spacing: 0.14em;
+  color: #fff6dc;
+}
+.advent-seal b {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font: 700 1.25rem/1 var(--serif);
+  color: #7a1b29;
+}
+.advent-link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1;
+  min-width: 0;
+}
+.advent-link-text > b {
+  font: 700 1.125rem/1.2 var(--serif);
+  color: #fff3c9;
+}
+.advent-link-sub { font-size: 0.75rem; color: var(--ink-2); }
+.advent-link-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gold-2);
+  font-variant-numeric: tabular-nums;
+}
+.advent-link-cta {
+  flex: none;
+  font: 600 0.8125rem/1 var(--sans);
+  color: var(--gold-2);
+  padding: 0.4375rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold-soft);
+  background: rgba(0, 0, 0, 0.22);
+}
+@media (max-width: 640px) {
+  .advent-link { gap: 0.75rem; padding: 0.625rem 0.875rem; }
+  .advent-link-sub { display: none; }
+  .advent-link-cta { padding: 0.375rem 0.625rem; font-size: 0.75rem; }
+}
+
+/* Advent Calendar page (#/advent) */
+.advent-top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+  margin-bottom: 0.75rem;
+}
+.advent-garland { letter-spacing: 0.45em; }
+
+.advent-cal {
+  max-width: 86rem;
+  margin: 0 auto;
+  padding: 1.125rem 1.125rem 1.375rem;
+  border-radius: 1.125rem;
+  border: 1px solid rgba(212, 175, 55, 0.38);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(192, 41, 63, 0.16), transparent 55%),
+    linear-gradient(180deg, rgba(6, 36, 20, 0.88), rgba(4, 24, 14, 0.94));
+  box-shadow:
+    0 1.25rem 3rem rgba(0, 0, 0, 0.5),
+    inset 0 0 0 0.1875rem rgba(212, 175, 55, 0.1);
+}
+.cal-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 1.25rem 0.875rem;
+  margin-bottom: 0.75rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(180deg, #841e2d, #59131e);
+  border: 1px solid rgba(246, 215, 122, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0.375rem 1rem rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+.cal-ring {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #062515 40%, #03150b 70%);
+  box-shadow: 0 0 0 0.1875rem #d4af37, 0 0.125rem 0.25rem rgba(0, 0, 0, 0.5);
+}
+.cal-month { flex: 1; }
+.cal-month-kicker {
+  display: block;
+  font: 700 0.625rem/1.2 var(--sans);
+  letter-spacing: 0.24em;
+  color: rgba(255, 240, 200, 0.78);
+}
+.cal-month h2 {
+  margin: 0.1875rem 0 0;
+  font: 700 1.5rem/1.1 var(--serif);
+  letter-spacing: 0.06em;
+  color: #fff4cf;
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  padding: 0 0.125rem;
+}
+.cal-wd {
+  text-align: center;
+  font: 700 0.6875rem/1.4 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.cal-cell {
+  min-height: 11.75rem;
+  min-width: 0;
+}
+.cal-pad {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.6875rem;
+  border: 1px dashed rgba(212, 175, 55, 0.16);
+  background: rgba(0, 0, 0, 0.18);
+  color: rgba(201, 194, 173, 0.45);
+}
+.cal-pad-date { font: 700 0.8125rem/1.2 var(--serif); }
+.cal-pad-sub { font-size: 0.6875rem; font-style: italic; font-family: var(--serif); }
+
+/* Closed / future Advent door */
+.cal-door.locked {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.625rem 0.6875rem 0.75rem;
+  border-radius: 0.6875rem;
+  border: 0.125rem dashed rgba(242, 193, 78, 0.45);
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0 0.125rem, transparent 0.125rem 0.5rem),
+    radial-gradient(circle at 50% 48%, rgba(212, 175, 55, 0.12), transparent 62%),
+    linear-gradient(180deg, #6b1a27, #441019);
+  box-shadow: inset 0 0 0 0.25rem rgba(255, 244, 214, 0.06), 0 0.25rem 0.75rem rgba(0, 0, 0, 0.35);
+  color: #f6e7c1;
+  user-select: none;
+}
+.cal-door.locked.day-25 {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 0.125rem, transparent 0.125rem 0.5rem),
+    radial-gradient(circle at 50% 48%, rgba(242, 193, 78, 0.26), transparent 65%),
+    linear-gradient(180deg, #7c1f2e, #2b1806);
+  border-color: rgba(246, 215, 122, 0.75);
+}
+.cal-door-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cal-glyph { color: rgba(242, 193, 78, 0.75); font-size: 0.875rem; }
+.cal-door-num {
+  font: 700 2.375rem/1 var(--serif);
+  color: #f7dfa0;
+  text-shadow: 0 0.125rem 0.375rem rgba(0, 0, 0, 0.55);
+}
+.cal-door-lock {
+  font: 600 0.6875rem/1.2 var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(244, 236, 216, 0.7);
+}
+.cal-door.locked.dev-enter { cursor: pointer; }
+.cal-door.locked.dev-enter:hover { border-color: var(--gold-2); }
+
+/* Open Advent door */
+.cal-door.open {
+  --paper: #fdfbf4;
+  --paper-2: #f4efe0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  height: 100%;
+  min-width: 0;
+  padding: 0.625rem 0.6875rem 0.5625rem;
+  border-radius: 0.6875rem;
+  background: linear-gradient(180deg, var(--paper), var(--paper-2));
+  color: #1d1d1a;
+  text-decoration: none;
+  box-shadow:
+    inset 0 0 0 0.125rem rgba(140, 34, 50, 0.22),
+    0 0.375rem 1rem rgba(0, 0, 0, 0.38);
+  transition: transform 0.15s, box-shadow 0.15s;
+  overflow: hidden;
+}
+.cal-door.open:hover, .cal-cell.tile-slot:hover .cal-door.open {
+  transform: translateY(-0.1875rem);
+  box-shadow:
+    inset 0 0 0 0.125rem #8f2232,
+    0 0.75rem 1.625rem rgba(0, 0, 0, 0.48),
+    0 0 0 0.125rem var(--gold);
+}
+.cal-door.open.today {
+  box-shadow:
+    inset 0 0 0 0.125rem #b0283c,
+    0 0 0 0.125rem var(--gold-2),
+    0 0.5rem 1.375rem rgba(242, 193, 78, 0.28);
+}
+.cal-door.open.day-25 {
+  --paper: #fffdf4;
+  --paper-2: #f8ecd0;
+  box-shadow:
+    inset 0 0 0 0.15625rem #c99b24,
+    0 0.4375rem 1.125rem rgba(0, 0, 0, 0.4);
+}
+.cal-door.open.solved { --paper: #faf9f4; --paper-2: #ebe8dc; }
+.cal-door.open > :not(.tile-foil) { position: relative; z-index: 2; }
+.cal-door.open.foil { background: linear-gradient(150deg, #fffaf0, #f7e7b4 30%, #fffaf0 50%, #f1dc9c 76%, #fff8e6); }
+.cal-door.open.foil .tile-foil {
+  box-shadow: inset 0 0 0 0.15625rem #c9a227;
+  background: repeating-linear-gradient(115deg, transparent 0 8.75rem, rgba(255, 255, 255, 0.6) 14.375rem, rgba(255, 236, 160, 0.3) 16.25rem, transparent 21.25rem 32.5rem) var(--bx) var(--by) / 187.5rem 187.5rem;
+  mix-blend-mode: soft-light;
+}
+.cal-door.open.holo { background: linear-gradient(160deg, #fbf8ff, #eef6ff 50%, #fff5fb); }
+.cal-door.open.holo .tile-foil {
+  box-shadow: inset 0 0 0 0.15625rem rgba(150, 120, 210, 0.7);
+  background: repeating-linear-gradient(115deg, #ff8fb1 0, #ffd27f 4.375rem, #b6f28d 8.75rem, #7fe3ff 13.125rem, #b49bff 17.5rem, #ff8fb1 21.875rem) var(--bx) var(--by) / 187.5rem 187.5rem;
+  mix-blend-mode: multiply;
+  opacity: 0.38;
+}
+
+.cal-door-top {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.cal-day-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.1875rem;
+  padding: 0.125rem 0.4375rem;
+  border-radius: 0.3125rem;
+  background: #8b2030;
+  color: #fff6df;
+  font: 700 0.875rem/1.25 var(--serif);
+}
+.cal-door.open.day-25 .cal-day-badge {
+  background: linear-gradient(180deg, #b38418, #7d590a);
+}
+.cal-day-badge i { font-style: normal; font-size: 0.75em; color: var(--gold-2); }
+.cal-dow-chip {
+  display: none;
+  font: 700 0.625rem/1 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #7c7463;
+}
+.cal-door.locked .cal-dow-chip { color: rgba(246, 231, 193, 0.72); }
+.cal-today-tag {
+  font: 800 0.5625rem/1.3 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 999px;
+  background: rgba(192, 41, 63, 0.14);
+  color: #9e1f32;
+}
+.cal-paid {
+  margin-left: auto;
+  border: 1px solid #1f7a45;
+  color: #1f7a45;
+  border-radius: 0.25rem;
+  padding: 0.0625rem 0.3125rem;
+  font: 800 0.5625rem/1.2 var(--sans);
+  letter-spacing: 0.1em;
+}
+.cal-door-top .tile-mark {
+  margin-left: auto;
+  margin-top: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  box-shadow: inset 0 0 0 0.125rem #b8861b;
+}
+
+.cal-door-title {
+  font: 700 0.9375rem/1.15 var(--serif);
+  color: #1c1b17;
+  overflow-wrap: anywhere;
+}
+.cal-door-brief {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: #4b4941;
+  mask-image: linear-gradient(180deg, #000 calc(100% - 1.4em), transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 1.4em), transparent);
+}
+.cal-door.open .tile-score {
+  margin-right: 0;
+  padding-top: 0.3125rem;
+  gap: 0.375rem;
+}
+.cal-door.open .ts-k { font-size: 0.5rem; }
+.cal-door.open .ts-v b { font-size: 0.9375rem; }
+.cal-door.open .ts-v i { font-size: 0.5625rem; }
+.cal-door.open .ts-par { font-size: 0.5625rem; }
+.cal-door.open .ts-at, .cal-door.open .ts-under { color: #1d7a43; }
+.cal-door.open .ts-over { color: #b45a14; }
+.cal-door.open .tile-score.open { font-size: 0.6875rem; gap: 0.125rem; }
+
+@media (max-width: 1100px) {
+  .cal-weekdays, .cal-pad { display: none; }
+  .cal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cal-dow-chip { display: inline-block; }
+}
+@media (max-width: 680px) {
+  .advent-cal { padding: 0.75rem; }
+  .cal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
+  .cal-cell { min-height: 10.75rem; }
+}

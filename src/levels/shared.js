@@ -137,3 +137,14 @@ export function finishBonus(levels, par) {
   });
   return finishChapter(levels, par);
 }
+
+// The 2026 Advent Calendar: 25 floors (1..25 December 2026), ordered by
+// difficulty, with the full croupier palette and house deck available.
+export function finishAdvent(levels, par) {
+  levels.forEach((level, i) => {
+    level.day = i + 1;
+    level.specialCards ??= ['?', '??', '$', '$$'];
+    level.warRules ??= ['high', 'top'];
+  });
+  return finishChapter(levels, par);
+}

@@ -39,6 +39,7 @@ import { dealLabel } from '../src/ui/board.js';
 const { LEVELS } = L;
 const BONUS_LEVELS = Array.isArray(L.BONUS) ? L.BONUS : [];
 const FLOOR_LEVELS = Array.isArray(L.FLOOR) ? L.FLOOR : [];
+const ADVENT_LEVELS = Array.isArray(L.ADVENT) ? L.ADVENT : [];
 // The first two campaign floors (the campaign flow: solving, unlocking),
 // and a roomy line-of-passes floor for the editor checks that need space
 // (Opening Night as it was, now on the floor tab).
@@ -3620,6 +3621,72 @@ try {
       await kp.locator('svg.board .cell.shoe[data-at="-1,0"]').count() === 1,
       'Replay tutorial on High Card shows its note again over the machine as it is');
     await kctx.close();
+  }
+
+  // Advent Calendar (#/advent): link above the deck tab bar, 7-column December
+  // 2026 calendar grid, daily date unlocking with spoiler-free closed doors,
+  // special-card help on a fresh save, and navigation back to #/advent.
+  if (ADVENT_LEVELS.length === 25) {
+    const actx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    // Freeze Date to 2 December 2026 local noon so days 1-2 are open and 3-25 locked.
+    await actx.addInitScript(() => {
+      sessionStorage.setItem('stacked-deck-titled', '1');
+      const RealDate = Date;
+      const fixed = new RealDate(2026, 11, 2, 12, 0, 0).getTime();
+      globalThis.Date = class extends RealDate {
+        constructor(...args) { super(...(args.length ? args : [fixed])); }
+        static now() { return fixed; }
+      };
+    });
+    const ap = await actx.newPage();
+    ap.on('pageerror', (e) => errors.push(`advent pageerror: ${e.message}`));
+    try {
+      // Seed one bonus unlock so .decks tab bar is rendered on #/.
+      await ap.goto(`${base}#/`);
+      await ap.evaluate((topPairId) => {
+        localStorage.setItem('stacked-deck-v1', JSON.stringify({
+          version: 1, levels: { [topPairId]: { solved: true, cells: [], solutions: [] } },
+        }));
+      }, 'top-pair');
+      await ap.reload();
+      await ap.waitForSelector('.decks');
+      const bannerBox = await ap.locator('.advent-banner a.advent-link[href="#/advent"]').boundingBox();
+      const tabsBox = await ap.locator('.decks').boundingBox();
+      check(!!bannerBox && !!tabsBox && bannerBox.y + bannerBox.height <= tabsBox.y + 1,
+        'advent calendar link sits above the deck tab bar on level select');
+
+      await ap.click('.advent-banner a.advent-link');
+      await ap.waitForSelector('.advent-cal .cal-grid');
+      check(ap.url().endsWith('#/advent') &&
+        await ap.locator('.cal-weekdays .cal-wd').count() === 7 &&
+        await ap.locator('.cal-grid .cal-door').count() === 25,
+      'advent calendar renders a 7-weekday December 2026 grid with 25 doors');
+      check(await ap.locator('.cal-grid .cal-door.open').count() === 2 &&
+        await ap.locator('.cal-grid .cal-door.locked').count() === 23,
+      'on 2 Dec 2026, days 1-2 are open and days 3-25 are closed');
+      const day3Text = await ap.textContent('.cal-door.locked[data-day="3"]');
+      check(!day3Text.includes(ADVENT_LEVELS[2].title) && !day3Text.includes(ADVENT_LEVELS[2].brief),
+        'locked advent doors hide future puzzle titles and briefs');
+
+      await ap.click('.cal-door.open[data-day="1"]');
+      await ap.waitForSelector('.story-card');
+      check((await ap.textContent('.story-back .btn'))?.includes('Advent calendar'),
+        'advent story back button points to the advent calendar');
+      await ap.click('.story-actions .btn.gold');
+      await ap.waitForSelector('svg.board');
+      check((await ap.textContent('.topbar .btn'))?.includes('Calendar'),
+        'advent editor top bar links back to the calendar');
+      await ap.keyboard.press('?');
+      await ap.waitForSelector('.modal.help');
+      check(await ap.locator('.modal.help .help-special tr[data-card]').count() === 4,
+        'help panel on an advent floor documents all four special cards');
+      await ap.keyboard.press('Escape');
+      await ap.click('.topbar .btn');
+      await ap.waitForSelector('.advent-cal .cal-grid');
+      check(ap.url().endsWith('#/advent'), 'editor Calendar button returns to #/advent');
+    } finally {
+      await actx.close();
+    }
   }
 
   // The privacy notice, a page of its own (no scripts; checked for CSP

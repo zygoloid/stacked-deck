@@ -446,6 +446,43 @@ only when it has a floor.
 | 6♠ | the-wheel | The Wheel | 5 | ace-to-five straights only | 6 on top → straight → burn → beats a K (6/63) | 5 | chapter 4 |
 | `??` | straight-flush-draw | One Card Short | 4 | one wild card would make a straight flush | colour joker on top → straight → flush → burn (5/86) | 6 | chapter 5 |
 
+## The 2026 Advent Calendar
+
+`ADVENT` in `src/levels.js` (module `src/levels/advent.js`, recipes in
+`tools/level-specs/advent.js`, mutants in `test/mutants/advent.js`): 25
+standalone winter floors (`day` 1 to 25) that unlock one per day across 1–25
+December 2026 on a calendar selector (`#/advent`), arranged in increasing
+difficulty with 5–15 croupiers each and the full palette and house deck
+available.
+
+| Day | id | Title | Hand | Par | Diff |
+|---|---|---|---|---|---|
+| 1 | advent-weathervane | Weathervane | 4 | 5/60 | 2 |
+| 2 | advent-first-frost | First Frost | 1 | 5/190 | 2 |
+| 3 | advent-coat-check | Coat Check | 2 | 5/139 | 2 |
+| 4 | advent-tangled-ribbon | Tangled Ribbon | 6 | 5/73 | 3 |
+| 5 | advent-cracker-swap | Cracker Swap | 2, two players | 6/89 | 3 |
+| 6 | advent-chiming-twelve | Chiming Twelve | 3 | 6/584 | 3 |
+| 7 | advent-two-courses | Two Courses | 2, three players | 7/67 | 3 |
+| 8 | advent-wish-list | Wish List | 3, two players | 7/53 | 4 |
+| 9 | advent-spare-mitten | Spare Mitten | 5 | 8/72 | 4 |
+| 10 | advent-quiet-couple | Quiet Couple | 5 | 10/138 | 4 |
+| 11 | advent-fresh-powder | Fresh Powder | 4 | 10/103 | 5 |
+| 12 | advent-goldilocks | Middle Bough | 3 | 11/137 | 5 |
+| 13 | advent-dancing-partners | Dancing Partners | 1 | 11/3588 | 5 |
+| 14 | advent-opening-lead | Opening Lead | 1 | 11/559 | 5 |
+| 15 | advent-odd-carollers | Odd Carollers | 1–5 | 11/224 | 6 |
+| 16 | advent-silver-skate | Silver Skate | 4 | 12/113 | 6 |
+| 17 | advent-pine-boughs | Pine Boughs | 5 | 13/453 | 6 |
+| 18 | advent-ledger-columns | Ledger Columns | 5 | 13/118 | 6 |
+| 19 | advent-snow-angel | Paper Snowflake | 5 | 13/415 | 7 |
+| 20 | advent-stained-glass | Four Lanterns | 4 | 15/252 | 7 |
+| 21 | advent-candy-cane | Candy Cane | 4 | 15/280 | 7 |
+| 22 | advent-royal-waltz | Royal Waltz | 5 | 15/417 | 7 |
+| 23 | advent-missing-rung | Missing Rung | 4 | 15/291 | 8 |
+| 24 | advent-storm-lantern | Storm Lantern | 1 | 15/1040 | 8 |
+| 25 | advent-christmas-post | Christmas Post | 4 | 14/103 | 9 |
+
 ## Conventions for chapter builders
 
 ### Files (one set per chapter, no conflicts)

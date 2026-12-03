@@ -2,8 +2,11 @@
 // another tab's save into this tab's, catching up with another tab when
 // writing, reporting a save that can't be written, and save files.
 import assert from 'node:assert';
-import { LEVELS, BONUS } from '../src/levels.js';
-import { mergeSave, loadSave, writeSave, watchSave, saveProblem, recordSolution, rescoreStale, floorPrint, specialCardsFor, specialCardsUnlocked, isUnlocked, OPEN_AHEAD } from '../src/ui/model.js';
+import { LEVELS, BONUS, ADVENT } from '../src/levels.js';
+import {
+  mergeSave, loadSave, writeSave, watchSave, saveProblem, recordSolution, rescoreStale, floorPrint,
+  specialCardsFor, specialCardsUnlocked, isUnlocked, adventUnlockedDays, isAdventOpen, isOpen, OPEN_AHEAD,
+} from '../src/ui/model.js';
 import { saveFileText, readSaveFile, loadSaveFile, saveFileName, FILE_FORMAT } from '../src/ui/savefile.js';
 import { RULES_VERSION } from '../src/engine.js';
 import { countCroupiers } from '../src/score.js';
@@ -294,3 +297,22 @@ console.log('special cards ok');
   delete globalThis.location;
 }
 console.log('unlocking ok');
+
+// Advent Calendar unlocking: one door per day from 1 to 25 December 2026.
+{
+  globalThis.location = { search: '' };
+  const empty = { levels: {} };
+  const d = (y, m, day) => new Date(y, m - 1, day, 12, 0, 0);
+  assert.strictEqual(adventUnlockedDays(d(2026, 11, 30)), 0, 'closed before 1 Dec 2026');
+  assert.strictEqual(adventUnlockedDays(d(2026, 12, 1)), 1, 'day 1 opens on 1 Dec 2026');
+  assert.strictEqual(adventUnlockedDays(d(2026, 12, 2)), 2, 'days 1-2 open on 2 Dec 2026');
+  assert.strictEqual(adventUnlockedDays(d(2026, 12, 25)), 25, 'all 25 open on 25 Dec 2026');
+  assert.strictEqual(adventUnlockedDays(d(2026, 12, 31)), 25, 'stays at 25 after Christmas');
+  assert.strictEqual(adventUnlockedDays(d(2027, 1, 1)), 25, 'stays open in 2027+');
+  assert.strictEqual(ADVENT.filter((l) => isOpen(empty, l, d(2026, 12, 2))).length, 2);
+  assert.ok(isAdventOpen(empty, ADVENT[0], d(2026, 12, 2)) && isAdventOpen(empty, ADVENT[1], d(2026, 12, 2)));
+  assert.ok(!isAdventOpen(empty, ADVENT[2], d(2026, 12, 2)));
+  assert.deepStrictEqual(specialCardsFor(empty, ADVENT[0]), ['?', '??', '$', '$$'], 'advent floors offer all special cards on a fresh save');
+  delete globalThis.location;
+}
+console.log('advent unlocking ok');

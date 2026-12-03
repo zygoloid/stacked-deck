@@ -7,7 +7,7 @@
 // The floor's levels (catalog.js FLOOR) keep the card they had in the
 // campaign.
 import { CHAPTERS, CHAPTER_SUITS, FINALE_CARDS } from '../levels.js';
-import { CAMPAIGN as LEVELS, BONUS, FLOOR } from './catalog.js';
+import { CAMPAIGN as LEVELS, BONUS, FLOOR, ADVENT } from './catalog.js';
 import { h, SUIT_GLYPH, SUIT_NAME, isSpecialCard, rankText, cardClass, SPECIAL_FACE } from './dom.js';
 import { RANKS } from '../cards.js';
 
@@ -40,6 +40,13 @@ function bonusLabel(lv) {
   return { card: null, text, rank: text, glyph: '', cls: 'plain', special: false, bonus: true };
 }
 
+function adventLabel(lv) {
+  const day = lv.day ?? (ADVENT.indexOf(lv) + 1);
+  const rank = String(day);
+  const glyph = day === 25 ? '★' : '❄';
+  return { card: null, text: `${day} Dec`, rank, glyph, cls: 'advent', special: false, advent: true, day };
+}
+
 function cardLabel(card) {
   if (isSpecialCard(card)) {
     const f = SPECIAL_FACE[card];
@@ -48,11 +55,12 @@ function cardLabel(card) {
   return { card, text: rankText(card) + SUIT_GLYPH[card[1]], rank: rankText(card), glyph: SUIT_GLYPH[card[1]], cls: cardClass(card), special: false, suit: card[1] };
 }
 
-// { card, text, rank, glyph, cls, special, bonus? } for a floor (a campaign
-// index, or any level object). `text` is the short label ("A♠", "10♥", "?");
-// a campaign floor without a card is "chapter-position".
+// { card, text, rank, glyph, cls, special, bonus?, advent? } for a floor (a
+// campaign index, or any level object). `text` is the short label ("A♠",
+// "10♥", "?", "1 Dec"); a campaign floor without a card is "chapter-position".
 export function floorLabel(x) {
   const i = indexOf(x);
+  if (i < 0 && ADVENT.includes(x)) return adventLabel(x);
   // The floor's levels keep the campaign card they had (not a bonus card).
   if (i < 0 && FLOOR.includes(x) && (isSuitCard(x.card) || isSpecialCard(x.card))) return { ...cardLabel(x.card), floor: true };
   if (i < 0) return bonusLabel(x);
@@ -88,6 +96,7 @@ export function chapterInfo(ch) {
 // `x` is a campaign index or a level.
 export function floorBadge(x, cls = '') {
   const f = floorLabel(x);
-  return h('span', { class: `floor-badge ${f.cls}${f.bonus ? ' bonus' : ''} ${cls}`, title: f.special ? f.name : `${f.bonus ? 'Bonus floor' : 'Floor'} ${f.text}` },
+  const title = f.advent ? `${f.day} December 2026` : f.special ? f.name : `${f.bonus ? 'Bonus floor' : 'Floor'} ${f.text}`;
+  return h('span', { class: `floor-badge ${f.cls}${f.bonus ? ' bonus' : ''} ${cls}`, title },
     h('b', {}, f.rank), f.glyph ? h('i', {}, f.glyph) : null);
 }

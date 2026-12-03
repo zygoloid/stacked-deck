@@ -12,6 +12,7 @@ import {
   rotateCell, rotateAt, mirrorCell, mirrorAt, flipCell, flipAt,
 } from './croupiers.js';
 import { floorBadge } from './floors.js';
+import { isAdvent } from './catalog.js';
 import {
   hexKey, sanitizeCells, toSpec, countCroupiers, levelSave, warRules, specialCardsFor,
   solutionsOf, recordSolution, deleteSolution, findSolution,
@@ -118,7 +119,10 @@ export function openEditor(root, ctx, level) {
   const perf = devMode() ? perfMeter({ redraw: () => renderBoard() }) : null;
   const editorEl = h('div', { class: 'editor' },
     h('header', { class: 'topbar' },
-      h('button', { class: 'btn ghost', onclick: () => ctx.go('#/'), title: 'Level select' }, '← Floors'),
+      h('button', {
+        class: 'btn ghost', onclick: () => ctx.go(isAdvent(level) ? '#/advent' : '#/'),
+        title: isAdvent(level) ? 'Advent calendar' : 'Level select',
+      }, isAdvent(level) ? '← Calendar' : '← Floors'),
       h('div', { class: 'title' },
         floorBadge(level, 'lvl-no'),
         h('span', { class: 'lvl-title' }, level.title),
@@ -656,7 +660,7 @@ export function openEditor(root, ctx, level) {
           })),
         h('div', { class: 'modal-actions' },
           h('button', { class: `btn${tinker ? ' gold' : ''}`, autofocus: tinker, onclick: () => { close(); leavePlay(); } }, 'Keep tinkering'),
-          h('button', { class: 'btn', onclick: () => ctx.go('#/') }, 'All floors'),
+          h('button', { class: 'btn', onclick: () => ctx.go(isAdvent(level) ? '#/advent' : '#/') }, isAdvent(level) ? 'Advent calendar' : 'All floors'),
           next ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go(`#/level/${next.id}/story`) }, `Next: ${next.title} →`) : null))));
     coach.relight();
     (modal.querySelector('.modal-actions .btn.gold') ?? modal.querySelector('.modal-actions .btn'))?.focus();
