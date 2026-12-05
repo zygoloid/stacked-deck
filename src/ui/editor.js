@@ -675,7 +675,9 @@ export function openEditor(root, ctx, level) {
         h('div', { class: 'modal-actions' },
           h('button', { class: `btn${tinker ? ' gold' : ''}`, autofocus: tinker, onclick: () => { close(); leavePlay(); } }, 'Keep tinkering'),
           h('button', { class: 'btn', onclick: () => ctx.go(isAdvent(level) ? '#/advent' : '#/') }, isAdvent(level) ? 'Advent calendar' : 'All floors'),
-          next ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go(`#/level/${next.id}/story`) }, `Next: ${next.title} →`) : null))));
+          level.id === 'solitaire'
+            ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go('#/epilogue') }, 'Epilogue →')
+            : next ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go(`#/level/${next.id}/story`) }, `Next: ${next.title} →`) : null))));
     coach.relight();
     (modal.querySelector('.modal-actions .btn.gold') ?? modal.querySelector('.modal-actions .btn'))?.focus();
   }

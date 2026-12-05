@@ -24,7 +24,7 @@ const keepLevel = ({ workSynced, deleted, ...ls }) => ({
 
 export function saveFileText(save, now = new Date()) {
   const levels = Object.fromEntries(Object.entries(save.levels).map(([id, ls]) => [id, keepLevel(ls)]));
-  return `${JSON.stringify({ format: FILE_FORMAT, version: 1, saved: now.toISOString(), levels }, null, 1)}\n`;
+  return `${JSON.stringify({ format: FILE_FORMAT, version: 1, saved: now.toISOString(), ...(save.epilogue ? { epilogue: true } : {}), levels }, null, 1)}\n`;
 }
 
 export const saveFileName = (now = new Date()) => {
@@ -33,7 +33,7 @@ export const saveFileName = (now = new Date()) => {
 };
 
 // A save file's text as a save holding only what this game can use:
-// { save: { levels } } or { error }. `levels` is every floor the game has.
+// { save: { levels, epilogue? } } or { error }. `levels` is every floor the game has.
 export async function readSaveFile(text, levels) {
   let data;
   try { data = JSON.parse(text); } catch { return { error: 'That file isn\'t a Stacked Deck save.' }; }
@@ -67,7 +67,7 @@ export async function readSaveFile(text, levels) {
     if (l.solutions) recomputeBest(l);
     if (Object.keys(l).length) out[level.id] = l;
   }
-  return { save: { levels: out } };
+  return { save: { levels: out, ...(data.epilogue === true ? { epilogue: true } : {}) } };
 }
 
 // Add a save read by readSaveFile to `save`. Returns the ids of the floors
@@ -112,8 +112,9 @@ export function saveFileDialog(ctx, levels) {
       try { res = await readSaveFile(await file.text(), levels); } catch { res = { error: 'That file couldn\'t be read.' }; }
       loadBtn.disabled = false;
       if (res.error) { status.textContent = res.error; return; }
+      const hadEpilogue = !!ctx.save.epilogue;
       const { changed, cleared, solutions } = loadSaveFile(ctx.save, res.save);
-      if (!changed.length) { status.textContent = 'Nothing new in that file: this browser already has all of it.'; return; }
+      if (!changed.length && hadEpilogue === !!ctx.save.epilogue) { status.textContent = 'Nothing new in that file: this browser already has all of it.'; return; }
       const problem = ctx.persist();
       for (const id of changed) ctx.cloud?.levelChanged(id, { solved: !!ctx.save.levels[id]?.solved });
       ctx.cloud?.queueUploads();

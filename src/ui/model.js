@@ -81,8 +81,9 @@ export function watchSave(save, onChange) {
     // Unchanged (an event this tab already caught up with when writing), or
     // removed (this tab's next write puts its copy back).
     if (raw === lastRaw || raw === null) return;
+    const beforeEp = !!save.epilogue;
     const changed = catchUp(save, raw);
-    if (changed?.length) onChange(changed);
+    if (changed && (changed.length || !!save.epilogue !== beforeEp)) onChange(changed);
   });
 }
 
@@ -143,6 +144,16 @@ export function isOpen(save, level, now) {
   if (FLOOR.includes(level)) return true;
   if (ADVENT.includes(level)) return isAdventOpen(save, level, now);
   return BONUS.includes(level) && isBonusOpen(save, level);
+}
+
+// The epilogue and credits open once Solitaire is cleared; viewing them
+// unlocks every floor on "The floor" as a behind-the-scenes curtain call.
+export const isEpilogueOpen = (save) => unlockAll() || !!save?.levels?.solitaire?.solved;
+export const isFloorUnlocked = (save) => unlockAll() || !!(save?.levels?.solitaire?.solved && save?.epilogue);
+export function markEpilogueSeen(save) {
+  if (!save?.levels?.solitaire?.solved || save.epilogue) return false;
+  save.epilogue = true;
+  return true;
 }
 
 // Special cards the player has reached in the campaign (allowed on some open

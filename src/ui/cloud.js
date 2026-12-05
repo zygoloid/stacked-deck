@@ -207,7 +207,7 @@ export function createCloud({ save, persist, levels, ui }) {
     if (save.account?.uid && save.account.uid !== u.uid) {
       const choice = await ui.confirmOtherAccount();
       if (choice === 'cancel') { await fb.authM.signOut(fb.auth); return; }
-      if (choice === 'clear') { save.levels = {}; persist(); ui.cleared?.(); }
+      if (choice === 'clear') { save.levels = {}; delete save.epilogue; persist(); ui.cleared?.(); }
     }
     save.account = { uid: u.uid, signedIn: true };
     persist();
@@ -566,7 +566,7 @@ export function createCloud({ save, persist, levels, ui }) {
   // this browser's progress too if asked.
   function forgetAccount(clearLocal) {
     delete save.account;
-    if (clearLocal) save.levels = {};
+    if (clearLocal) { save.levels = {}; delete save.epilogue; }
     persist();
     forgetScores();
     deleting = false;
@@ -592,7 +592,7 @@ export function createCloud({ save, persist, levels, ui }) {
     },
     async signOut({ clear = false } = {}) {
       if (fb) await fb.authM.signOut(fb.auth);
-      if (clear) { save.levels = {}; delete save.account; }
+      if (clear) { save.levels = {}; delete save.epilogue; delete save.account; }
       else if (save.account) save.account.signedIn = false;
       persist();
       setState('signed-out', null);

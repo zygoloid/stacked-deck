@@ -316,3 +316,38 @@ console.log('unlocking ok');
   delete globalThis.location;
 }
 console.log('advent unlocking ok');
+
+// Epilogue, post-credits floor unlock, and Solitaire-decoded credits deal.
+{
+  const { isEpilogueOpen, isFloorUnlocked, markEpilogueSeen } = await import('../src/ui/model.js');
+  const { DECODED_ROWS, solitaireCreditsDeal } = await import('../src/ui/credits.js');
+  const { cardLetter } = await import('../src/ui/dom.js');
+  const { runTest } = await import('../src/engine.js');
+
+  globalThis.location = { search: '' };
+  const s = { levels: {} };
+  assert.ok(!isEpilogueOpen(s) && !isFloorUnlocked(s) && !markEpilogueSeen(s), 'epilogue and floor locked before Solitaire');
+  s.levels.solitaire = { solved: true };
+  assert.ok(isEpilogueOpen(s) && !isFloorUnlocked(s), 'clearing Solitaire opens the epilogue, not yet the floor');
+  assert.ok(markEpilogueSeen(s) && !markEpilogueSeen(s), 'marking epilogue seen once sets the flag');
+  assert.ok(isFloorUnlocked(s), 'viewing the epilogue after Solitaire unlocks the floor');
+
+  // Save file round-trip keeps epilogue: true.
+  const text = saveFileText(s);
+  const read = await readSaveFile(text, BONUS);
+  assert.strictEqual(read.save.epilogue, true, 'save file preserves epilogue flag');
+  const into = { levels: { solitaire: { solved: true } } };
+  loadSaveFile(into, read.save);
+  assert.ok(isFloorUnlocked(into), 'loading a save file restores the post-epilogue floor unlock');
+  delete globalThis.location;
+
+  // The credits deal actually decodes to DECODED_ROWS on the real Solitaire machine.
+  const solLv = BONUS.find((l) => l.id === 'solitaire');
+  const solRef = (await import('../solutions/levels/solitaire.js')).default.cells;
+  const wantText = DECODED_ROWS.flatMap((r) => r.words).join('');
+  const { inputs, expected } = solitaireCreditsDeal(wantText);
+  assert.strictEqual(expected.map(cardLetter).join(''), wantText);
+  const res = runTest({ cells: [...solLv.fixed, ...solRef] }, inputs, solLv);
+  assert.ok(res.ok, `Solitaire reference decodes the credits deal (stop: ${res.stop})`);
+}
+console.log('epilogue and credits deal ok');

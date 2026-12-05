@@ -3704,6 +3704,47 @@ try {
     }
   }
 
+  // Epilogue, live Solitaire-decoded credits, and unlocking "The floor".
+  {
+    const solRef = (await import(pathToFileURL(join(repo, 'solutions/levels/solitaire.js')).href)).default.cells;
+    const { page } = await makeDesktopPage();
+    try {
+      await page.goto(`${base}#/epilogue`);
+      await page.waitForSelector('.select');
+      check(await page.locator('.epilogue-card').count() === 0 && await page.locator('.deck-tab.floor').count() === 0,
+        'epilogue and the floor are locked before Solitaire is cleared');
+      await page.evaluate((cells) => {
+        localStorage.setItem('stacked-deck-v1', JSON.stringify({
+          levels: { solitaire: { solved: true, solutions: [{ cells, croupiers: cells.length, rounds: 38580, at: 1, rules: 11 }] } },
+        }));
+      }, solRef);
+      await page.goto(base);
+      await page.waitForSelector('.marquee-meta');
+      check(await page.locator('.deck-tab.floor').count() === 0, 'clearing Solitaire alone keeps the floor closed until the epilogue');
+      await page.click('button:has-text("Epilogue & credits")');
+      await page.waitForSelector('.epilogue-card');
+      check(page.url().endsWith('#/epilogue') && /Behind the Bar/.test(await page.textContent('.epilogue-card h1')),
+        'Epilogue & credits opens the epilogue story panel');
+      await page.click('button:has-text("Roll credits")');
+      await page.waitForSelector('svg.credits-board');
+      await page.waitForSelector('.credit-slot.got', { timeout: 5000 });
+      const liveFirst = await page.textContent('.credit-slot.got .credit-letter');
+      check(liveFirst === 'S', `credits decode live from the player's Solitaire machine (first letter: "${liveFirst}")`);
+      await page.click('.credits-skip');
+      const decoded = await page.$$eval('.credit-slot .credit-letter', (els) => els.map((e) => e.textContent).join(''));
+      check(decoded === 'STACKEDDECKBYRICHARDSMITHBUILTUSINGCLAUDEANDGEMINI', `credits decode full opening cards and letters ("${decoded.slice(0, 25)}…")`);
+      check(/Bruce Schneier/.test(await page.textContent('.credits-roll')) && /Neal Stephenson/.test(await page.textContent('.credits-roll')) && /Wolff Dobson/.test(await page.textContent('.credits-roll')),
+        'credits roll names Schneier, Stephenson and Wolff Dobson');
+      if (shots) await page.screenshot({ path: join(shots, '14-credits.png') });
+      await page.click('button:has-text("Visit the floor")');
+      await page.waitForSelector('.deck-tab.floor.on');
+      check(await page.locator('.deck.floor a.tile').count() === FLOOR_LEVELS.length,
+        `visiting the floor after credits unlocks all ${FLOOR_LEVELS.length} floor levels`);
+    } finally {
+      await page.close();
+    }
+  }
+
   // The privacy notice, a page of its own (no scripts; checked for CSP
   // errors and requests below).
   {
