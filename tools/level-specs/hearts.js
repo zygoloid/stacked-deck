@@ -85,6 +85,19 @@ export const SPECS = {
       c([-2, 1], 'kind', { n: 3, out: { yes: E } }), c([-1, 1], 'cut', { out: { top: E } }),
     ],
   },
+  'lucky-number': {
+    // Four sevens on top of the hand: five of a kind means at least one 7 in
+    // the hand, six means two. The sevens are added one at a time, four shoes
+    // and four gathers. (A loop that builds the stack of sevens is cheaper.)
+    cells: [
+      shoe([-3, -1], '7C', { out: SE }), c([-3, 0], 'gather', { under: W, out: { out: NE } }),
+      shoe([-2, -2], '7D', { out: SE }), c([-2, -1], 'gather', { under: SW, out: { out: E } }),
+      shoe([-1, -2], '7H', { out: SE }), c([-1, -1], 'gather', { under: W, out: { out: E } }),
+      shoe([0, -2], '7S', { out: SE }), c([0, -1], 'gather', { under: W, out: { out: SW } }),
+      c([-1, 0], 'kind', { n: 5, out: { yes: SE } }), c([-1, 1], 'kind', { n: 6, out: { no: SE } }),
+      c([-1, 2], 'cut', { out: { bottom: NE } }),
+    ],
+  },
   'even-money': {
     // References 3, 7, J catch {2,4}, {6,8}, {10,Q}: three neighbour tests in
     // a row, each with its own cut to the desk.
@@ -97,19 +110,6 @@ export const SPECS = {
       c([1, 1], 'cut', { out: { top: W } }),
       shoe([0, 2], 'JC', { out: NW }), c([0, 1], 'gather', { under: SE, out: { out: W } }),
       c([-1, 1], 'straight', { out: { yes: W } }), c([-2, 1], 'cut', { out: { top: NE } }),
-    ],
-  },
-  'lucky-number': {
-    // Four sevens on top of the hand: five of a kind means at least one 7 in
-    // the hand, six means two. The sevens are added one at a time, four shoes
-    // and four gathers. (A loop that builds the stack of sevens is cheaper.)
-    cells: [
-      shoe([-3, -1], '7C', { out: SE }), c([-3, 0], 'gather', { under: W, out: { out: NE } }),
-      shoe([-2, -2], '7D', { out: SE }), c([-2, -1], 'gather', { under: SW, out: { out: E } }),
-      shoe([-1, -2], '7H', { out: SE }), c([-1, -1], 'gather', { under: W, out: { out: E } }),
-      shoe([0, -2], '7S', { out: SE }), c([0, -1], 'gather', { under: W, out: { out: SW } }),
-      c([-1, 0], 'kind', { n: 5, out: { yes: SE } }), c([-1, 1], 'kind', { n: 6, out: { no: SE } }),
-      c([-1, 2], 'cut', { out: { bottom: NE } }),
     ],
   },
 };

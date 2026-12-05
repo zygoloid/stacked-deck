@@ -79,13 +79,13 @@ export const MUTANTS = {
     'neighbours count': (h) => h.some((c) => '678'.includes(rankOf(c))),
     'not a pair of sevens': (h) => count(h, '7') === 1, 'top card only': (h) => rankOf(h[0]) === '7',
   },
-  'even-money': {
-    'ace counts 14': (h) => hv(h[0]) % 2 === 0, 'no queen': (h) => '2468T'.includes(r(h)),
-    'odd': (h) => rankValue(h[0]) % 2 === 1,
-  },
   'lucky-number': {
     'at least one 7': (h) => has(h, '7'), 'two sevens': (h) => count(h, '7') === 2,
     'one or two sevens': (h) => [1, 2].includes(count(h, '7')),
+  },
+  'even-money': {
+    'ace counts 14': (h) => hv(h[0]) % 2 === 0, 'no queen': (h) => '2468T'.includes(r(h)),
+    'odd': (h) => rankValue(h[0]) % 2 === 1,
   },
 };
 
