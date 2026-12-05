@@ -339,7 +339,8 @@ try {
   }
   // Copies of a card each move from their own place: Duplicate's copies go on
   // to two passes, and in one step one is paid and the other dropped. The
-  // desk's card slides in from the paid copy; the dropped one fades out.
+  // desk's card slides in from the paid copy; the dropped copy slides onto
+  // the floor for that turn and fades out on the next.
   {
     const r = await page.evaluate(async () => {
       const { Board } = await import('./src/ui/board.js');
@@ -372,16 +373,29 @@ try {
         draw({ from, t: 0 });
         if (sim.floor.paid.length) {
           const xy = (p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-          out = { desk: at(svg.querySelector('.paid-now .scard')), paid: paid && xy(paid), dropped: dropped && xy(dropped),
-            fading: [...svg.querySelectorAll('.l-cards > .scard.black')].map(at) };
+          const floorStart = at(svg.querySelector('.hand.dropped .scard'));
+          const desk = at(svg.querySelector('.paid-now .scard'));
+          draw(null);
+          const floorLanded = at(svg.querySelector('.hand.dropped .scard'));
+          const shownCount = svg.querySelectorAll('.hand.dropped .scard').length;
+          // Advance the floor one more turn: the fallen cards now fade out and vanish.
+          const from2 = board.positions;
+          sim.floor.step();
+          sim.paidNow = null;
+          draw({ from: from2, t: 0 });
+          const fading = [...svg.querySelectorAll('.l-cards > .scard.black')].map(at);
+          draw(null);
+          const afterNext = svg.querySelectorAll('.hand.dropped .scard').length;
+          out = { desk, paid: paid && xy(paid), dropped: dropped && xy(dropped), floorStart, floorLanded, shownCount, fading, afterNext };
         }
         draw(null);
       }
       svg.remove();
       return out;
     });
-    check(r && r.paid && r.desk === r.paid && r.fading.includes(r.dropped) && !r.fading.includes(r.paid),
-      `a paid copy of a card slides from its own place, the dropped copy fades (${JSON.stringify(r)})`);
+    check(r && r.paid && r.desk === r.paid && r.floorStart === r.dropped && r.shownCount === 2 &&
+      r.floorLanded !== r.dropped && r.fading.includes(r.floorLanded) && r.afterNext === 0,
+      `a paid copy slides from its own place, and the dropped copy stays on the floor for one turn then fades (${JSON.stringify(r)})`);
   }
   // Two desks without labels: a payout is drawn (and counted) only at the
   // desk it reached.
@@ -1160,6 +1174,31 @@ try {
     const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 0, `phone: Solutions panel fits the width (overflow ${overflow}px)`);
     if (shots) await phone.screenshot({ path: join(shots, '7c-phone-solutions.png') });
+    // On the floors list on a phone, tapping another level while a level's
+    // results panel is open closes the panel rather than opening that level.
+    await phone.goto(`${base}?unlockall#/`);
+    await phone.waitForSelector('.tile-slot:has(a.tile[data-level="even-money"]) .tile-chart');
+    await phone.tap('.tile-slot:has(a.tile[data-level="even-money"]) .tile-chart');
+    check(await phone.locator('.tile-pop:not(.hidden)').count() === 1, 'phone: tapping the chart button opens the level\'s results panel');
+    const otherId = await phone.evaluate(() => {
+      const pop = document.querySelector('.tile-pop:not(.hidden)').getBoundingClientRect();
+      for (const a of document.querySelectorAll('a.tile')) {
+        if (a.dataset.level === 'even-money') continue;
+        const r = a.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > innerHeight) continue;
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        if (cx < pop.left - 8 || cx > pop.right + 8 || cy < pop.top - 8 || cy > pop.bottom + 8) return a.dataset.level;
+      }
+      return null;
+    });
+    if (otherId) {
+      await phone.tap(`a.tile[data-level="${otherId}"]`);
+      check(await phone.locator('.tile-pop.hidden').count() === 1 && /#\/$/.test(phone.url()),
+        `phone: tapping another level (${otherId}) with the results panel open closes the panel without opening that level (${phone.url()})`);
+      await phone.tap(`a.tile[data-level="${otherId}"]`);
+      await phone.waitForSelector('.story-card');
+      check(phone.url().endsWith(`#/level/${otherId}/story`), 'phone: a second tap on that level opens it');
+    }
     await phone.close();
   }
 
@@ -1410,7 +1449,12 @@ try {
     check(w1 < w0 * 0.8 && await placed() === 1, `two fingers pinch-zoom (view ${w0.toFixed(0)} -> ${w1.toFixed(0)} wide)`);
     await phone.click('.zoom button:last-child');
     const boardH = (await phone.locator('.board-wrap').boundingBox()).height;
-    const playAt = await phone.locator('.tp.main').boundingBox();
+    const playAt = await phone.locator('.transport .tp.main').boundingBox();
+    const stepAt = await phone.locator('.transport .tp:nth-child(4)').boundingBox();
+    const speedsIdle = await phone.locator('.speeds').boundingBox();
+    check(speedsIdle.x < playAt.x && Math.abs(speedsIdle.y - playAt.y) < 2 &&
+      !(await phone.isVisible('.transport .tp:nth-child(1)')) && !(await phone.isVisible('.transport .tp:nth-child(2)')),
+      `phone: before play mode, speed controls sit on the left on the same row as play/step (${speedsIdle.x.toFixed(0)} vs ${playAt.x.toFixed(0)}), with reset and step back hidden`);
     await tap(await hexAt(free[0]));
     check(await phone.locator('.cell.selected').count() === 1, 'a tap selects a croupier');
     // Its panel comes right under the floor: the palette and the play controls step aside.
@@ -1418,22 +1462,43 @@ try {
     check(!(await phone.isVisible('.palette')) && !(await phone.isVisible('.transport')) && gap >= 0 && gap < 4,
       `phone: a selected croupier's panel sits right under the floor (gap ${gap.toFixed(0)}px)`);
     if (shots) await phone.screenshot({ path: join(shots, '7e-phone-selected.png') });
-    // The floor keeps its size, so a tap where the play button was lands on
-    // the croupier's panel, not on a floor that grew into its place (which
-    // deselected and let the tap's click start playing).
+    // The floor keeps its size, so a tap under the floor (away from the play
+    // buttons, where the speed controls were) lands on the croupier's panel,
+    // not on a floor that grew into its place.
     const selH = (await phone.locator('.board-wrap').boundingBox()).height;
     check(Math.abs(selH - boardH) < 1, `phone: selecting a croupier leaves the floor its size (${boardH.toFixed(0)} -> ${selH.toFixed(0)}px)`);
-    await tap([playAt.x + playAt.width / 2, playAt.y + playAt.height / 2]);
-    check((await phone.textContent('.tp.main')).trim() === '▶' && await phone.locator('.cell.selected').count() === 1,
-      'phone: a tap where the play button was neither plays nor deselects');
+    await tap([speedsIdle.x + speedsIdle.width / 2, speedsIdle.y + speedsIdle.height / 2]);
+    check((await phone.textContent('.insp-tp .tp.main')).trim() === '▶' && await phone.locator('.cell.selected').count() === 1,
+      'phone: a tap under the floor away from play/step neither plays nor deselects');
     check(/^Pass/.test(await phone.textContent('.sel-bar')) && await phone.locator('.inspector .insp-head > button').count() === 0,
       'the bar on the floor names the croupier, and has its buttons (none left in the panel)');
-    // With the play controls aside, the panel has play and step of its own.
-    check(await phone.isVisible('.inspector .insp-tp .tp.main') && await phone.isVisible('.inspector .insp-tp .tp:not(.main)'),
-      'phone: the panel of a selected croupier has play and step');
-    await phone.tap('.sel-bar [data-act="done"]');
+    // With the play controls aside, the panel has play and step in the same place.
+    const inspPlayAt = await phone.locator('.inspector .insp-tp .tp.main').boundingBox();
+    const inspStepAt = await phone.locator('.inspector .insp-tp .tp:not(.main)').boundingBox();
+    check(!!inspPlayAt && !!inspStepAt && Math.abs(inspPlayAt.x - playAt.x) < 1 && Math.abs(inspPlayAt.y - playAt.y) < 1 &&
+      Math.abs(inspStepAt.x - stepAt.x) < 1 && Math.abs(inspStepAt.y - stepAt.y) < 1,
+      `phone: the panel's play/step sit in the exact same place as the transport's (${inspPlayAt?.x.toFixed(0)},${inspPlayAt?.y.toFixed(0)} vs ${playAt.x.toFixed(0)},${playAt.y.toFixed(0)})`);
+    // Entering play mode from the panel's step button keeps play/step in the
+    // same place, with reset and step back appearing to their left and speeds on the left.
+    await tap([inspStepAt.x + inspStepAt.width / 2, inspStepAt.y + inspStepAt.height / 2]);
+    const watchPlayAt = await phone.locator('.transport .tp.main').boundingBox();
+    const watchStepAt = await phone.locator('.transport .tp:nth-child(4)').boundingBox();
+    const watchSpeeds = await phone.locator('.speeds').boundingBox();
+    const maxAt = await phone.locator('.speeds .sp:last-child').boundingBox();
+    check(Math.abs(watchPlayAt.x - inspPlayAt.x) < 1 && Math.abs(watchPlayAt.y - inspPlayAt.y) < 1 &&
+      Math.abs(watchStepAt.x - inspStepAt.x) < 1 && Math.abs(watchStepAt.y - inspStepAt.y) < 1 &&
+      await phone.isVisible('.transport .tp:nth-child(1)') && await phone.isVisible('.transport .tp:nth-child(2)') &&
+      watchSpeeds.x < 24 && maxAt.x + maxAt.width < watchStepAt.x - 80,
+      `phone: entering play mode keeps play/step in place (${watchStepAt.x.toFixed(0)},${watchStepAt.y.toFixed(0)}), shows reset/back, and keeps Max far on the left (${(maxAt.x + maxAt.width).toFixed(0)})`);
+    await phone.setViewportSize({ width: 412, height: 844 });
+    const widePlayAt = await phone.locator('.transport .tp.main').boundingBox();
+    const wideSpeeds = await phone.locator('.speeds').boundingBox();
+    check(wideSpeeds.x < 24 && Math.abs(wideSpeeds.y - widePlayAt.y) < 2,
+      `phone (412px): speed controls move up onto the top row alongside the play controls (${wideSpeeds.y.toFixed(0)} vs ${widePlayAt.y.toFixed(0)})`);
+    await phone.setViewportSize({ width: 390, height: 844 });
+    await phone.tap('.transport .tp:nth-child(1)'); // reset -> back to edit mode
     check(await phone.locator('.cell.selected').count() === 0 && await phone.isVisible('.transport'),
-      '✓ (done) deselects it and brings them back');
+      'reset leaves play mode and returns to the transport');
     // The floor moving under a finger that is down (selecting lays the page
     // out again, which can scroll it) doesn't move the croupier pressed: a
     // drag goes as far as the finger does from where it pressed the floor.
@@ -2001,11 +2066,21 @@ try {
     cs = await cellsNow();
     check(cs.find(at(row[1]))?.fn === 'pass' && cs.find(at(row[1])).out.out === 0, 'pointing near an empty hex\'s edge and pressing a number places it pointing there');
     await page.keyboard.press('Escape');
+    await clickHex(row[2], 5, 0.8);
+    await page.click('.picker-item[data-tool="war"]');
+    cs = await cellsNow();
+    let war0 = cs.find(at(row[2]));
+    const war5 = war0?.fn === 'war' && war0.dealer === 5 && war0.out.win === undefined;
+    await page.keyboard.press('Delete');
     await clickHex(row[2], 2, 0.8);
     await page.click('.picker-item[data-tool="war"]');
     cs = await cellsNow();
-    const war0 = cs.find(at(row[2]));
-    check(war0?.fn === 'war' && war0.out.win === 2 && war0.dealer !== undefined, `clicking near an edge, then a croupier in the picker: its first port points there (${JSON.stringify(war0?.out)})`);
+    war0 = cs.find(at(row[2]));
+    check(war5 && war0?.fn === 'war' && war0.dealer === 2 && war0.out.win === undefined,
+      `placing War near an edge points its dealer side there, not win (dealer ${war0?.dealer}, out ${JSON.stringify(war0?.out)})`);
+    await page.keyboard.press('z'); // active port is win -> points win to SW (2)
+    war0 = (await cellsNow()).find(at(row[2]));
+    check(war0.out.win === 2, 'after placing War with an initial dealer direction, the active port is win');
     await page.keyboard.press('Escape');
     // A Shift-drag box around the three.
     const pts = await Promise.all(row.map((x) => hexPoint(x)));

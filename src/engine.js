@@ -105,7 +105,7 @@ export const FUNCTIONS = {
   // Cards whose suit has no port go to 'misc' if it is assigned, otherwise
   // they are dropped. Suits sharing a side form one pile, in hand order.
   suits: (st, h) => {
-    const piles = new Map();
+    const piles = new Map(), dropped = [];
     let last;
     for (const x of h) {
       // The colour joker goes to the first suit (S, D, C, H, as in new deck
@@ -114,13 +114,15 @@ export const FUNCTIONS = {
       const own = suitsOf(x.c).find((u) => st.out[u] !== undefined);
       const port = own ?? 'misc';
       const side = st.out[port];
-      if (side === undefined) continue;
+      if (side === undefined) { dropped.push(x); continue; }
       if (!piles.has(side)) piles.set(side, []);
       piles.get(side).push(x);
       last = side;
     }
     // The pile that got the last card goes last, so the croupier faces it.
-    return [...piles].sort(([a], [b]) => (a === last) - (b === last)).map(([side, pile]) => [`@${side}`, pile]);
+    const out = [...piles].sort(([a], [b]) => (a === last) - (b === last)).map(([side, pile]) => [`@${side}`, pile]);
+    if (dropped.length) out.push(['@drop', dropped]);
+    return out;
   },
   // Set: the most common rank(s) to `set`, the rest to `rest`. Jokers join the
   // set; advertising cards always go to `rest`.
@@ -149,18 +151,20 @@ export const FUNCTIONS = {
     // top, so a pile holds its cards in reverse deal order (a side listed
     // more than once still has just one pile).
     const sides = st.out.to ?? [];
-    if (!sides.length) return []; // no sides: everything is dropped
-    const piles = new Map();
+    if (!sides.length) return h.length ? [['@drop', h]] : []; // no sides: everything is dropped
+    const piles = new Map(), dropped = [];
     let last;
     h.forEach((x, i) => {
       const side = sides[i % sides.length];
-      if (side === undefined || side === null) return; // dropped
+      if (side === undefined || side === null) { dropped.unshift(x); return; } // dropped
       if (!piles.has(side)) piles.set(side, []);
       piles.get(side).unshift(x);
       last = side;
     });
     // The pile that got the last card goes last, so the croupier faces it.
-    return [...piles].sort(([a], [b]) => (a === last) - (b === last)).map(([side, pile]) => [`@${side}`, pile]);
+    const out = [...piles].sort(([a], [b]) => (a === last) - (b === last)).map(([side, pile]) => [`@${side}`, pile]);
+    if (dropped.length) out.push(['@drop', dropped]);
+    return out;
   },
   // Gather ("stack"): put two hands from different sides together. The hand
   // from side `under` goes underneath; without `under`, the first one picked up does.
@@ -226,9 +230,10 @@ export class Floor {
     this.paidAt = []; // the desk (its `desk` label) each payout went to
     this.paidHex = []; // and its hex ("q,r"), for drawing: desks need no label
     // For drawing the last step (not part of the state): the hands (card
-    // objects, not just cards) paid in it, in order, and each card Duplicate
-    // made in it -> the card it is a copy of.
+    // objects, not just cards) paid or dropped on the floor in it, in order,
+    // and each card Duplicate made in it -> the card it is a copy of.
     this.justPaid = [];
+    this.justDropped = [];
     this.copiedFrom = new Map();
     // On a seated floor a test may give a player fewer hands than the others:
     // their missing hands are null (always after their last real hand).
@@ -281,6 +286,7 @@ export class Floor {
   step() {
     this.round++;
     this.justPaid = [];
+    this.justDropped = [];
     this.copiedFrom = new Map();
     // Phases 1 and 2: read and act.
     for (const cell of this.cells.values()) {
@@ -339,10 +345,14 @@ export class Floor {
       b.forEach((x, i) => this.copiedFrom.set(x, a[i]));
     }
     const ports = cell.fn === 'deal' ? (cell.out.to ?? []) : cell.out;
-    let face;
+    let face, dropped = null;
     for (const [port, h] of outs) {
-      const side = typeof port === 'string' && port[0] === '@' ? Number(port.slice(1)) : ports[port];
-      if (!h.length || side === undefined) continue; // dropped
+      const side = port === '@drop' ? undefined : typeof port === 'string' && port[0] === '@' ? Number(port.slice(1)) : ports[port];
+      if (!h.length) continue;
+      if (side === undefined) {
+        dropped = dropped ? [...dropped, ...h] : [...h];
+        continue; // dropped
+      }
       // Outputs to the same side are stacked into one hand, earlier ones on
       // top (cut: bottom half above top, completing the cut; set: set above rest; war: winner
       // above loser; duplicate: a above b; deal builds its own piles).
@@ -355,6 +365,7 @@ export class Floor {
       if (cell.fn === 'war' ? port === 'win' || port === 'lose'
         : !prefer || port === prefer || face === undefined) face = side;
     }
+    if (dropped) this.justDropped.push({ at: [cell.q, cell.r], side: null, hand: dropped });
     this.live += cell.pending.reduce((a, [, h]) => a + playerCards(h), 0) + heldCards(cell) - before;
     // Having handed cards on, the croupier faces the side of its last output
     // (war: the player's hand; dropped hands don't count), so it next looks
@@ -379,6 +390,7 @@ export class Floor {
     const to = this.neighbour(from, d);
     if (!to || to.kind === 'source' || to.kind === 'shoe') { // dropped on the floor
       if (!fromSource) this.live -= playerCards(hand);
+      this.justDropped.push({ at: [from.q, from.r], side: d, hand });
       return true;
     }
     if (to.kind === 'payout') {

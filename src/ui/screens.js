@@ -860,11 +860,28 @@ export function levelSelect(root, ctx, focus = null) {
     for (const b of page.querySelectorAll('.tile-brief')) b.classList.toggle('clipped', b.scrollHeight > b.clientHeight + 1);
   }
 
-  const onKey = (e) => { if (e.key === 'Escape' && !pop.classList.contains('hidden')) hidePop(); };
+  let eatPopClick = false;
+  const onKey = (e) => {
+    eatPopClick = false;
+    if (e.key === 'Escape' && !pop.classList.contains('hidden')) hidePop();
+  };
   const onDown = (e) => {
-    if (popPinned && !pop.contains(e.target) && !e.target.closest?.('.tile-chart')) hidePop();
+    eatPopClick = false;
+    if (popPinned && !pop.contains(e.target) && !e.target.closest?.('.tile-chart')) {
+      hidePop();
+      eatPopClick = true;
+      e.stopPropagation();
+      return;
+    }
     // A touch off the hands (and off the chart) closes a break left open.
     if (e.pointerType === 'touch' && !e.target.closest?.('.tiles.fan > *') && !pop.contains(e.target)) closeShown();
+  };
+  const onCancel = () => { eatPopClick = false; };
+  const onClick = (e) => {
+    if (!eatPopClick) return;
+    eatPopClick = false;
+    e.preventDefault();
+    e.stopPropagation();
   };
   let fitFrame = 0;
   const onResize = () => {
@@ -879,9 +896,11 @@ export function levelSelect(root, ctx, focus = null) {
       recordWidth();
     });
   };
-  const onScroll = () => { if (!pop.classList.contains('hidden')) hidePop(); };
+  const onScroll = () => { eatPopClick = false; if (!pop.classList.contains('hidden')) hidePop(); };
   document.addEventListener('keydown', onKey);
-  document.addEventListener('pointerdown', onDown);
+  document.addEventListener('pointerdown', onDown, true);
+  document.addEventListener('pointercancel', onCancel, true);
+  document.addEventListener('click', onClick, true);
   addEventListener('resize', onResize);
   addEventListener('scroll', onScroll, { passive: true });
 
@@ -892,7 +911,9 @@ export function levelSelect(root, ctx, focus = null) {
   if (signedIn) cloud.overview().then((got) => { if (got && page.isConnected) draw(); });
   return () => {
     document.removeEventListener('keydown', onKey);
-    document.removeEventListener('pointerdown', onDown);
+    document.removeEventListener('pointerdown', onDown, true);
+    document.removeEventListener('pointercancel', onCancel, true);
+    document.removeEventListener('click', onClick, true);
     removeEventListener('resize', onResize);
     removeEventListener('scroll', onScroll);
     cancelAnimationFrame(fitFrame);
@@ -1153,15 +1174,31 @@ export function adventSelect(root, ctx) {
     });
   }
 
+  let eatPopClick = false;
   const onKey = (e) => {
+    eatPopClick = false;
     if (e.key === 'Escape' && !pop.classList.contains('hidden')) hidePop();
   };
   const onDown = (e) => {
-    if (popPinned && !pop.contains(e.target) && !e.target.closest?.('.tile-chart')) hidePop();
+    eatPopClick = false;
+    if (popPinned && !pop.contains(e.target) && !e.target.closest?.('.tile-chart')) {
+      hidePop();
+      eatPopClick = true;
+      e.stopPropagation();
+    }
   };
-  const onScroll = () => { if (!pop.classList.contains('hidden')) hidePop(); };
+  const onCancel = () => { eatPopClick = false; };
+  const onClick = (e) => {
+    if (!eatPopClick) return;
+    eatPopClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const onScroll = () => { eatPopClick = false; if (!pop.classList.contains('hidden')) hidePop(); };
   document.addEventListener('keydown', onKey);
-  document.addEventListener('pointerdown', onDown);
+  document.addEventListener('pointerdown', onDown, true);
+  document.addEventListener('pointercancel', onCancel, true);
+  document.addEventListener('click', onClick, true);
   addEventListener('scroll', onScroll, { passive: true });
 
   root.replaceChildren(page);
@@ -1169,7 +1206,9 @@ export function adventSelect(root, ctx) {
   if (signedIn) cloud.overview().then((got) => { if (got && page.isConnected) draw(); });
   return () => {
     document.removeEventListener('keydown', onKey);
-    document.removeEventListener('pointerdown', onDown);
+    document.removeEventListener('pointerdown', onDown, true);
+    document.removeEventListener('pointercancel', onCancel, true);
+    document.removeEventListener('click', onClick, true);
     removeEventListener('scroll', onScroll);
     clearTimeout(popTimer);
   };
