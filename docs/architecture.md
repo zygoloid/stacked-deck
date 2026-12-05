@@ -358,7 +358,8 @@ fails `test/levels.js`. The script that measured it, `tools/stall-bound.js`
 A floor where honest machines are slow between payouts sets its own,
 larger limit as `stallRounds`: Solitaire (5000), whose reference takes
 about 310 rounds a keystream step and up to 766 for a letter that waits for
-a joker output.
+a joker output, and the Turing Machine (40000), whose reference takes about
+300 rounds a step and pays nothing until a program (up to 40 steps) halts.
 
 The editor's simulator (`src/ui/sim.js`) checks the same `Run` a round at a
 time. Once every hand is dealt and every expected payout made, it runs a copy

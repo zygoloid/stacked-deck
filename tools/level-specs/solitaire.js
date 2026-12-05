@@ -530,7 +530,7 @@ function movesMod() {
 // links share one.
 const key = (q, r) => `${q},${r}`;
 
-function route({ nodes, links, floor, iterations = 60, margin = 2, quiet = false, blocked = [], softFail = false }) {
+export function route({ nodes, links, floor, iterations = 60, margin = 2, quiet = false, blocked = [], softFail = false }) {
   const byName = new Map(Object.entries(nodes));
   const nodeAt = new Map();
   for (const [name, n] of byName) {

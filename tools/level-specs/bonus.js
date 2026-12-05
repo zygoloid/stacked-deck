@@ -3,6 +3,7 @@
 import { E, SE, SW, W, NW, NE, c, pass, war, twar, shoe } from './shared.js';
 import { RANKS } from '../../src/cards.js';
 import { solitaireCells } from './solitaire.js';
+import { turingCells } from './turing.js';
 
 const SUITED = ['S', 'D', 'C', 'H'];
 
@@ -1045,6 +1046,9 @@ export const SPECS = {
   'split-the-difference': casinoDiffs(),
   'times-tables': casinoProducts(),
   'carry-the-one': casinoLongSums(),
+  // The Turing Machine: placed croupiers, links routed by Solitaire's router
+  // (tools/level-specs/turing.js).
+  'turing-machine': { get cells() { return turingCells(); } },
   // Solitaire: a machine of modules routed by a congestion router; the
   // design and the router are in tools/level-specs/solitaire.js (built on
   // first use: it takes a few seconds). The floor's sealed messages (tests

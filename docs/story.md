@@ -251,6 +251,7 @@ regulation; Four Sevens does).
 | Follow Suit | Showdown | Sal's uncle brings the family's trick-taking game, played without aces since a wedding |
 | First Sighting | Four of a Kind | the mayor takes up birdwatching at the tables |
 | Carry the One | Times Tables | two-digit casino numbers; totals of three cards |
+| Turing Machine | Carry the One | Dmitri's book: a machine of pencil, paper and rules; Dmitri brings programs and Old Thursday the tape, and promises every program stops |
 | Solitaire | Déjà Vu and Twenty-One Card Trick | an envelope for the new Owner: a deck as a key, and a message in cards; Old Thursday knows the cipher |
 
 ## The 2026 Advent Calendar

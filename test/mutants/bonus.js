@@ -216,6 +216,35 @@ const sol = (o = {}) => (t) => {
   });
 };
 
+
+// The Turing Machine with something misread: `tm(opts)` runs each deal's
+// program on its tape with the variations named in opts (a missing rule
+// stops the machine where it is).
+const tm = (o = {}) => (t) => deals(t).map(([prog, tape]) => {
+  const rules = new Map();
+  for (let i = 0; i + 1 < prog.length; i += 2) rules.set(prog[i], prog[i + 1]);
+  const cells = new Map(tape.map((c, i) => [i, c[1] === 'S' ? 1 : 0]));
+  let lo = 0, hi = tape.length - 1, head = o.startAtBottom ? tape.length - 1 : 0;
+  let state = o.start ?? '2';
+  for (let steps = 0; steps < 1000; steps++) {
+    const sym = cells.has(head) ? (cells.get(head) ? 'S' : 'C') : o.blankIsZero ? 'C' : 'D';
+    const a = rules.get(state + sym);
+    if (!a) break;
+    const one = o.redWritesOne ? 'HD'.includes(a[1]) : 'SH'.includes(a[1]);
+    cells.set(head, one ? 1 : 0);
+    lo = Math.min(lo, head); hi = Math.max(hi, head);
+    const right = 'CS'.includes(a[1]) !== !!o.swapLR;
+    if (a[0] === 'A' && !o.haltMoves) break;
+    head += right ? 1 : -1;
+    if (a[0] === 'A') { lo = Math.min(lo, head); hi = Math.max(hi, head); break; }
+    state = a[0];
+  }
+  if (o.onlyGiven) { lo = 0; hi = tape.length - 1; }
+  const out = [];
+  for (let i = lo; i <= hi; i++) out.push(cells.get(i) ? (o.colours ? 'AC' : 'AS') : (o.colours ? 'AS' : 'AC'));
+  return o.reversed ? out.reverse() : out;
+});
+
 export const MUTANTS = {
   solitaire: {
     'enciphering instead': sol({ plus: true }),
@@ -436,6 +465,17 @@ export const MUTANTS = {
     'any flush': (h) => sameSuit(h), 'red flushes': (h) => sameSuit(h) && 'HD'.includes(h[0][1]),
     'two hearts or more': (h) => h.filter((c) => c[1] === 'H').length >= 2, 'a heart': (h) => h.some((c) => c[1] === 'H'),
     'all red': (h) => h.every((c) => 'HD'.includes(c[1])),
+  },
+  'turing-machine': {
+    'starts in state 3': tm({ start: '3' }),
+    'left and right swapped': tm({ swapLR: true }),
+    'a blank reads as 0': tm({ blankIsZero: true }),
+    'red writes 1': tm({ redWritesOne: true }),
+    'the head starts on the bottom card': tm({ startAtBottom: true }),
+    'a halt moves the head too': tm({ haltMoves: true }),
+    'the tape paid right to left': tm({ reversed: true }),
+    'only the cells dealt': tm({ onlyGiven: true }),
+    '1 paid as A♣': tm({ colours: true }),
   },
   'carry-the-one': {
     'leading digit underneath': (t) => deals(t).map(([a, b]) => casinoOf(two(a) + two(b)).reverse()),
