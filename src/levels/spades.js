@@ -90,7 +90,7 @@ export const LEVELS = [
     title: 'Hot Streak',
     difficulty: 5,
     story: [
-      'Two blocks away the neon has gone dark. The rival casino closed last week, and its owner now deals for you on Tuesdays; he says he never saw it coming. The Owner\'s note says only: "The house remembers."',
+      'Two blocks down the street the neon has gone dark. The Golden Palms closed last week, and its humbled owner now deals Tuesdays on your floor, still muttering that he never saw it coming. You type your shortest Owner\'s note yet and slip it under the tray: "The house remembers."',
       'Single cards. A card wins if it beats the card played just before it: aces high, and a tie is no good. The first card of the night has nothing to beat, so it never wins.',
     ],
     brief: 'Pay out every card that beats the card played just before it.',
@@ -111,8 +111,8 @@ export const LEVELS = [
     title: 'High Roller',
     difficulty: 5,
     story: [
-      'The mayor has started playing at your tables. He likes records: a five-card hand wins if its high card ties or beats the high card of every hand before it tonight.',
-      'He keeps his own tally on a napkin. The house had better keep one too.',
+      'With The Golden Palms shuttered, the mayor has moved his evening supper table to your room. He likes records: a five-card hand wins if its high card ties or beats the high card of every hand before it tonight.',
+      'He keeps his own tally on a linen napkin, convinced the upstairs Owner watches from the gallery. Your floor keeps a cleaner tally on the baize.',
     ],
     brief: 'Five-card hands. Pay out every hand whose high card ties or beats every earlier hand\'s high card.',
     handSize: 5,
@@ -133,7 +133,7 @@ export const LEVELS = [
     title: 'Burn Card',
     difficulty: 3,
     story: [
-      'The rival\'s old owner brought a habit with him from across the street: before every deal he burns a card, sliding it off the top of the deck where nobody can see it. The Owner approves of anything that looks like tradition.',
+      'The Palms\' former owner brought one good habit across the street: before every deal he burns a card, sliding it off the top of the pack where nobody can use it. You leave a note approving — anything that smells like old-house ritual keeps the syndicates polite.',
       'Your new croupier burns: the top card to one port, the rest of the hand to the other. Tonight a five-card hand wins if its second card beats a 10. Aces are high, and a tie is a loss.',
     ],
     brief: 'Five-card hands. Pay out every hand whose second card (from the top) beats a 10.',
@@ -180,7 +180,7 @@ export const LEVELS = [
     title: 'Velvet Rope',
     difficulty: 5,
     story: [
-      'The back room has a velvet rope now, and a doorman to unhook it. Players A and B have queued up at separate tables with three-card hands, and neither moves until the doorman calls their table.',
+      'You have hung a crimson velvet rope across the back room so the city\'s power-brokers wait at your pleasure. Players A and B have queued up at separate tables with three-card hands, and neither moves until the doorman calls their table.',
       'Player C is the doorman, dealing one card at a time: an ace waves the next hand from table A through to the chip desk, and a 2 waves the next hand from table B through. Every hand from A and B is paid in the exact order the doorman called for it.',
     ],
     brief: 'Three seated players. Players A and B hold three-card hands; player C deals single aces and 2s. For each ace from C, pay out A\'s next hand; for each 2 from C, pay out B\'s next hand, in C\'s exact order.',
@@ -212,8 +212,8 @@ export const LEVELS = [
     title: 'Full House',
     difficulty: 8,
     story: [
-      'The city council now meets in the back room, between the bar and the string quartet. To celebrate, the house pays a full house: three of a kind plus a pair. Four of a kind is not a full house, and neither is two pair.',
-      'Sal\'s uncle swears there is a full house in every deck. The house intends to pay out exactly as many as there are.',
+      'The city council now caucuses in your back room, tucked between the bolted mahogany bar and the string quartet. To mark the occasion, the house pays a full house: three of a kind plus a pair. Four of a kind is not a full house, and neither is two pair.',
+      'Sal\'s uncle swears there is a full house in every deck. Your floor intends to pay out exactly as many as there are.',
     ],
     brief: 'Five-card hands. Pay out every full house (three of a kind plus a pair).',
     handSize: 5,
@@ -244,7 +244,7 @@ export const LEVELS = [
     title: 'Pulling Rank',
     difficulty: 7,
     story: [
-      'With the city council, the mayor, and two crime families sharing the back room, somebody had to settle who sits nearer the bar. They went by the suits on a fresh box of cards: spades outrank diamonds, diamonds outrank clubs, and clubs outrank hearts.',
+      'With the council, the mayor, Commissioner Pryce and two crime families sharing the back room, somebody had to settle who sits nearer the bar. You point them to the suit order on a fresh pack of cards: spades outrank diamonds, diamonds outrank clubs, and clubs outrank hearts.',
       'Three-card hands, each hand all one suit. Pay out every hand whose suit outranks the suit of the hand played just before it. Equal suits lose, and the first hand of the night has nobody to pull rank on, so it never wins.',
     ],
     brief: 'Three-card hands, each all one suit. Suits rank ♠ > ♦ > ♣ > ♥: pay out every hand whose suit strictly outranks the previous hand\'s suit. (The first hand never wins.)',
@@ -269,7 +269,7 @@ export const LEVELS = [
     title: 'Calling Card',
     difficulty: 6,
     story: [
-      'The Vellanis and the Kesslers have stopped fighting each other. Both now work for the house, and both carry a spade in their hatband. Pay any hand that holds a spade.',
+      'The Vellanis and the Kesslers have buried their feud under your roof. Both crews now keep the peace for the house, and both tuck a spade into their hatbands — tipping their brims to you at the cash desk without dreaming you are the boss they wear it for. Pay any five-card hand that holds a spade.',
       'A new croupier sorts a hand into new deck order, the way a fresh pack comes out of the box: spades ace to king, then diamonds ace to king, then clubs and hearts from king down to ace.',
     ],
     brief: 'Five-card hands. Pay out every hand that holds at least one spade.',
@@ -298,8 +298,8 @@ export const LEVELS = [
     title: 'Suit Yourself',
     difficulty: 4,
     story: [
-      'Dmitri has a new spreadsheet, with one column for each suit. Every card played tonight goes into its suit\'s column, in the order it was played, top card first, and every time a column reaches five cards, those five are a flush and the house pays them out as one hand, however many hands they came from.',
-      'Then the column starts again. Cards left in a column at closing time stay with the house. Dmitri calls this fair; the Owner calls it accounting.',
+      'At nine sharp Dmitri opens a wider ledger — ruled in the same neat script as the bank trust\'s monthly rent receipts — with one column for each suit. Every card played tonight goes into its suit\'s column, in the order it was played, top card first, and every time a column reaches five cards, those five are paid out as one flush, however many hands they came from.',
+      'Then that column starts again, and any cards left in a column at closing time stay with the house. Dmitri calls it long-term bookkeeping; you call it an excuse to hire a new specialist.',
       'Your newest croupier collects cards until she holds as many as you tell her, then deals the first of them out as one hand and keeps the rest for the next.',
     ],
     brief: 'Five-card hands. Every time five cards of one suit have been played (since that suit last paid), pay out those five as one hand. Cards count in the order played, top card first.',
@@ -327,8 +327,8 @@ export const LEVELS = [
     title: 'Change of Heart',
     difficulty: 6,
     story: [
-      'It is Old Thursday\'s birthday, and the families have had a whip-round. Every spade played tonight is changed at the chip desk for the heart of the same rank, out of the house\'s own cards: a 7 of hearts for the 7 of spades, an ace for an ace. The hearts all go to Thursday.',
-      'The spades stay with the house, and every other card is just a card. Thursday says it is the best birthday he has had in forty years of betting on hearts.',
+      'Tonight is Old Thursday\'s real birthday, and both families have chipped in for the room\'s oldest regular. Every spade played tonight is changed at the chip desk for the heart of the same rank out of the house\'s own cards: a 7 of hearts for a 7 of spades, an ace for an ace, all stacked at Table 4.',
+      'The spades stay with the house, and every other card is just a card. Thursday turns the ace of hearts over in his fingers and murmurs that he swore off spades thirty winters ago — then catches your eye and covers the slip with a mild cough.',
     ],
     brief: 'Single cards. For every spade played, pay out the heart of the same rank (a house card). Nothing else is paid.',
     handSize: 1,
@@ -354,7 +354,7 @@ export const LEVELS = [
     difficulty: 6,
     story: [
       'The mayor\'s napkin has grown a new column. A single card wins if it is next in rank to the card played just before it, one up or one down: a 9 after an 8 or a 10.',
-      'The ace sits next to both the 2 and the king, but the king and the 2 are not neighbours, and a card is never next to itself. The first card of the night is compared with a 7, because the Owner says so.',
+      'The ace sits next to both the 2 and the king, but the king and the 2 are not neighbours, and a card is never next to itself. The first card of the night is compared with a 7, because your note on the tray says so.',
     ],
     brief: 'Pay out every card one rank above or below the card before it (the first card is compared with a 7).',
     handSize: 1,
@@ -378,7 +378,7 @@ export const LEVELS = [
     title: 'Jacks or Better',
     difficulty: 9,
     story: [
-      'The rival\'s old owner has one last thing to sell: a video poker machine. The Owner had it put in by the bar, then replaced it overnight with a croupier, on principle.',
+      'The Palms\' former owner offers you his last prized possession at scrap price: a gleaming video poker cabinet. You let the doormen wheel it beside the bar for an afternoon, then haul it out to the alley overnight "on the Owner\'s principle" — wires can be tapped and chips can be rigged, whereas croupiers who each know one honest move answer only to your floor.',
       'Jacks or Better: a five-card hand wins with a pair of jacks or better (jacks, queens, kings or aces), two pair, three of a kind, a straight (aces high or low), a flush, a full house, four of a kind or a straight flush. A pair of tens wins nothing.',
     ],
     brief: 'Five-card hands. Pay out a pair of jacks or better, two pair, trips, a straight, a flush, a full house, quads or a straight flush.',
@@ -410,8 +410,8 @@ export const LEVELS = [
     title: 'House Record',
     difficulty: 10,
     story: [
-      'Tonight the city belongs to The Stacked Deck. The mayor, the commissioner, the council and both families are at one table, and there is one game left: a hand wins if its largest set ties or beats the largest set of every hand before it.',
-      'When it\'s over, there will be an envelope under the cash tray with your name on it, sealed with an ace of spades.',
+      'Tonight the riverfront belongs to The Stacked Deck. The mayor, Commissioner Pryce, the council and both families sit shoulder to shoulder at one table for House Record: a five-card hand wins if its largest set ties or beats the largest set of every hand before it.',
+      'Long after closing, you unlock the cash tray to slip tomorrow\'s fake Owner note inside — and your hand stops cold. Waiting under the tray is a heavy cream envelope you did not write, addressed to you and sealed with a vintage ace of spades.',
     ],
     brief: 'Five-card hands. Pay out every hand whose largest set ties or beats every earlier hand\'s.',
     handSize: 5,

@@ -116,8 +116,8 @@ export const LEVELS = [
     // Players and desks stay bolted down across chapter 1 (movable desks debut at A♦ High Card).
     boltDesks: true,
     story: [
-      'Congratulations on your new job as floor manager of The Stacked Deck. The pay is good, the carpet is loud, and every croupier on staff knows exactly one move.',
-      'The Owner, whom nobody has met, had a bar put in overnight, right across the room. A note under the cash tray says "Do not move the bar." It is signed with a single ace of spades. Tonight\'s game is generous: every card a player lays down wins, at either cashier\'s desk.',
+      'Blacklisted across the river for refusing to shave a shoe, you have sunk your last savings into a thirty-year lease on The Stacked Deck, a dusty card room held by a blind bank trust. Scouts from both river syndicates are already watching the door, and a lone newcomer with no backing gets leaned on before midnight.',
+      'A heavy mahogany bar already stands bolted right across the room. Before unlocking the doors, you type a card — "Do not move the bar" — seal it with an ace of spades, slip it under your own cash tray, and tell the staff with a polite sigh that you only run the floor for the unseen Owner upstairs. Every croupier you hired knows one simple move, so nobody can be bribed or give the room away. Tonight, every card wins at either cashier\'s desk.',
     ],
     brief: 'Pay out every card from both tables, at either desk.',
     // The tutorial, part 1 (src/ui/coach.js): the top table's machine, then
@@ -152,7 +152,7 @@ export const LEVELS = [
     // Where the players and desks stand is part of the puzzle: they can't be moved.
     boltDesks: true,
     story: [
-      'The Vellani family runs the diamond trade across the river. Their nephew Sal wants the red cards, hearts and diamonds, paid at desk X. The Kessler crew from the coal yards have booked desk Y, and they want the black ones: spades and clubs.',
+      'Your phantom Owner has survived night one. Sal Vellani, nephew to the diamond family across the river, wants red cards — hearts and diamonds — paid at desk X; the Kessler crew from the coal yards have claimed desk Y for spades and clubs. Both ask who is upstairs. You tap the ace of spades on the tray and say the Owner never comes down.',
       'Your new croupier splits cards by suit. A suit you don\'t give a direction drops on the carpet, and cards on the carpet are gone for good.',
     ],
     brief: 'Pay every red card (hearts and diamonds) at desk X, and every black card (spades and clubs) at desk Y.',
@@ -207,8 +207,8 @@ export const LEVELS = [
     difficulty: 1,
     boltDesks: true,
     story: [
-      'Business is good, so the house now deals two cards at a time, and the Marchetti twins have taken a table each. A two-card hand wins if its ranks are next to each other, like 7 and 8.',
-      'Aces play high or low (A-2 and K-A both count), but a run does not wrap around the corner: K-2 is no good. A pair is not a run either. Your new croupier checks for runs.',
+      'Rumour has got out that old, secretive money is backing the corner parlour, and the regulars are testing the waters. The Marchetti twins have taken a table each for two-card hands: a hand wins if its ranks sit next to each other, like 7 and 8.',
+      'Aces play high or low (A-2 and K-A both count), but a run does not wrap around the corner: K-2 is no good, and a pair is not a run. Your new croupier checks for runs.',
     ],
     brief: 'Two-card hands from both tables. Pay out every hand whose ranks are next to each other.',
     handSize: 2,
@@ -228,8 +228,8 @@ export const LEVELS = [
     difficulty: 3,
     boltDesks: true,
     story: [
-      'Old Thursday, a retired stage magician, has played every table in town for forty years and still pulls sevens out of mayors\' ears. His game: a two-card hand wins if its ranks are next to each other, or if both cards are the same suit. A hand that is both, like the 7 and 8 of hearts, is paid once.',
-      'Runs work as before: aces high or low, no wrapping round the corner, and a pair is not a run.',
+      'Old Thursday, a threadbare retired stage magician who was already waiting on the step on Opening Night, bets on hearts out of habit and pulls sevens out of mayors\' ears for beer money. Whenever you read out the Owner\'s latest rule, he listens gravely, though the corner of his mouth twitches as if he knows the joke.',
+      'Tonight is his game: a two-card hand wins if its ranks are next to each other, or if both cards share a suit. A hand that is both, like the 7 and 8 of hearts, is paid once. Runs work as before: aces high or low, no wrapping, and a pair is not a run.',
     ],
     brief: 'Two-card hands. Pay out every hand that is a run (ranks next to each other) or whose two cards are the same suit.',
     handSize: 2,
@@ -250,8 +250,8 @@ export const LEVELS = [
     difficulty: 2,
     boltDesks: true,
     story: [
-      'Old Thursday and the Marchetti twins share a table at last, and each lays down one card a deal. When the three cards make a run (4, 5 and 6, dealt in any order), the house pays all three together as one hand, stacked in seating order: player A\'s card on top, then B\'s, then C\'s. Otherwise, nothing.',
-      'Your new croupier gathers: it stacks two hands into one.',
+      'Old Thursday has talked the Marchetti twins into sharing a three-seat table — no small feat — and remarks in passing that the floorboards by the bar always used to creak on the left. Each player lays down one card a deal: when the three cards make a run (like 4, 5 and 6, dealt in any order), pay all three together as one hand, stacked in seating order with player A\'s card on top, then B\'s, then C\'s.',
+      'Otherwise, nothing is paid. Your new croupier gathers: it stacks two hands into one.',
     ],
     brief: 'Three players, one card each a deal. Pay out a deal\'s three cards together, as one hand, when they make a run (aces high or low, no wrapping): A\'s card on top, then B\'s, then C\'s (card order checked).',
     handSize: 1,
@@ -280,8 +280,8 @@ export const LEVELS = [
     difficulty: 4,
     boltDesks: true,
     story: [
-      'The Kesslers deal their own game, one card at a time with the suits in turn: a spade, a heart, a club, a diamond, then round again. The red cards are just for show. Once two or more black cards have been played since the last payout and together they make a run, the house pays them all as one hand.',
-      'Runs as always: aces high or low, no wrapping. Black cards still waiting when the night ends are not paid.',
+      'The Kesslers want to see how far your unseen boss can be pushed, so tonight they deal their own coal-yard game, one card at a time with the suits in turn: spade, heart, club, diamond, then round again. You type a calm note before opening, seal it with an ace of spades, and accept on the house\'s terms.',
+      'The red cards are just for show. Once two or more black cards have been played since the last payout and together make a run (aces high or low, no wrapping), the house pays them all as one hand. Black cards still waiting at closing time are not paid.',
     ],
     brief: 'One card at a time, suits in turn (spade, heart, club, diamond). Pay out all the black cards since the last payout, as one hand, as soon as there are at least two and they make a run.',
     // A word on moving on (a one-step tutorial: a note, src/ui/coach.js).
@@ -306,8 +306,8 @@ export const LEVELS = [
     difficulty: 3,
     boltDesks: true,
     story: [
-      'Five-card hands tonight. The Owner\'s note asks for the top card and the bottom card of each hand to be paid together, as one hand. The three in the middle can go on the carpet; nobody will ask after them.',
-      'Your new croupier cuts: it splits a hand into its top half and the rest.',
+      'Twice this week Sal\'s men have lingered by the rail trying to work out how your staff keep the games straight, and left none the wiser: a dealer who only knows one step cannot spill how the whole floor adds up. To keep them guessing, tonight\'s note under the tray asks for only the top card and the bottom card of each five-card hand, paid together as one hand.',
+      'The three in the middle go on the carpet. Your new croupier cuts: it splits a hand into its top half and the rest.',
     ],
     brief: 'Five-card hands. Pay out the top card and the bottom card of every hand, together as one hand.',
     handSize: 5,
@@ -323,7 +323,7 @@ export const LEVELS = [
     difficulty: 3,
     boltDesks: true,
     story: [
-      'The Owner\'s next note: "The house lucky number is 7. Pay the neighbours." Back to single cards: a 6 or an 8 wins.',
+      'Every proper house needs an eccentric superstition, so you invent one over coffee before the doors open: "The Owner\'s lucky number is 7. Pay the neighbours." Back to single cards tonight: every 6 and every 8 wins.',
       'Your new croupier is a shoe: it deals the same stacked card over and over.',
     ],
     brief: 'Pay out every 6 and every 8.',
@@ -344,8 +344,8 @@ export const LEVELS = [
     difficulty: 5,
     boltDesks: true,
     story: [
-      'The neighbours were a success, and the Owner is warming to the theme. Tonight\'s note says: "Pay the sevens. All four suits. Nothing else."',
-      'Old Thursday claims he once pulled a seven out of a mayor\'s ear. He has brought a pocketful of them, just in case.',
+      'Your invented superstition has caught on faster than you bargained for. Tonight the note you slide from under the tray reads: "Pay the sevens. All four suits. Nothing else."',
+      'At Table 4, Old Thursday beams, plucks a seven of hearts out of his cuff, and murmurs to nobody in particular that this building always did have a soft spot for sevens.',
     ],
     brief: 'Pay out every 7.',
     handSize: 1,
@@ -365,7 +365,7 @@ export const LEVELS = [
     difficulty: 3,
     boltDesks: true,
     story: [
-      'Sal and the Kesslers have a table each tonight, and they take turns, a card at a time. Sal is paid for his sevens, the Kesslers for their eights, and neither will hear of being paid for the other\'s.',
+      'Now both families want a piece of the house\'s luck. Sal Vellani takes table A for sevens, the Kesslers take table B for eights, and they deal in turn one card at a time; neither will hear of being paid for the other\'s number.',
       'Your new croupier counts: it says whether some rank turns up at least n times in a hand, for the n you set.',
     ],
     brief: 'Two tables take turns, one card at a time. Pay out every 7 from Sal\'s table (A) and every 8 from the Kesslers\' (B).',
@@ -386,8 +386,8 @@ export const LEVELS = [
     difficulty: 5,
     boltDesks: true,
     story: [
-      'Sal has discovered Seven Up. Two cards each, and any hand holding a seven wins. A pair of sevens wins too, but not twice.',
-      'Sal\'s uncle, over from across the river for the night, points out that the house deals from a very large shoe, and the house pretends not to hear.',
+      'Sal has brought his uncle over from across the river to size up the management. Tonight is Seven Up: two-card hands, and any hand holding a seven wins — a pair of sevens too, though only once.',
+      'The uncle eyes the bolted mahogany bar, remarks that the house deals from a very large shoe, and asks how long your Owner has held this address. You tell him you only cash the cheques.',
     ],
     brief: 'Two-card hands. Pay out every hand that holds at least one 7.',
     handSize: 2,
@@ -407,8 +407,8 @@ export const LEVELS = [
     difficulty: 7,
     boltDesks: true,
     story: [
-      'Dmitri, an accountant who plays exactly one hour a night, wants to bet on even cards: 2, 4, 6, 8, 10 and Q.',
-      'Management says yes, if you can tell them apart. Across the river, the Vellanis have started asking who Dmitri is.',
+      'At nine o\'clock sharp a quiet man in a grey coat takes the corner stool, opens a ruled ledger, and asks to bet on even cards for exactly one hour: 2, 4, 6, 8, 10 and Q.',
+      'His name is Dmitri. Across the river, the Vellanis have started asking who he audits for; you would rather like to know yourself, since the bank trust that collects your rent signs its monthly receipts with his initials.',
     ],
     brief: 'Pay out every even card (2 4 6 8 10 Q).',
     handSize: 1,
@@ -428,8 +428,8 @@ export const LEVELS = [
     difficulty: 6,
     boltDesks: true,
     story: [
-      'Dmitri has worked it out. A five-card hand with exactly one seven is lucky; two sevens are unlucky, and no sevens at all is merely Tuesday.',
-      'He would like the house to pay the lucky ones. He has brought a spreadsheet.',
+      'Dmitri is back at nine sharp, and if he knows there is nobody in the upstairs office, he gives no sign. Instead he taps a fresh column in his spreadsheet: five-card hands, and a hand with exactly one seven is lucky — two or more is overdoing it, and none at all is merely Tuesday.',
+      'At ten o\'clock he blotters his ink, exchanges a quiet nod with Old Thursday by the door, and leaves into the rain.',
     ],
     brief: 'Five-card hands. Pay out every hand with exactly one 7.',
     handSize: 5,

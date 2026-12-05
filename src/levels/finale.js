@@ -61,8 +61,8 @@ export const LEVELS = [
     title: 'Mind the Gap',
     difficulty: 6,
     story: [
-      'The envelope holds the deeds to The Stacked Deck, the key to the cash tray, and a note in handwriting very like your own: you are the Owner now. The house deck has been back to the printers, and the new edition has extras nobody ordered.',
-      'The first is a joker, printed in plain black. It never reaches a player, but a shoe can deal it. A joker is wild: in a set or a run it stands in for whatever card is wanted, and at War it beats everything, even an ace.',
+      'Inside the envelope is the registered title deed transferring The Stacked Deck out of the thirty-year blind trust into your own name, and a brief note in steady fountain-pen ink: "You played my part better than I ever did. The room is yours." That morning a dray from the printers delivers a dusty reserve crate paid for thirty winters ago and held until the trust closed.',
+      'First out of the crate is a joker, printed in plain black. It never reaches a player, but a shoe can deal it. A joker is wild: in a set or a run it stands in for whatever card is wanted, and at War it beats everything, even an ace.',
       'Tonight\'s game is in its honour: two-card hands whose ranks are exactly two apart, like 5 and 7. Aces play high or low, so Q-A and A-3 both count, but nothing wraps past the ace: K-2 is no good.',
     ],
     brief: 'Two-card hands. Pay out every hand whose ranks are exactly two apart (aces high or low, no wrapping).',
@@ -85,8 +85,8 @@ export const LEVELS = [
     title: 'One Card Short',
     difficulty: 8,
     story: [
-      'Under the black joker in the box is a second one, printed in every colour at once. It is just as wild, and it counts as every suit, so it never spoils a flush. The plain joker has no suit at all and spoils any flush it joins.',
-      'Sal\'s uncle, still waiting on his royal flush, has a game for the new Owner: five-card hands that are one bad card away from a straight flush. When replacing one of a hand\'s five cards with a colour joker makes a five-card straight flush, swap that card out and pay the repaired straight flush — four of the player\'s cards and the house\'s colour joker. (Every hand tonight has at most one card that will do.)',
+      'Beneath the black joker in the crate lies a second one, printed in every colour at once. It is just as wild, and it counts as every suit, so it never spoils a flush. The plain joker has no suit at all and spoils any flush it joins.',
+      'Word is out that the unseen Owner has retired and signed the house over to you — though you keep a polite smile whenever regulars ask what the old boss looked like. Sal\'s uncle brings a tribute for your succession: when replacing one of a five-card hand\'s cards with a colour joker makes a five-card straight flush, swap that card out and pay the repaired straight flush — four of the player\'s cards and the house\'s colour joker. (Every hand tonight has at most one card that will do.)',
     ],
     brief: 'Five-card hands. Whenever replacing one card of a hand with a colour joker (??) makes a five-card straight flush, pay out that straight flush (the other four cards plus ??).',
     handSize: 5,
@@ -112,8 +112,8 @@ export const LEVELS = [
     title: 'Red Carpet',
     difficulty: 7,
     story: [
-      'The printers have also put an advertising card at each end of the box. The front one shows the casino\'s opening hours and comes first in new deck order, before the ace of spades. Advertising cards are worth nothing: they lose to everything at War, and they are never part of a set, a run or a flush.',
-      'The Vellanis are throwing a party for the new Owner and have rolled out the red carpet. A five-card hand wins if its red cards alone hold a pair or better. Black cards don\'t count tonight, even when they pair.',
+      'Wedged at each end of the thirty-year-old crate is an advertising card. The front one lists opening hours from another era and comes first in new deck order, before the ace of spades. Advertising cards are worth nothing: they lose to everything at War, and they are never part of a set, a run or a flush.',
+      'The Vellanis and the Kesslers have rolled a literal red carpet through the front doors to toast the new Owner. Tonight a five-card hand wins if its red cards alone hold a pair or better. Black cards don\'t count, even when they pair.',
     ],
     brief: 'Five-card hands. Pay out every hand whose red cards (hearts and diamonds) include a pair or better.',
     handSize: 5,
@@ -143,8 +143,8 @@ export const LEVELS = [
     title: 'Déjà Vu',
     difficulty: 8,
     story: [
-      'The last card in the box is the back advertising card, which comes after everything in new deck order, jokers included. Taped to its back is a note sealed with an ace of spades, and the note is signed with your name.',
-      'It describes a game the whole city has been playing since opening night without knowing it. Single cards: a card wins if a card of the same rank has already been played tonight. The first card of the night never wins. The house, as the Owner always said, remembers.',
+      'At the bottom of the crate rests the back advertising card, which comes after everything in new deck order, jokers included. Tucked behind it is one last slip in that same steady fountain-pen hand: "Every card comes round again. When your room can count and remember everything, ask at the cage for what we kept in trust."',
+      'Single cards tonight: a card wins if a card of the same rank has already been played earlier in the evening. The first card of the night never wins. The house, as you once invented and someone older believed, remembers.',
     ],
     brief: 'Pay out every card whose rank has already been played tonight.',
     handSize: 1,

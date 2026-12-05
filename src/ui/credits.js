@@ -158,12 +158,13 @@ export function creditsScreen(root, ctx) {
     h('div', { class: 'credits-stage-loading muted small' }, 'Setting the floor…'));
 
   const cast = [
-    ['Arthur “Old Thursday” Bell', 'Founder, retired magician, forty years on hearts'],
+    ['Arthur “Old Thursday” Bell', 'First Owner, retired magician, thirty winters on hearts'],
     ['Dmitri', 'Trust actuary, base-thirteen enthusiast, 9 p.m. sharp'],
     ['Sal Vellani & His Uncle', 'Across the river, three gold watches and one royal flush'],
     ['The Kessler Crew', 'From the coal yards, Sunday and weekday bottom dealers'],
     ['The Marchetti Twins', 'Two tables, one cousin, zero patience'],
     ['Commissioner Pryce', 'City Gaming Commission (Tuesdays retired)'],
+    ['The Golden Palms’ Ex-Owner', 'Tuesday dealer, card burner, out of the neon business'],
     ['The Mayor & City Council', 'Napkin tallies and back-room quorums'],
     ['The Doormen & String Quartet', 'Velvet ropes, Top Dog, and scales at the bar'],
   ];
