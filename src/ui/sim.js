@@ -48,6 +48,7 @@ export class Sim {
     // Round -> the cards Duplicate made in it (copy -> original), for
     // drawing a step back from it (the copies go back into their originals).
     this.copies = new Map();
+    this.drops = new Map();
     this.lookedAhead = null; // the round it last ran a copy ahead from
     this.status = { kind: 'ready' };
     this.paidNow = null;
@@ -164,15 +165,21 @@ export class Sim {
     const r = this.floor.round;
     this.snaps.set(r, this.floor.snapshot());
     this.storeCopies(r);
+    this.storeDrops(r);
     const old = r - KEEP_ALL;
     if (old > 0 && old % CHECKPOINT) this.snaps.delete(old);
     // (Stepping back past here replays, making new cards: no use for these.)
-    if (old > 0) this.copies.delete(old);
+    if (old > 0) { this.copies.delete(old); this.drops.delete(old); }
   }
 
   storeCopies(r) {
     if (this.floor.copiedFrom.size) this.copies.set(r, this.floor.copiedFrom);
     else this.copies.delete(r);
+  }
+
+  storeDrops(r) {
+    if (this.floor.justDropped.length) this.drops.set(r, this.floor.justDropped);
+    else this.drops.delete(r);
   }
 
   // Go back one round (restoring the nearest snapshot and replaying if
@@ -186,12 +193,14 @@ export class Sim {
     while (!this.snaps.has(from)) from--;
     this.floor.restore(this.snaps.get(from));
     while (this.floor.round < target) this.floor.step();
-    if (from < target) this.storeCopies(target);
+    if (from < target) { this.storeCopies(target); this.storeDrops(target); }
     this.floor.copiedFrom = this.copies.get(target) ?? new Map();
+    this.floor.justDropped = this.drops.get(target) ?? [];
     this.floor.justPaid = [];
     this.run.reset();
     for (const k of this.snaps.keys()) if (k > target) this.snaps.delete(k);
     for (const k of this.copies.keys()) if (k > target) this.copies.delete(k);
+    for (const k of this.drops.keys()) if (k > target) this.drops.delete(k);
     this.snaps.set(target, this.floor.snapshot());
     if (this.lookedAhead !== null && this.lookedAhead > target) this.lookedAhead = null;
     this.status = { kind: target === 0 ? 'ready' : 'paused' };

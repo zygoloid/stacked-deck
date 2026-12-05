@@ -445,3 +445,34 @@ console.log('card limit ok');
   assert(!r.ok && r.undealt === 1 && r.stop === 'cycle', JSON.stringify(r));
 }
 console.log('blocked source handover ok');
+
+// Floor.justDropped records hands dropped on the floor for one turn (unassigned
+// ports, Suits/Deal drops, and off-table deposits), and Sim.back() restores it.
+{
+  const spec = { cells: [
+    { at: [0, 0], kind: 'source', out: 0 },
+    { at: [1, 0], kind: 'croupier', fn: 'suits', out: { S: 0 } },
+    { at: [2, 0], kind: 'croupier', fn: 'pass', out: { out: 1 } },
+    { at: [3, 0], kind: 'payout' },
+  ] };
+  const sim = new Sim(spec, [['AS', '2H', '3D']], { expected: () => [['9C']] });
+  sim.step(); // round 1: dealt to suits
+  assert.strictEqual(sim.floor.justDropped.length, 0);
+  sim.step(); // round 2: suits drops 2H 3D on floor, sends AS east to pass
+  assert.deepStrictEqual(
+    sim.floor.justDropped.map((d) => ({ at: d.at, side: d.side, c: d.hand.map((x) => x.c) })),
+    [{ at: [1, 0], side: null, c: ['2H', '3D'] }],
+  );
+  sim.step(); // round 3: pass drops AS out side 1 onto empty floor; round 2's drop is gone
+  assert.deepStrictEqual(
+    sim.floor.justDropped.map((d) => ({ at: d.at, side: d.side, c: d.hand.map((x) => x.c) })),
+    [{ at: [2, 0], side: 1, c: ['AS'] }],
+  );
+  sim.step(); // round 4: nothing dropped now
+  assert.strictEqual(sim.floor.justDropped.length, 0);
+  sim.back(); // back to round 3
+  assert.deepStrictEqual(sim.floor.justDropped.map((d) => d.hand.map((x) => x.c)), [['AS']]);
+  sim.back(); // back to round 2
+  assert.deepStrictEqual(sim.floor.justDropped.map((d) => d.hand.map((x) => x.c)), [['2H', '3D']]);
+}
+console.log('justDropped ok');

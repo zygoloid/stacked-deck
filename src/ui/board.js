@@ -4,12 +4,14 @@ import {
   PORT_STYLE, infoFor, chipLabel, arrowsOf, SIDE_NAMES,
 } from './croupiers.js';
 import { hexKey } from './model.js';
+import { DIRS } from '../engine.js';
 import { fixedOf, isMover, desksMove, buildable, moverFloor } from '../score.js';
 import { DESK_NAMES } from './sim.js';
 
 export const R = 50;                       // hex circumradius
 const AP = R * Math.sqrt(3) / 2;           // apothem
 const CHIP = 17;                           // chip radius
+const DROP_OPACITY = 0.72;                 // cards resting on the floor for one turn
 const rad = (d) => (d * Math.PI) / 3;      // side d -> angle (clockwise from east)
 const unit = (d) => [Math.cos(rad(d)), Math.sin(rad(d))];
 
@@ -525,13 +527,17 @@ export class Board {
     // New copies come from the card they copy (not when going back: the
     // cards that are there now were there before the round undone).
     this.copiedFrom = this.anim?.back ? null : live?.copiedFrom;
+    const dropped = live?.justDropped ?? [];
     if (this.anim && !this.anim.vanished) {
       // Cards that left the floor in the step without reaching the chip desk
-      // (dropped, or paid but not shown), or that a step back unmade: they
+      // or landing on the floor this round, or that a step back unmade: they
       // fade out where they were, except that copies unmade go back into
       // the cards they copy.
       const present = new Set(state.paidNow);
-      if (live) for (const lc of live.cells.values()) for (const hand of liveHands(lc)) hand.forEach((x) => present.add(x));
+      if (live) {
+        for (const lc of live.cells.values()) for (const hand of liveHands(lc)) hand.forEach((x) => present.add(x));
+        for (const d of dropped) d.hand.forEach((x) => present.add(x));
+      }
       this.anim.vanished = [...this.anim.from].filter(([x]) => !present.has(x));
     }
     // Card object -> where it is drawn (for the next step's animation);
@@ -541,18 +547,19 @@ export class Board {
     this.peeks.length = this.staticPeeks;
     const items = [];
     if (live) {
+      dropped.forEach((d, i) => items.push(this.droppedSvg(d, live, i)));
       for (const [k, t, xy] of this.cardCells) {
         const lc = live.cells.get(k);
         if (lc) items.push(this.liveSvg(lc, t, xy));
       }
     }
-    // Dropped cards fade out where they were; unmade copies slide into their originals.
+    // Vanished cards fade out where they were; unmade copies slide into their originals.
     if (this.anim && this.anim.t < 1) {
       const e = ease(this.anim.t), copied = this.anim.back?.copiedFrom;
       for (const [card, p] of this.anim.vanished) {
         const to = copied && this.landing.get(copied.get(card));
         if (to) items.push(cardSvg(p.c, p.x + (to.x - p.x) * e, p.house, p.y + (to.y - p.y) * e));
-        else items.push(cardSvg(p.c, p.x, p.house, p.y, 1 - e));
+        else items.push(cardSvg(p.c, p.x, p.house, p.y, (p.op ?? 1) * (1 - e)));
       }
     }
     // (rebuildCards: the dev frame meter's switch, for comparing.)
@@ -808,23 +815,25 @@ export class Board {
 
   // Where a card drawn at (ax, ay) (board coordinates) is during the step
   // animation: [dx, dy, opacity]. Cards that were on the floor before
-  // (including the chip desk's, just paid) slide from there, matched by card
-  // object so copies of a card each come from their own place; cards
-  // Duplicate just made come from the card they copy; new cards fade in.
-  motion(card, ax, ay) {
+  // (including the chip desk's, just paid, or ones that fell on the floor)
+  // slide from there, matched by card object so copies of a card each come
+  // from their own place; cards Duplicate just made come from the card they
+  // copy; new cards fade in (or slide from `fallbackFrom`).
+  motion(card, ax, ay, targetOp = 1, fallbackFrom = null) {
     const a = this.anim;
-    if (!a || a.t >= 1) return [0, 0, 1];
-    const from = card && typeof card === 'object'
-      ? a.from.get(card) ?? a.from.get(this.copiedFrom?.get(card)) : undefined;
-    if (!from) return [0, 0, ease(a.t)];
-    const k = 1 - ease(a.t);
-    return [(from.x - ax) * k, (from.y - ay) * k, 1];
+    if (!a || a.t >= 1) return [0, 0, targetOp];
+    const from = (card && typeof card === 'object'
+      ? a.from.get(card) ?? a.from.get(this.copiedFrom?.get(card)) : undefined) ?? fallbackFrom;
+    const e = ease(a.t);
+    if (!from) return [0, 0, targetOp * e];
+    const k = 1 - e, op0 = from.op ?? 1;
+    return [(from.x - ax) * k, (from.y - ay) * k, op0 + (targetOp - op0) * e];
   }
 
   // A hand as little cards centred on (x, y) in a cell at `origin` (board
   // coordinates). Live hands are [{c, src}]. Long hands show their first
   // cards and a "+n" card; hovering or tapping any hand shows it all.
-  handSvg(hand, x, y, cls, [ox, oy]) {
+  handSvg(hand, x, y, cls, [ox, oy], { targetOp = 1, fallbackFrom = null } = {}) {
     const cards = hand.map((v) => (typeof v === 'string' ? v : v.c));
     const house = hand.map((v) => typeof v !== 'string' && v.src === 'house');
     const shown = cards.length > MAX_SHOWN ? MAX_SHOWN - 1 : cards.length;
@@ -832,11 +841,13 @@ export class Board {
     const w = CARD_W + (n - 1) * CARD_STEP;
     const x0 = x - w / 2, y0 = y - CARD_H / 2;
     const collapsed = cards.length > shown;
+    const dropped = cls.includes('dropped');
     // Every hand shows in full, in bigger cards, on hover or tap (a short one
     // can be small to read, or partly under another).
+    const countText = `${cardCount(cards.length)}${cards.length > 1 ? ', top first' : ''}${house.some(Boolean) ? ' (house cards dashed)' : ''}`;
     const g = s('g', {
       class: `hand ${cls} peekable`, transform: `translate(${x0.toFixed(1)},${y0.toFixed(1)})`,
-      'data-peek': this.peek({ cards, house, title: `${cardCount(cards.length)}${cards.length > 1 ? ', top first' : ''}${house.some(Boolean) ? ' (house cards dashed)' : ''}` }),
+      'data-peek': this.peek({ cards, house, title: dropped ? `Dropped on the floor: ${countText}` : countText }),
     });
     let deco = null;
     if (cls.includes('pending')) {
@@ -845,14 +856,17 @@ export class Board {
       deco = s('rect', { class: 'hand-tray', x: -2.5, y: -2.5, width: w + 5, height: CARD_H + 5, rx: 3.5 });
     } else if (cls.includes('held')) {
       deco = s('rect', { class: 'hand-plate', x: -3, y: -3, width: w + 6, height: CARD_H + 6, rx: 4 });
+    } else if (dropped) {
+      deco = s('rect', { class: 'hand-drop', x: -2.5, y: -2.5, width: w + 5, height: CARD_H + 5, rx: 3.5 });
     }
     if (deco) g.append(deco);
     const place = (i, k, cx) => {
       const ax = ox + x0 + cx, ay = oy + y0;
-      const [dx, dy, op] = this.motion(hand[i], ax, ay);
+      const fb = fallbackFrom ? { x: fallbackFrom.x - w / 2 + cx, y: fallbackFrom.y - CARD_H / 2, op: 0 } : null;
+      const [dx, dy, op] = this.motion(hand[i], ax, ay, targetOp, fb);
       for (let j = i; j < i + k; j++) {
         if (typeof hand[j] === 'object') {
-          this.positions.set(hand[j], { x: ax + dx, y: ay + dy, c: cards[j], house: house[j] });
+          this.positions.set(hand[j], { x: ax + dx, y: ay + dy, c: cards[j], house: house[j], op });
           this.landing.set(hand[j], { x: ax, y: ay });
         }
       }
@@ -863,7 +877,7 @@ export class Board {
     this.arriving = 1;
     for (let i = 0; i < shown; i++) {
       const [dx, dy, op] = place(i, 1, i * CARD_STEP);
-      if (i === 0 && (Math.abs(dx) + Math.abs(dy) > 0.5 || op < 1)) this.arriving = ease(this.anim.t);
+      if (i === 0 && this.anim && this.anim.t < 1 && (Math.abs(dx) + Math.abs(dy) > 0.5 || op < targetOp - 0.01)) this.arriving = ease(this.anim.t);
       g.append(cardSvg(cards[i], i * CARD_STEP + dx, house[i], dy, op));
     }
     if (deco && this.arriving < 1) deco.setAttribute('opacity', this.arriving.toFixed(2));
@@ -874,7 +888,56 @@ export class Board {
         cardShadow(), s('rect', { width: CARD_W, height: CARD_H, rx: 2.2 }),
         s('text', { x: CARD_W / 2, y: 13, 'text-anchor': 'middle' }, `+${cards.length - shown}`)));
     }
+    if (dropped) {
+      g.append(s('g', {
+        class: 'drop-badge', transform: `translate(${(w + 1).toFixed(1)},-2)`,
+        opacity: this.arriving < 1 ? this.arriving.toFixed(2) : undefined,
+      }, s('circle', { r: 4.5 }), s('text', { y: 2.1, 'text-anchor': 'middle' }, '✕')));
+    }
     return g;
+  }
+
+  // A hand that fell on the floor in the last step, kept visible for one turn.
+  droppedSvg({ at, side, hand }, live, idx) {
+    const k = hexKey(at), lc = live.cells.get(k);
+    const [ox, oy] = center(at);
+    let gx, gy, fallbackFrom = null;
+    if (side !== null) {
+      const nb = [at[0] + DIRS[side][0], at[1] + DIRS[side][1]], nbKey = hexKey(nb);
+      const [nx, ny] = center(nb);
+      const opp = ((side + 3) % 6 + 6) % 6;
+      if (live.cells.has(nbKey)) {
+        const [sx, sy] = sidePos(opp, hand.length, 0.64);
+        gx = nx + sx; gy = ny + sy;
+      } else if (!this.floorKeys.size || this.floorKeys.has(nbKey)) {
+        const [sx, sy] = sidePos(opp, hand.length, 0.38);
+        gx = nx + sx; gy = ny + sy;
+      } else {
+        const [ux, uy] = unit(side);
+        const shownN = Math.min(hand.length, MAX_SHOWN);
+        const hw = (CARD_W + (shownN - 1) * CARD_STEP) / 2 + 4, hh = CARD_H / 2 + 4;
+        gx = Math.max(this.box.x + hw, Math.min(this.box.x + this.box.w - hw, ox + ux * (AP + 10)));
+        gy = Math.max(this.box.y + hh, Math.min(this.box.y + this.box.h - hh, oy + uy * (AP + 10)));
+      }
+      if (!this.anim?.back) {
+        const [fx, fy] = sidePos(side, hand.length, 0.45);
+        fallbackFrom = { x: ox + fx, y: oy + fy };
+      }
+    } else {
+      const busy = new Set();
+      if (lc) {
+        for (const [d] of arrowsOf(lc)) busy.add(d);
+        for (const p of ['dealer', 'under']) if (lc[p] !== undefined) busy.add(lc[p]);
+        lc.slots.forEach((s, d) => { if (s) busy.add(d); });
+        for (const [d] of lc.pending) busy.add(d);
+      }
+      const free = [1, 2, 0, 3, 5, 4].find((d) => !busy.has(d));
+      const [sx, sy] = free !== undefined ? sidePos(free, hand.length, 0.58) : [0, 10];
+      gx = ox + sx; gy = oy + sy;
+    }
+    const el = this.handSvg(hand, gx, gy, 'dropped', [0, 0], { targetOp: DROP_OPACITY, fallbackFrom });
+    el.setAttribute('data-k', `drop|${k}|${side ?? 'x'}|${idx}`);
+    return el;
   }
 
   // (Keyed with data-k, so that each frame's cards match the last's: morph.)

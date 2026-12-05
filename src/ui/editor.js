@@ -263,7 +263,8 @@ export function openEditor(root, ctx, level) {
     })[0].d;
   }
   // Place a croupier. Placed by an edge (`side`: tapped or dropped near one,
-  // or the hovered edge), its first port points there.
+  // or the hovered edge), its first port (or, for War, its dealer side)
+  // points there.
   // Placed on another croupier (dragged from the palette), it takes that
   // one's place, as a croupier moved there does.
   function place(toolName, at, side) {
@@ -272,9 +273,8 @@ export function openEditor(root, ctx, level) {
     const under = cellAt(hexKey(at));
     commit(() => {
       if (under) cells = cells.filter((x) => x !== under);
-      const { c, active } = placing(toolName, at, side);
-      const first = portsOf(c)[0];
-      if (side !== undefined && first && first !== 'to') lastSide = side;
+      const { c, active, initial } = placing(toolName, at, side);
+      if (side !== undefined && initial && initial !== 'to' && initial !== 'dealer') lastSide = side;
       cells.push(c);
       // Placing one is the usual end of it: the new croupier is selected,
       // ready to point its ports, and the palette tool is put down.
@@ -291,12 +291,13 @@ export function openEditor(root, ctx, level) {
     for (const k of ['n', 'rule', 'once']) if (t[k] !== undefined) c[k] = t[k];
     if (t.deck) c.deck = [...t.deck];
     const ports = portsOf(c);
+    const initial = toolName === 'war' ? 'dealer' : (ports[0] ?? null);
     let active = ports[0] ?? null;
-    if (side !== undefined && ports.length) {
-      setPort(c, ports[0], side);
-      if (ports[0] !== 'to') active = ports[1 % ports.length];
+    if (side !== undefined && initial) {
+      setPort(c, initial, side);
+      if (initial !== 'to' && initial === ports[0]) active = ports[1 % ports.length];
     }
-    return { c, active };
+    return { c, active, initial };
   }
   // Pick a palette tool (or none). Picking one shows its settings, so it
   // deselects the selected croupier.
@@ -429,7 +430,7 @@ export function openEditor(root, ctx, level) {
     closePicker();
     side.classList.add('watching');
     editorEl.classList.add('watching');
-    renderPalette(); renderInspector(); renderBoard(); renderTests();
+    renderPalette(); renderInspector(); renderBoard(); renderTests(); renderTransport();
   }
   function leavePlay() {
     if (!watching) return;
@@ -1388,11 +1389,14 @@ export function openEditor(root, ctx, level) {
     which: h('span', { class: 'muted' }),
   };
   transport.append(
-    h('div', { class: 'tp-group' }, tp.reset, tp.back, tp.play, tp.step),
+    h('div', { class: 'tp-group tp-btns' }, tp.reset, tp.back, tp.play, tp.step),
     h('div', { class: 'tp-group speeds', title: 'Speed (F cycles)' }, tp.speeds),
     h('div', { class: 'tp-round' }, h('span', { class: 'muted' }, 'Round '), tp.round, tp.which));
   function renderTransport() {
     const r = sim ? sim.round : 0;
+    const showSub = watching || !!sim;
+    tp.reset.classList.toggle('hidden', !showSub);
+    tp.back.classList.toggle('hidden', !showSub);
     tp.reset.disabled = !sim || running;
     tp.back.disabled = !sim || r === 0 || running;
     tp.play.disabled = running;
