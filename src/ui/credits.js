@@ -10,8 +10,13 @@ import { findLevel } from './catalog.js';
 import { markEpilogueSeen } from './model.js';
 import { parMachine } from './dev.js';
 
-// Playtesters credited in the roll (add names here as strings).
-export const PLAYTESTERS = [];
+// Playtesters credited in the roll (replace TBD placeholders as replies arrive).
+export const PLAYTESTERS = [
+  'spectral',
+  '[playtester 2 — TBD]',
+  '[playtester 3 — TBD]',
+  '[playtester 4 — TBD]',
+];
 
 // Opening lines decoded live from the Solitaire machine: rows of words.
 // Phase 1 holds on screen while the first SCROLL_AFTER letters decode; then
