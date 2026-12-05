@@ -813,11 +813,11 @@ const SOL = [source([16, 4], SE), desk([17, 13])];
 
 // The Turing Machine. A program is rules of two cards, a match (rank: state
 // 2 to K; suit: what the head reads, clubs 0, spades 1, diamonds blank) and
-// an action (clubs or diamonds write 0, spades or hearts 1; clubs or spades
-// move right, diamonds or hearts left; rank: the next state, an ace halts
-// after writing). The tape: clubs 0, spades 1, the top card leftmost, head
-// on it, state 2. Returns the final tape (every cell given or visited, A♣ 0
-// and A♠ 1), with the steps, moves each way, blanks read and rules used.
+// an action (2 to K: clubs or diamonds write 0, spades or hearts 1; clubs or
+// spades move right, diamonds or hearts left; rank is the next state. A♣ or
+// A♠ writes 0 or 1 and halts). The tape: A♣ 0, A♠ 1, the top card leftmost,
+// head on it, state 2. Returns the final tape (every cell given or visited,
+// A♣ 0 and A♠ 1), with the steps, moves each way, blanks read and rules used.
 function runTM(program, tape, maxSteps = 1000) {
   const rules = new Map();
   for (let i = 0; i + 1 < program.length; i += 2) rules.set(program[i], program[i + 1]);
@@ -842,11 +842,11 @@ function runTM(program, tape, maxSteps = 1000) {
   return { tape: out, steps, L, R, blanks, used };
 }
 
-// Three deals a test, each a random machine of 2 to 4 states (its rules in
-// random order) and a tape of 1 to 6 cells, kept if it halts in 8 to 40
-// steps, moves both ways, reads a blank and uses all but at most two of its
-// rules (the unused ones are dropped).
-function turingDeals(rand, nTests, per = 3) {
+// Each test is a random machine of 2 to 4 states (its rules in random order)
+// and a tape of 1 to 6 cells, kept if it halts in 8 to 40 steps, moves both
+// ways, reads a blank and uses all but at most two of its rules (the unused
+// ones are dropped).
+function turingDeals(rand, nTests) {
   const any = (xs) => xs[Math.floor(rand() * xs.length)];
   const one = () => {
     for (;;) {
@@ -854,32 +854,33 @@ function turingDeals(rand, nTests, per = 3) {
       const states = ['2', ...Array.from({ length: k - 1 }, () => RANKS[1 + Math.floor(rand() * 12)])];
       if (new Set(states).size < k) continue;
       const rules = [];
-      for (const st of states) for (const sym of 'CSD') rules.push([st + sym, (rand() < 0.15 ? 'A' : any(states)) + any('CDSH')]);
+      for (const st of states) for (const sym of 'CSD') {
+        rules.push([st + sym, rand() < 0.15 ? 'A' + any('CS') : any(states) + any('CDSH')]);
+      }
       for (let i = rules.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [rules[i], rules[j]] = [rules[j], rules[i]]; }
-      const tape = Array.from({ length: 1 + Math.floor(rand() * 6) }, () => any(RANKS) + any('CS'));
+      const tape = Array.from({ length: 1 + Math.floor(rand() * 6) }, () => 'A' + any('CS'));
       const r = runTM(rules.flat(), tape, 40);
       if (!r || r.steps < 8 || !r.L || !r.R || !r.blanks || r.used.size < rules.length - 2) continue;
       const program = rules.filter(([m]) => r.used.has(m)).flat();
       const most = (h) => Math.max(...h.map((c) => h.filter((x) => x === c).length));
-      if (most(program) > 4 || most(tape) > 4) continue;
+      if (most(program) > 8 || most(tape) > 8) continue;
       return [program, tape];
     }
   };
-  return Array.from({ length: nTests }, () => Array.from({ length: per }, one).flat());
+  return Array.from({ length: nTests }, one);
 }
 
 // Programs for the fixed tests: binary increment (least significant bit
-// first: carries run right, onto a blank); three left moves through states
-// K, Q, J and 10 that halt writing 1 and 0; the 3-state busy beaver; and a
-// bubble sort.
+// first: carries run right, onto a blank); left moves through states K, Q, J
+// and 10 that halt writing 1 and 0; the 3-state busy beaver; and a bubble sort.
 const TM_INC = '2S 2C 2C AS 2D AS';
-const TM_LEFT = '2C KD KD QH QD AH';
-const TM_TEN = '2S JH JD TC TS AD';
+const TM_LEFT = '2C KD KD QH QD AS';
+const TM_TEN = '2S JH JD TC TS AC';
 const TM_BB3 = '2C 3S 2D 3S 2S AS 3C 4C 3D 4C 3S 3S 4C 4H 4D 4H 4S 2H';
 const TM_SORT = '2C 2C 2S 3S 2D AC 3S 3S 3C 4H 3D AC 4S 5D 5C 5D 5S 5H 5D 2C';
 // The Turing Machine's players (program, then tape) and desk, where the
 // reference machine has them.
-const TM = [seated([3, 2], W, 0), seated([19, -15], W, 1), desk([13, 1])];
+const TM = [seated([3, -8], SW, 0), seated([-10, 5], NE, 1), desk([-4, 7])];
 
 export const LEVELS = [
   {
@@ -2506,31 +2507,33 @@ export const LEVELS = [
     difficulty: 10,
     story: [
       'Dmitri has been reading again. The book is about a machine that needs nothing but a pencil, an eraser and a strip of paper as long as you like. It looks at one square at a time, finds the rule for what it sees, writes, and moves along. Anything his spreadsheet can work out, he says, it can work out too, given enough paper.',
-      'Tonight he brings the rules and Old Thursday brings the paper: each deal, Dmitri plays a program and Old Thursday a tape. The Owner asked what happens if a program never stops. Dmitri promised to bring only programs that do.',
+      'Tonight he brings the rules and Old Thursday brings the paper: Dmitri plays a program and Old Thursday a tape. The Owner asked what happens if a program never stops. Dmitri promised to bring only programs that do.',
     ],
-    brief: 'Two players, one hand each per deal: a program, then a tape. The tape is a row of cells, the top card leftmost: a club is 0 and a spade 1, whatever its rank, and every cell beyond either end is blank. The machine starts in state 2 with its head on the top card. The program is a list of rules of two cards each, a match and then an action. A match\'s rank is a state (2 to K) and its suit what the head reads: ♣ 0, ♠ 1, ♦ blank. Each step uses the one rule matching the state and the cell under the head (there is always one): its action writes in that cell (♣ or ♦ write 0, ♠ or ♥ write 1) and moves the head one cell (♣ or ♠ right, ♦ or ♥ left), and its rank is the next state; an ace halts the machine instead, once it has written. Every program halts. Pay the final tape as one hand, the leftmost cell on top: every cell the tape started with or the head visited, A♣ for 0 and A♠ for 1.',
+    brief: 'Two players, one hand each: a program, then a tape. The tape is a row of cells, the top card leftmost, A♣ for 0 and A♠ for 1, and every cell beyond either end is blank. The machine starts in state 2 with its head on the top card. The program is a list of rules of two cards each, a match and then an action. A match\'s rank is a state (2 to K) and its suit what the head reads: ♣ 0, ♠ 1, ♦ blank. Each step uses the one rule matching the state and the cell under the head (there is always one): an action of rank 2 to K writes in that cell (♣ or ♦ write 0, ♠ or ♥ write 1), moves the head one cell (♣ or ♠ right, ♦ or ♥ left) and sets the next state to its rank; A♣ or A♠ writes 0 or 1 and halts instead. Every program halts. Pay the final tape as one hand, the leftmost cell on top: every cell the tape started with or the head visited, A♣ for 0 and A♠ for 1.',
     handSize: [1, 24],
-    decks: 4,
-    floor: floorOf(hexRect(-17, 17, -32, 32), TM),
+    decks: 8,
+    floor: floorOf(hexRect(-10, 10, -21, 21), TM),
     fixed: TM,
     croupiers: paletteThrough('hand'),
     warRules: ALL,
     specialCards: ['?', '??', '$', '$$'],
-    // A step takes the reference about 300 rounds and a program up to 40
-    // steps: the usual 1000 would stop a run in the middle of a deal.
-    stallRounds: 40000,
-    expected: (inputs) => deals(inputs).map(([p, t]) => runTM(p, t).tape),
+    // A step takes the reference about 150-250 rounds and a program up to 40
+    // steps, with nothing paid until the machine halts.
+    stallRounds: 20000,
+    expected: ([p, t]) => [runTM(p, t).tape],
     ordered: true,
     tests: dealtTests({
       deal: (rand, n) => turingDeals(rand, n),
       fixed: [
-        // increment: a carry onto a blank, a halt on the first step, a tape of any ranks
-        [TM_INC, 'AS AS AS', TM_INC, 'AC', TM_INC, '7S KS 2C 9S'],
-        // left past the start onto blanks; states K, Q, J and 10; halts writing 1 and 0
-        [TM_LEFT, 'AC', TM_TEN, '5S 4C'],
-        [TM_BB3, 'AC', TM_SORT, 'AS AC AS AC AS'],
+        [TM_INC, 'AS AS AS'], // carries right onto a blank
+        [TM_INC, 'AC'], // halts on the first step
+        [TM_INC, 'AS AS AC AS'],
+        [TM_LEFT, 'AC'], // left past the start onto blanks; states K and Q; halts writing 1
+        [TM_TEN, 'AS AC'], // states J and 10; halts writing 0
+        [TM_BB3, 'AC'],
+        [TM_SORT, 'AS AC AS AC AS'],
       ],
-      nRandom: 4, seed: 191,
+      nRandom: 5, seed: 191,
     }),
   },
   {
@@ -2625,7 +2628,7 @@ const PAR = {
   'follow-suit': { croupiers: 38, rounds: 824 },
   'first-sighting': { croupiers: 29, rounds: 6042 },
   'carry-the-one': { croupiers: 75, rounds: 2046 },
-  'turing-machine': { croupiers: 363, rounds: 54875 },
+  'turing-machine': { croupiers: 168, rounds: 23732 },
   'solitaire': { croupiers: 662, rounds: 38580 },
 };
 // END PAR
