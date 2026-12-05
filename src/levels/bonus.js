@@ -1333,7 +1333,7 @@ export const LEVELS = [
   },
   {
     id: 'dumbwaiter',
-    unlockAfter: ['one-deck', 'deja-vu'],
+    unlockAfter: ['one-deck', 'red-carpet', 'deja-vu'],
     title: 'Dumbwaiter',
     difficulty: 6,
     // The player and the desk may move within their own rooms, never across the wall.
@@ -1364,7 +1364,7 @@ export const LEVELS = [
   },
   {
     id: 'counting-up',
-    unlockAfter: 'deja-vu',
+    unlockAfter: ['deja-vu', 'penny-ante', 'cut-to-the-ace'],
     title: 'Counting Up',
     difficulty: 6,
     story: [
@@ -1396,7 +1396,7 @@ export const LEVELS = [
   },
   {
     id: 'ceasefire',
-    unlockAfter: 'next-in-line',
+    unlockAfter: ['next-in-line', 'snap'],
     title: 'Ceasefire',
     difficulty: 6,
     story: [
@@ -1424,7 +1424,7 @@ export const LEVELS = [
   },
   {
     id: 'three-in-a-row',
-    unlockAfter: ['next-in-line', 'deja-vu'],
+    unlockAfter: ['ceasefire', 'one-card-short', 'deja-vu'],
     title: 'Three in a Row',
     difficulty: 6,
     story: [
@@ -1455,7 +1455,7 @@ export const LEVELS = [
   },
   {
     id: 'in-between',
-    unlockAfter: ['low-kicker', 'one-deck'],
+    unlockAfter: ['low-kicker', 'one-deck', 'bookends'],
     title: 'In-Between',
     difficulty: 6,
     story: [
@@ -1520,7 +1520,7 @@ export const LEVELS = [
   },
   {
     id: 'odds-and-evens',
-    unlockAfter: 'deja-vu',
+    unlockAfter: ['dumbwaiter', 'in-between'],
     title: 'Odds and Evens',
     difficulty: 6,
     story: [
@@ -1553,7 +1553,7 @@ export const LEVELS = [
   },
   {
     id: 'after-a-pair',
-    unlockAfter: 'small-pairs',
+    unlockAfter: ['small-pairs', 'top-of-the-heap'],
     title: 'After a Pair',
     difficulty: 6,
     story: [
@@ -1584,7 +1584,7 @@ export const LEVELS = [
   },
   {
     id: 'two-by-two',
-    unlockAfter: 'two-pair',
+    unlockAfter: ['two-pair', 'split-pot'],
     title: 'Two by Two',
     difficulty: 6,
     story: [
@@ -1667,7 +1667,7 @@ export const LEVELS = [
   },
   {
     id: 'crazy-eights',
-    unlockAfter: 'high-roller',
+    unlockAfter: ['high-roller', 'two-by-two'],
     title: 'Crazy Eights',
     difficulty: 6,
     story: [
@@ -1932,7 +1932,7 @@ export const LEVELS = [
   },
   {
     id: 'round-the-clock',
-    unlockAfter: 'counting-up',
+    unlockAfter: ['counting-up', 'three-in-a-row', 'rising'],
     title: 'Round the Clock',
     difficulty: 7,
     story: [
@@ -1972,7 +1972,7 @@ export const LEVELS = [
   },
   {
     id: 'running-count',
-    unlockAfter: ['ace-count', 'hot-streak'],
+    unlockAfter: ['ace-count', 'hot-streak', 'checkerboard'],
     title: 'Running Count',
     difficulty: 7,
     story: [
@@ -2002,7 +2002,7 @@ export const LEVELS = [
   },
   {
     id: 'counterfeit',
-    unlockAfter: 'perfect-pair',
+    unlockAfter: ['perfect-pair', 'odds-and-evens', 'crazy-eights'],
     title: 'Counterfeit',
     difficulty: 7,
     story: [
@@ -2033,7 +2033,7 @@ export const LEVELS = [
   },
   {
     id: 'rank-and-file',
-    unlockAfter: 'change-of-heart',
+    unlockAfter: ['change-of-heart', 'after-a-pair', 'odd-money'],
     title: 'Rank and File',
     difficulty: 8,
     story: [
@@ -2070,7 +2070,7 @@ export const LEVELS = [
   },
   {
     id: 'head-count',
-    unlockAfter: 'rest-of-the-deck',
+    unlockAfter: ['rest-of-the-deck', 'royalty', 'no-kings'],
     title: 'Head Count',
     difficulty: 8,
     story: [
@@ -2099,7 +2099,7 @@ export const LEVELS = [
   },
   {
     id: 'mirror-image',
-    unlockAfter: ['crossed-wires', 'deja-vu'],
+    unlockAfter: ['uneven-tables', 'pot-luck'],
     title: 'Mirror Image',
     difficulty: 8,
     story: [
@@ -2256,7 +2256,7 @@ export const LEVELS = [
   },
   {
     id: 'split-the-difference',
-    unlockAfter: 'casino-numbers',
+    unlockAfter: ['casino-numbers', 'running-count', 'counterfeit'],
     title: 'Split the Difference',
     difficulty: 8,
     story: [
@@ -2287,7 +2287,7 @@ export const LEVELS = [
   },
   {
     id: 'last-in-first-out',
-    unlockAfter: ['three-apart', 'rest-of-the-deck'],
+    unlockAfter: ['three-apart', 'head-count', 'rank-and-file'],
     title: 'Last In, First Out',
     difficulty: 9,
     story: [
@@ -2316,7 +2316,7 @@ export const LEVELS = [
   },
   {
     id: 'times-tables',
-    unlockAfter: 'casino-numbers',
+    unlockAfter: ['punto-banco', 'split-the-difference'],
     title: 'Times Tables',
     difficulty: 9,
     story: [
@@ -2436,7 +2436,7 @@ export const LEVELS = [
   },
   {
     id: 'first-sighting',
-    unlockAfter: 'four-of-a-kind',
+    unlockAfter: ['last-in-first-out', 'round-the-clock'],
     title: 'First Sighting',
     difficulty: 10,
     story: [
@@ -2476,7 +2476,7 @@ export const LEVELS = [
   },
   {
     id: 'carry-the-one',
-    unlockAfter: 'times-tables',
+    unlockAfter: ['times-tables', 'twice-shy', 'follow-suit'],
     title: 'Carry the One',
     difficulty: 10,
     story: [
@@ -2543,7 +2543,7 @@ export const LEVELS = [
   },
   {
     id: 'solitaire',
-    unlockAfter: ['deja-vu', 'twenty-one-card-trick'],
+    unlockAfter: ['twenty-one-card-trick', 'first-sighting', 'turing-machine'],
     title: 'Solitaire',
     difficulty: 10,
     story: [

@@ -213,18 +213,18 @@ regulation; Four Sevens does).
 | Uneven Tables | Crossed Wires and Déjà Vu | the cousins stop playing in step |
 | Four of a Kind | Déjà Vu | the city asks for one more game, from a shoe of several decks |
 | Missing Card | Four of a Kind | the bottom dealer palms a card from a fresh deck |
-| Dumbwaiter | One Deck and Déjà Vu | tables upstairs, desk downstairs, a bolted dumbwaiter between |
-| Counting Up | Déjà Vu | Old Thursday counts his way through the deck |
-| Ceasefire | Next in Line | Pryce bans War for a week; spades only |
-| Three in a Row | Next in Line and Déjà Vu | the mayor's napkin: three in a row |
-| In-Between | Low Kicker and One Deck | the uncle bets the middle at In-Between; the auditors have taken the War croupier's table away |
+| Dumbwaiter | One Deck, Red Carpet and Déjà Vu | tables upstairs, desk downstairs, a bolted dumbwaiter between |
+| Counting Up | Déjà Vu, Penny Ante and Cut to the Ace | Old Thursday counts his way through the deck |
+| Ceasefire | Next in Line and Snap | Pryce bans War for a week; spades only |
+| Three in a Row | Ceasefire, One Card Short and Déjà Vu | the mayor's napkin: three in a row |
+| In-Between | Low Kicker, One Deck and Bookends | the uncle bets the middle at In-Between; the auditors have taken the War croupier's table away |
 | Rising | Every Other and Déjà Vu | the string quartet takes up scales |
-| Odds and Evens | Déjà Vu | Dmitri counts red cards; nought is even |
-| After a Pair | Small Pairs | Dmitri's theory of streaks |
-| Two by Two | Two Pair | the rival's brass section stays for breakfast |
+| Odds and Evens | Dumbwaiter and In-Between | Dmitri counts red cards; nought is even |
+| After a Pair | Small Pairs and Top of the Heap | Dmitri's theory of streaks |
+| Two by Two | Two Pair and Split Pot | the rival's brass section stays for breakfast |
 | Royalty | Lucky Seven | the minor royal and her bodyguards |
 | The Rest of the Deck | Missing Card | Commissioner Pryce audits the house deck |
-| Crazy Eights | High Roller | the rival's old owner's favourite game; nobody calls a new suit |
+| Crazy Eights | High Roller and Two by Two | the rival's old owner's favourite game; nobody calls a new suit |
 | Perfect Pair | Missing Card | the two-deck shoe; Sal Vellani's perfect pairs |
 | Pot Luck | Crossed Wires and Hot Streak | the Marchetti twins play War for a pot |
 | Night Off | Off Suit | the suits croupier is back; now the flush croupier has the night off |
@@ -233,26 +233,26 @@ regulation; Four Sevens does).
 | One Up | Counting Up | Old Thursday's last (and best) trick |
 | Twenty-One Card Trick | One Up | Old Thursday's last trick wasn't: the chosen card always comes back 11th |
 | Odd Money | Even Money | Sal Vellani bets against Dmitri's system; the straight croupier has the night off |
-| Round the Clock | Counting Up | Old Thursday goes round the clock |
-| Running Count | Ace Count and Hot Streak | the Kesslers count every card |
-| Counterfeit | Perfect Pair | the Kesslers call every second copy a forgery |
-| Rank and File | Change of Heart | Dmitri looks over the paperwork; every hand filed in order; the aces argued out of the decks |
-| Head Count | The Rest of the Deck | Pryce's regulation on honest labelling |
-| Mirror Image | Crossed Wires and Déjà Vu | the Marchetti twins, a deck each |
+| Round the Clock | Counting Up, Three in a Row and Rising | Old Thursday goes round the clock |
+| Running Count | Ace Count, Hot Streak and Checkerboard | the Kesslers count every card |
+| Counterfeit | Perfect Pair, Odds and Evens and Crazy Eights | the Kesslers call every second copy a forgery |
+| Rank and File | Change of Heart, After a Pair and Odd Money | Dmitri looks over the paperwork; every hand filed in order; the aces argued out of the decks |
+| Head Count | The Rest of the Deck, Royalty and No Kings | Pryce's regulation on honest labelling |
+| Mirror Image | Uneven Tables and Pot Luck | the Marchetti twins, a deck each |
 | Casino Numbers | Crossed Wires and Déjà Vu | the Owner counts in thirteens, with no zero |
 | Every Twenty-One | Casino Numbers | blackjack is coming, and Dmitri practises: a running total, a card paid every 21 |
 | Hit Me | Every Twenty-One | blackjack arrives in the house style, with no dealer to beat; Sal asks for five aces |
 | Punto Banco | Hit Me | Sal brings baccarat from out of town; naturals pay, and Dmitri won't keep the score |
-| Split the Difference | Casino Numbers | the bottom dealer and his cousin settle up |
-| Last In, First Out | Three Apart and The Rest of the Deck | the cloakroom's new attendant |
-| Times Tables | Casino Numbers | Dmitri finds the multiplication sheet |
+| Split the Difference | Casino Numbers, Running Count and Counterfeit | the bottom dealer and his cousin settle up |
+| Last In, First Out | Three Apart, Head Count and Rank and File | the cloakroom's new attendant |
+| Times Tables | Punto Banco and Split the Difference | Dmitri finds the multiplication sheet |
 | Twice Shy | Mirror Image | the twins again; the Owner won't pay twice |
 | Showdown | Mirror Image | Sal and Dmitri settle things at the table |
 | Follow Suit | Showdown | Sal's uncle brings the family's trick-taking game, played without aces since a wedding |
-| First Sighting | Four of a Kind | the mayor takes up birdwatching at the tables |
-| Carry the One | Times Tables | two-digit casino numbers; totals of three cards |
+| First Sighting | Last In, First Out and Round the Clock | the mayor takes up birdwatching at the tables |
+| Carry the One | Times Tables, Twice Shy and Follow Suit | two-digit casino numbers; totals of three cards |
 | Turing Machine | Carry the One | Dmitri's book: a machine of pencil, paper and rules; Dmitri brings programs and Old Thursday the tape, and promises every program stops |
-| Solitaire | Déjà Vu and Twenty-One Card Trick | an envelope for the new Owner: a deck as a key, and a message in cards; Old Thursday knows the cipher |
+| Solitaire | Twenty-One Card Trick, First Sighting and Turing Machine | an envelope for the new Owner: a deck as a key, and a message in cards; Old Thursday knows the cipher |
 
 ## The 2026 Advent Calendar
 
