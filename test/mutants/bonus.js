@@ -227,7 +227,7 @@ const tm = (o = {}) => (t) => deals(t).map(([prog, tape]) => {
   let lo = 0, hi = tape.length - 1, head = o.startAtBottom ? tape.length - 1 : 0;
   let state = o.start ?? '2';
   for (let steps = 0; steps < 1000; steps++) {
-    const sym = cells.has(head) ? (cells.get(head) ? 'S' : 'C') : o.blankIsZero ? 'C' : 'D';
+    const sym = cells.has(head) ? (cells.get(head) ? 'S' : 'C') : o.outsideOne ? 'S' : 'C';
     const a = rules.get(state + sym);
     if (!a) break;
     const one = o.redWritesOne ? 'HD'.includes(a[1]) : 'SH'.includes(a[1]);
@@ -236,6 +236,7 @@ const tm = (o = {}) => (t) => deals(t).map(([prog, tape]) => {
     const right = 'CS'.includes(a[1]) !== !!o.swapLR;
     if (a[0] === 'A' && !o.haltMoves) break;
     head += right ? 1 : -1;
+    if (o.wrap) head = ((head % tape.length) + tape.length) % tape.length;
     if (a[0] === 'A') { lo = Math.min(lo, head); hi = Math.max(hi, head); break; }
     state = a[0];
   }
@@ -469,7 +470,8 @@ export const MUTANTS = {
   'turing-machine': {
     'starts in state 3': tm({ start: '3' }),
     'left and right swapped': tm({ swapLR: true }),
-    'a blank reads as 0': tm({ blankIsZero: true }),
+    'cells beyond the ends start at 1': tm({ outsideOne: true }),
+    'the tape wraps round': tm({ wrap: true }),
     'red writes 1': tm({ redWritesOne: true }),
     'the head starts on the bottom card': tm({ startAtBottom: true }),
     'a halt moves the head too': tm({ haltMoves: true }),

@@ -8,10 +8,10 @@
 //
 //  Tape. The tape is one cycle hand T = [...R, $, ...L]: R the cells from the
 //    head rightwards (A♣ for 0, A♠ for 1), then a $ marker, then the cells
-//    left of the head, nearest last. TCheckW plays an A♦ shoe against T as
+//    left of the head, nearest last. TCheckW plays an A♣ shoe against T as
 //    dealer (rule 'top'): an A♣ or A♠ on top ties and wins for the house (TB
-//    burns the head off); the $ loses, and TCheckW's win is already the blank
-//    head A♦ while dlose is T rest. So every head is A♣, A♠ or A♦, and
+//    burns the head off); the $ loses, and TCheckW's win is already a fresh 0
+//    cell (A♣) while dlose is T rest. So every head is A♣ or A♠, and
 //    [state, head] is the query (S2 seeds state 2♣ on the first step).
 //  Lookup. PG puts an A♣ marker under the program so PB2's rest is never
 //    empty and always has high card A. ProgWar holds the program as dealer:
@@ -29,10 +29,10 @@
 //    is HaltGate's dealer against T written (high card A): an ace action ties
 //    and sends T written on lose to HRotCheck; 2..K loses to T written, going
 //    out dlose to CDup (one copy back to QG as the next state, the other to
-//    DirSU: ♣/♠ keep rank 2..K, ♦/♥ deal out A♦ from W_Dir, gating T written
+//    DirSU: ♣/♠ keep rank 2..K, ♦/♥ deal out A♣ from W_Dir, gating T written
 //    at DirGate). Right (win) burns the written cell to the bottom (RotB);
-//    left (lose) reverses T (LRev1), plays A♦ against LCheckW as at TCheckW
-//    to bring the bottom cell (or a fresh A♦ blank if $ is there) to the top,
+//    left (lose) reverses T (LRev1), plays A♣ against LCheckW as at TCheckW
+//    to bring the bottom cell (or a fresh A♣ when $ is there) to the top,
 //    and reverses the rest back under it (LRev2, LG_Done).
 //  Halt. Every cell on T is already A♣ or A♠: HRotCheck and HRotB turn T
 //    round a card at a time until $ is on top, and HFinalB burns $ off to pay
@@ -56,8 +56,8 @@ function machine() {
     TG0: c('gather'),
     S2: shoe('2C', { once: true }),
 
-    // 2. Step start: T as dealer against A♦ (ties a cell, loses on $)
-    STChk: shoe('AD'),
+    // 2. Step start: T as dealer against A♣ (ties a cell, loses on $)
+    STChk: shoe('AC'),
     TCheckW: c('war', { rule: 'top' }),
     TB: c('burn'),
 
@@ -87,13 +87,13 @@ function machine() {
     HaltGate: c('war', { rule: 'high' }),
     CDup: c('duplicate'),
     DirSU: c('suits'),
-    S_Dir: shoe('AD'), W_Dir: c('war', { rule: 'high' }),
+    S_Dir: shoe('AC'), W_Dir: c('war', { rule: 'high' }),
     DirGate: c('war', { rule: 'high' }),
 
     // 5. Right & left tape moves
     RotB: c('burn'),
     LRev1: c('deal', { out: { to: [] } }),
-    SLChk: shoe('AD'),
+    SLChk: shoe('AC'),
     LCheckW: c('war', { rule: 'top' }),
     LBotB: c('burn'),
     LRev2: c('deal', { out: { to: [] } }),
