@@ -63,6 +63,7 @@ export function showTitle(host, { progress = null, onClose = () => {} } = {}) {
   const felt = feltSvg();
   const svg = s('svg', { class: 'board title-board', 'aria-hidden': 'true', preserveAspectRatio: 'none' });
   const board = new Board(svg, { ...TITLE_LEVEL, floor: [] });
+  board.floorKeys.clear();
   const startBtn = h('button', { class: 'btn gold title-start', onclick: () => start() }, 'Start');
   const logo = h('span', {}, 'Stacked Deck');
   const suits = h('div', { class: 'title-suits', 'aria-hidden': 'true' }, '♠ ♦ ♣ ♥');
@@ -107,6 +108,7 @@ export function showTitle(host, { progress = null, onClose = () => {} } = {}) {
     last = now;
     if (running && acc >= 1) { acc = Math.min(acc - 1, 1); step(); }
     if (zoom) zoomFrame(now);
+    if (!running && !zoom) return;
     draw(true);
     raf = requestAnimationFrame(tick);
   }
@@ -145,7 +147,7 @@ export function showTitle(host, { progress = null, onClose = () => {} } = {}) {
     return { x: dx - W / 2 / scale, y: dy - (H * 0.46) / scale, w: W / scale, h: H / scale };
   }
   function fit() {
-    if (zoom) return;
+    if (zoom || el.classList.contains('dealing')) return;
     view = restView();
     apply(view);
   }
@@ -215,7 +217,7 @@ export function showTitle(host, { progress = null, onClose = () => {} } = {}) {
     running = false;
     anim = null;
     draw();
-    const deskEl = svg.querySelector(`[data-at="${TITLE_DESK.join(',')}"]`);
+    const deskEl = svg.querySelector(`.cell.payout[data-at="${TITLE_DESK.join(',')}"]`);
     const d = deskEl?.getBoundingClientRect();
     document.body.classList.add('title-deal');
     el.classList.add('dealing');
@@ -255,8 +257,11 @@ export function showTitle(host, { progress = null, onClose = () => {} } = {}) {
       flights.push(track(card.animate(frames, opts)).finished);
     });
     // The felt and the machine go at once, the desk as the first cards leave it.
-    if (deskEl) track(deskEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: Math.min(250, DEAL_MS / 4), fill: 'forwards' }));
-    flights = flights.length ? flights : [new Promise((res) => setTimeout(res, 300))];
+    if (deskEl) {
+      flights.push(track(deskEl.animate([{ opacity: 1 }, { opacity: 0 }],
+        { duration: 450, delay: Math.min(250, DEAL_MS / 4), fill: 'forwards' })).finished);
+    }
+    flights = flights.length ? flights : [new Promise((res) => setTimeout(res, 350))];
     Promise.all(flights).then(finish, () => {});
   }
 

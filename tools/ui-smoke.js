@@ -3195,6 +3195,18 @@ try {
     check(await tp.evaluate(() => window.scrollY) === 0, 'the page under it doesn\'t scroll');
     await tp.click('.title-start');
     await tp.waitForSelector('body.title-deal', { timeout: 3000 });
+    const deskFade = await tp.evaluate(() => {
+      const d = document.querySelector('.title-board .cell.payout');
+      const anim = d?.getAnimations()[0];
+      const kf = anim?.effect?.getKeyframes?.() ?? [];
+      const end = anim?.effect?.getComputedTiming?.().endTime ?? Infinity;
+      const cardEnd = Math.max(0, ...[...document.querySelectorAll('.deck .tiles > *')]
+        .flatMap((k) => k.getAnimations().map((a) => a.effect?.getComputedTiming?.().endTime ?? 0)));
+      return kf.length >= 2 && Number(kf[0].opacity) === 1 && Number(kf[kf.length - 1].opacity) === 0
+        && anim.effect.getTiming().fill === 'forwards' && end <= cardEnd
+        && document.querySelectorAll('.title-board .l-floor > *').length === 0;
+    });
+    check(deskFade, 'the chip desk fades out as it deals the cards');
     if (shots) { await tp.waitForTimeout(250); await tp.screenshot({ path: join(shots, 'title-deal.png') }); }
     await tp.waitForSelector('.title-screen', { state: 'detached', timeout: 6000 });
     const after = await tp.evaluate(() => ({
