@@ -12,10 +12,10 @@ import {
   rotateCell, rotateAt, mirrorCell, mirrorAt, flipCell, flipAt,
 } from './croupiers.js';
 import { floorBadge } from './floors.js';
-import { isAdvent } from './catalog.js';
+import { BONUS, isAdvent } from './catalog.js';
 import {
   hexKey, sanitizeCells, toSpec, countCroupiers, levelSave, warRules, specialCardsFor,
-  solutionsOf, recordSolution, deleteSolution, findSolution,
+  unlockIds, solutionsOf, recordSolution, deleteSolution, findSolution,
 } from './model.js';
 import { checkDeals, CHECK_DEALS, totalRounds, withMovers, isMover, desksMove, moverFloor } from '../score.js';
 import { signInDialog, dialogOpen } from './account.js';
@@ -630,6 +630,8 @@ export function openEditor(root, ctx, level) {
   function showResults({ croupiers, rounds, prev, wasSolved, found, isNew }) {
     const next = ctx.nextLevel(level);
     const tinker = coach.active();
+    const unlockedBonus = BONUS.filter((b) => unlockIds(b).includes(level.id) &&
+      unlockIds(b).every((id) => !!save.levels[id]?.solved) && !save.levels[b.id]?.solved);
     // This run's score, marked against par (✓, −1, +1).
     const row = (label, v, best, parV, prevV) => {
       const m = parMark(v, parV);
@@ -658,6 +660,18 @@ export function openEditor(root, ctx, level) {
             solutions: ls.solutions, par, current: findSolution(ls, machine()), fresh: found, freshIsNew: isNew,
             onPick: (i) => { close(); loadSolution(i); }, height: 250,
           })),
+        unlockedBonus.length ? h('div', { class: 'res-bonus' },
+          h('div', { class: 'res-bonus-head' },
+            h('span', { class: 'res-bonus-k' },
+              '★ ', unlockedBonus.length === 1 ? 'Bonus floor unlocked' : 'Bonus floors unlocked')),
+          h('div', { class: `res-bonus-list${unlockedBonus.length === 1 ? ' single' : ''}` }, unlockedBonus.map((b) =>
+            h('button', {
+              class: 'btn bonus-go',
+              onclick: () => ctx.go(`#/level/${b.id}/story`),
+            },
+            floorBadge(b),
+            h('span', { class: 'res-bonus-title' }, b.title),
+            h('span', { class: 'res-bonus-arrow', 'aria-hidden': 'true' }, '→'))))) : null,
         h('div', { class: 'modal-actions' },
           h('button', { class: `btn${tinker ? ' gold' : ''}`, autofocus: tinker, onclick: () => { close(); leavePlay(); } }, 'Keep tinkering'),
           h('button', { class: 'btn', onclick: () => ctx.go(isAdvent(level) ? '#/advent' : '#/') }, isAdvent(level) ? 'Advent calendar' : 'All floors'),

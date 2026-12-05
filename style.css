@@ -1139,6 +1139,33 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
 .res-par { font: 800 0.9375rem var(--sans); }
 .res-new { font: 800 0.625rem var(--sans); background: var(--good); color: #062; border-radius: 999px; padding: 0.125rem 0.4375rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .res-sub { color: var(--ink-2); font-size: 0.78125rem; }
+.res-bonus {
+  margin: 0 0 1rem; padding-top: 0.75rem; border-top: 1px solid var(--line); text-align: left;
+}
+.res-bonus-head { margin-bottom: 0.375rem; }
+.res-bonus-k {
+  font: 700 0.65625rem var(--sans); text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted);
+}
+.res-bonus-list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.375rem;
+}
+.res-bonus-list.single { grid-template-columns: 1fr; }
+.btn.bonus-go {
+  width: 100%; min-width: 0; justify-content: flex-start; gap: 0.5rem;
+  padding: 0.3125rem 0.625rem 0.3125rem 0.375rem; border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.22); border-color: var(--line);
+  color: var(--ink-2); font-size: 0.8125rem; font-weight: 500;
+}
+.btn.bonus-go .floor-badge { flex: none; transform: scale(0.92); transform-origin: left center; margin-right: -0.125rem; }
+.res-bonus-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.res-bonus-arrow { flex: none; color: var(--muted); font-size: 0.75rem; transition: color 0.15s, transform 0.15s; }
+.btn.bonus-go:hover:not(:disabled) {
+  background: rgba(212, 175, 55, 0.09); border-color: var(--gold-soft); color: var(--ink);
+}
+.btn.bonus-go:hover:not(:disabled) .res-bonus-arrow { color: var(--gold-2); transform: translateX(0.125rem); }
+@media (max-width: 520px) {
+  .res-bonus-list { grid-template-columns: 1fr; }
+}
 .modal-actions { display: flex; justify-content: center; gap: 0.5rem; flex-wrap: wrap; }
 
 /* ---------- solutions scatter plot ---------- */

@@ -2906,6 +2906,7 @@ try {
     await page.waitForSelector('.modal.results', { timeout: 20000 });
     let ls = (await getSave())['test-pay-twice'];
     check(ls.solved && ls.solutions?.length === 1 && ls.best.croupiers === 2, `expected floor clears; solution saved under its id (${JSON.stringify(ls.best)})`);
+    check(await page.locator('.modal.results .res-bonus').count() === 0, 'results modal omits a bonus floor whose other unlockAfter floor is still unsolved');
     const nextBtn = await page.textContent('.modal-actions .btn.gold').catch(() => '');
     check(nextBtn.includes(sorted.title), `Next on a bonus floor goes to the next open bonus floor ("${nextBtn}")`);
     await page.click('.modal-actions .btn:first-child');
@@ -2935,6 +2936,20 @@ try {
       (await page.textContent('.deck-tab.bonus .deck-count')) === `2 / ${nBonus} cleared`, 'deck tabs: 1 campaign floor and 2 bonus floors cleared');
     check(await page.locator('.chapter.bonus a.tile.solved').count() === 2, 'bonus tiles marked solved');
     if (shots) await page.locator('.deck.bonus').screenshot({ path: join(shots, '12c-bonus-deck-solved.png') });
+
+    // Results modal lists newly unlocked bonus floors with buttons to open them.
+    await setSave({ [FIRST]: { solved: true }, [SECOND]: { solved: true }, 'test-pay-twice': { cells: SOLUTIONS['test-pay-twice'] } });
+    await page.goto(`${T}#/level/test-pay-twice`);
+    await page.reload();
+    await page.waitForSelector('svg.board');
+    await page.click('.speeds .sp:last-child');
+    await page.waitForSelector('.modal.results', { timeout: 20000 });
+    check(await page.locator('.modal.results .res-bonus .btn.bonus-go').count() === 1 &&
+      (await page.textContent('.modal.results .res-bonus')).includes('Two Keys'),
+    'results modal lists bonus floors unlocked by clearing the floor');
+    await page.click('.modal.results .res-bonus .btn.bonus-go');
+    await page.waitForSelector('.story-card');
+    check((await page.textContent('.story-card h1')).includes('Two Keys'), 'results modal bonus button opens that bonus floor\'s story');
 
     // Check deals: a machine that only fits the published tests (they deal
     // only hearts) passes them and fails a check deal, which is loaded and
