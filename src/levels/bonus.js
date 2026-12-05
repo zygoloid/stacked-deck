@@ -809,7 +809,7 @@ const SOL_FIXED = [
   cipherTest(shuffled(fullDeck(), rng(6293)), 'LUOBOTIGCASEYYZOPNLXLSEGFYONNCLBJYAV'),
 ];
 // Solitaire's player and desk, where the reference machine has them.
-const SOL = [source([84, 5], SE), desk([106, 5])];
+const SOL = [source([16, 4], SE), desk([17, 13])];
 
 export const LEVELS = [
   {
@@ -2440,14 +2440,14 @@ export const LEVELS = [
     ],
     brief: 'One player. The first hand is the key, a deck of 52 cards; the house puts ? and then ?? under it (54 cards, top first). Every later hand is one card, a letter of the message. A card\'s value is its rank (ace 1 to king 13), plus 13 for diamonds, 26 for hearts, 39 for spades (A♣ is 1, K♠ 52); a joker is 53. Its letter is the value counted round the alphabet: 1 to 26 are A to Z, 27 is A again (A♣ and A♥ are A, K♦ and K♠ Z). For each letter, step the key deck: move ? one card down, then ?? two (a joker moving down from the bottom card goes under the top card instead); swap the cards above the upper joker with the cards below the lower one; then, unless the bottom card is a joker, move as many cards as its value from the top to just above the bottom card. Count down as many cards as the top card\'s value (53 for a joker), counting the top card first: the card after them is the output. If it is a joker, step again. Pay the message letter minus the output\'s letter, round the alphabet (A minus A is Z), as a house card: A to M are clubs and N to Z diamonds, ace to king. One card a letter, in order.',
     handSize: [1, 52],
-    floor: floorOf(hexRect(-22, 28, -31, 231), SOL),
+    floor: floorOf(hexRect(-21, 20, -51, 52), SOL),
     fixed: SOL,
     croupiers: paletteThrough('hand'),
     warRules: ALL,
     specialCards: ['?', '??', '$', '$$'],
     letters: true,
     sealed: true,
-    // A step takes the reference about 310 rounds and a letter that waits
+    // A step takes the reference about 240 rounds and a letter that waits
     // for a joker output two steps: the usual 1000 would leave a player's
     // machine little room to be slower.
     stallRounds: 5000,
@@ -2521,7 +2521,7 @@ const PAR = {
   'follow-suit': { croupiers: 38, rounds: 824 },
   'twice-shy': { croupiers: 36, rounds: 1145 },
   'carry-the-one': { croupiers: 75, rounds: 2046 },
-  'solitaire': { croupiers: 1190, rounds: 48955 },
+  'solitaire': { croupiers: 662, rounds: 38580 },
 };
 // END PAR
 finishBonus(LEVELS, PAR);
