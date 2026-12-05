@@ -1584,7 +1584,7 @@ svg.board { -webkit-touch-callout: none; }
 body.title-deal .title-screen { z-index: -1; }
 body.title-deal .select::before { visibility: hidden; }
 .title-screen.dealing .title-front { visibility: hidden; }
-.title-screen.dealing .title-felt, .title-screen.dealing .title-shade, .title-screen.dealing .l-arrows, .title-screen.dealing .l-cards,
+.title-screen.dealing .title-felt, .title-screen.dealing .title-shade, .title-screen.dealing .l-floor, .title-screen.dealing .l-arrows, .title-screen.dealing .l-cards,
 .title-screen.dealing .l-body > .cell:not(.payout) { opacity: 0; transition: opacity 0.35s; }
 body.title-deal .select :is(.marquee-meta, .select-legend, .dev-bar, .decks, .chapter > h2, .bonus-note) { animation: title-in 0.5s ease-out 0.1s both; }
 @keyframes title-in { from { opacity: 0; transform: translateY(0.5rem); } }
