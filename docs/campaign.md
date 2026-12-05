@@ -11,7 +11,7 @@ tables below follow the code (`src/levels/*.js`, `tools/level-specs/*.js`).
 
 | Ch | Suit | Name (`CHAPTERS`) | Module | Cast and arc | Status |
 |---|---|---|---|---|---|
-| 1 | ♥ | Opening Night | `hearts` | Opening night, the Owner's notes, Sal and the Kesslers, the twins, Old Thursday; one new croupier a floor (pass, suits, straight, gather, cut, shoe, kind), the first two floors with the tutorial; the house learns to stack the deck. Ends with Dmitri's Even Money and Lucky Number. | **built** |
+| 1 | ♥ | Opening Night | `hearts` | Opening night, the Owner's notes, Sal and the Kesslers, the twins, Old Thursday; one new croupier a floor (pass, suits, straight, gather, cut, shoe, kind), the first two floors with the tutorial; the house learns to stack the deck. Ends with Dmitri's Lucky Number and Even Money. | **built** |
 | 2 | ♦ | Stacking the Deck | `diamonds` | War, from one card against a shoe to a rigged game on the pieces of a hand, with Flush brought in after it; the Vellanis' games, the doormen's. Ends with the Vellani family game; a rival casino lights up two blocks away. | **built** |
 | 3 | ♣ | House Rules | `clubs` | The rival casino opens; copies of a hand. Riffles, then Commissioner Pryce's top-card regulation (5♣ to 8♣); the first floors that pay something other than the hands dealt (a hand upside down, a hand once per ace); Pryce loses Low Ball and a two-deck table lifts the regulation. Ends with verdict cards and the rival's last big night. | **built** |
 | 4 | ♠ | The House Always Wins | `spades` | The rival folds and its owner deals for you. Memory, burn, sequence shoes, stream-gating doors and the ticket door, tagging hands, sort, hand; flushes regrouped across hands, house hearts paid for spades. The council, the mayor's records, the house record. Ends with the envelope under the cash tray. | **built** |
@@ -104,8 +104,8 @@ the floor ("The floor" below).
 | 9♥ | lucky-seven | Lucky Seven | two refs | 1 | the 7s | two neighbour stages, each with its own cut: [X, 6] catches 5 and 7, then [X, 8] keeps the 7 (8/77). Beat par with the chain [X, 6] then [X, 6, 8] (7) or the sandwich, [X, 6, 8] in one straight, a run only for 7 (6) | 5 | new |
 | 10♥ | sevens-and-eights | Sevens and Eights | kind | 1, two players | table A's 7s, table B's 8s | a reference card, Kind (2) and a cut per table (8/51). A reference per table, then one Kind and one cut for both: 6/94 | 3 | new |
 | J♥ | seven-up | Seven Up | kind with a ref stack | 2 | holds a 7 | [a, b, 7, 7] has trips iff a 7 is held; cut top half (6/89); without the stack, split on pairs first (8) | 5 | yes (was 5♦) |
-| Q♥ | even-money | Even Money | three stages | 1 | 2 4 6 8 10 Q | refs 3, 7, J catch {2, 4}, {6, 8}, {10, Q}; each stage has its own yes cut to the desk (14/169). Shared cuts: 12 | 7 | yes |
-| K♥ | lucky-number | Lucky Number | **a loop beats unrolling** | 5 | exactly one 7 | four 7s on top: K5 yes, K6 no, cut. The reference unrolls the 7-stack, four shoes and four gathers (11/80). A loop beats par on croupiers (two shoes → gather → K4, "no" back to the gather): 8/~170 | 6 | yes (was 6♦) |
+| Q♥ | lucky-number | Lucky Number | **a loop beats unrolling** | 5 | exactly one 7 | four 7s on top: K5 yes, K6 no, cut. The reference unrolls the 7-stack, four shoes and four gathers (11/80). A loop beats par on croupiers (two shoes → gather → K4, "no" back to the gather): 8/~170 | 6 | yes (was 6♦) |
+| K♥ | even-money | Even Money | three stages | 1 | 2 4 6 8 10 Q | refs 3, 7, J catch {2, 4}, {6, 8}, {10, Q}; each stage has its own yes cut to the desk (14/169). Shared cuts: 12 | 7 | yes |
 
 ### Chapter 2 ♦ Stacking the Deck (built)
 

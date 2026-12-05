@@ -105,8 +105,8 @@ const F8 = [source([-2, 0], E), desk([2, 0])];
 const F9 = [source([-3, 0], E), desk([1, 0])];
 const F10 = [seat([-2, 0], E, 0), seat([-2, 1], E, 1), desk([2, 0])];
 const F11 = [source([-3, 0], E), desk([0, 1])];
-const F12 = [source([-2, -1], E), desk([-1, 0])];
-const F13 = [source([-4, 0], E), desk([0, 1])];
+const F12 = [source([-4, 0], E), desk([0, 1])];
+const F13 = [source([-2, -1], E), desk([-1, 0])];
 
 export const LEVELS = [
   {
@@ -402,39 +402,18 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'even-money',
-    title: 'Even Money',
-    difficulty: 7,
-    boltDesks: true,
-    story: [
-      'Dmitri, an accountant who plays exactly one hour a night, wants to bet on even cards: 2, 4, 6, 8, 10 and Q.',
-      'Management says yes, if you can tell them apart. Across the river, the Vellanis have started asking who Dmitri is.',
-    ],
-    brief: 'Pay out every even card (2 4 6 8 10 Q).',
-    handSize: 1,
-    floor: floorOf(hexRect(-2, 2, -4, 5), F12),
-    fixed: F12,
-    croupiers: paletteThrough('kind'),
-    pays: (h) => (hv(h[0]) % 2 === 0 && rankOf(h[0]) !== 'A'),
-    tests: makeTests({
-      handSize: 1, handsPerTest: 26,
-      fixed: [suitRun('S'), one('2H 2D AH 3H 4H 5H 6H 7H 8H 9H TH JH QH KH')],
-      nRandom: 4, seed: 109,
-    }),
-  },
-  {
     id: 'lucky-number',
     title: 'Lucky Number',
     difficulty: 6,
     boltDesks: true,
     story: [
-      'Dmitri has worked it out. A five-card hand with exactly one seven is lucky; two sevens are unlucky, and no sevens at all is merely Tuesday.',
+      'Dmitri, an accountant who plays exactly one hour a night, has worked it out. A five-card hand with exactly one seven is lucky; two sevens are unlucky, and no sevens at all is merely Tuesday.',
       'He would like the house to pay the lucky ones. He has brought a spreadsheet.',
     ],
     brief: 'Five-card hands. Pay out every hand with exactly one 7.',
     handSize: 5,
-    floor: floorOf(hexRect(-3, 2, -7, 3), F13, [[0, 0], [-2, 1]]),
-    fixed: F13,
+    floor: floorOf(hexRect(-3, 2, -7, 3), F12, [[0, 0], [-2, 1]]),
+    fixed: F12,
     croupiers: paletteThrough('kind'),
     pays: (h) => countOf(h, '7') === 1,
     tests: makeTests({
@@ -442,6 +421,27 @@ export const LEVELS = [
       fixed: [['7S 2D 3C 4H 5S', '7S 7D 3C 4H 5S', 'KS KD KC KH 7S', 'KS KD KC KH QS', '7S 7D 7C 7H 2S',
         '2S 3S 4S 5S 6S', '7H 2D 2C 2H 9S', '8S 8D 7C 9H 9S', '7C 7H 7D 8S 8D', '6S 8D 9C TH 7D']],
       nRandom: 4, seed: 134,
+    }),
+  },
+  {
+    id: 'even-money',
+    title: 'Even Money',
+    difficulty: 7,
+    boltDesks: true,
+    story: [
+      'Tonight Dmitri wants to bet on even cards: 2, 4, 6, 8, 10 and Q.',
+      'Management says yes, if you can tell them apart. Across the river, the Vellanis have started asking who Dmitri is.',
+    ],
+    brief: 'Pay out every even card (2 4 6 8 10 Q).',
+    handSize: 1,
+    floor: floorOf(hexRect(-2, 2, -4, 5), F13),
+    fixed: F13,
+    croupiers: paletteThrough('kind'),
+    pays: (h) => (hv(h[0]) % 2 === 0 && rankOf(h[0]) !== 'A'),
+    tests: makeTests({
+      handSize: 1, handsPerTest: 26,
+      fixed: [suitRun('S'), one('2H 2D AH 3H 4H 5H 6H 7H 8H 9H TH JH QH KH')],
+      nRandom: 4, seed: 109,
     }),
   },
 ];
@@ -463,8 +463,8 @@ const PAR = {
   'lucky-seven': { croupiers: 8, rounds: 77 },
   'sevens-and-eights': { croupiers: 8, rounds: 51 },
   'seven-up': { croupiers: 6, rounds: 89 },
-  'even-money': { croupiers: 14, rounds: 169 },
   'lucky-number': { croupiers: 11, rounds: 80 },
+  'even-money': { croupiers: 14, rounds: 169 },
 };
 // END PAR
 finishChapter(LEVELS, PAR, 1);

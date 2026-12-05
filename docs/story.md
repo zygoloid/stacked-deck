@@ -50,7 +50,7 @@ share a table at last; the Kesslers deal one of their own. Then the Owner's
 notes turn to the number seven, and you learn to stack a reference card from a
 shoe on a player's card, test the pair and cut the reference off again. Sal
 and the Kesslers each want their own number, Sal's uncle comes over for Seven
-Up, and Dmitri's even money and lucky numbers close the chapter while the
+Up, and Dmitri's lucky numbers and even money close the chapter while the
 Vellanis start asking who he is.
 
 | Floor | Level | Beat |
@@ -66,8 +66,8 @@ Vellanis start asking who he is.
 | 9♥ | Lucky Seven | the sevens themselves |
 | 10♥ | Sevens and Eights | Sal's sevens, the Kesslers' eights; n of a kind |
 | J♥ | Seven Up | Sal's game; his uncle and the very large shoe |
-| Q♥ | Even Money | Dmitri; the Vellanis take an interest |
-| K♥ | Lucky Number | Dmitri's spreadsheet: exactly one seven |
+| Q♥ | Lucky Number | Dmitri and his spreadsheet: exactly one seven |
+| K♥ | Even Money | Dmitri's even cards; the Vellanis take an interest |
 
 ## Chapter 2 ♦ Stacking the Deck (War, flush)
 
