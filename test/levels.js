@@ -114,6 +114,9 @@ async function checkOneLevel(level, bonusSpecialsMap) {
   const warRules = level.warRules ?? ['high'];
   checkL(warRules.length && warRules.every((r) => r === 'high' || r === 'top'), 'warRules');
   const specials = level.specialCards ?? [];
+  const usable = isBonus ? bonusSpecialsMap.get(level.id) ?? [] : specials;
+  const playerSpecials = level.playerSpecials ?? [];
+  checkL(playerSpecials.every((c) => usable.includes(c)), `playerSpecials ${playerSpecials} are available (${usable})`);
   const decks = level.decks ?? 1;
   checkL(Number.isInteger(decks) && decks >= 1 && decks <= 8, 'decks is 1 to 8');
   const floor = new Set(level.floor.map(key));
@@ -163,7 +166,7 @@ async function checkOneLevel(level, bonusSpecialsMap) {
     for (const h of t.filter(Boolean)) {
       checkL(h.length >= minSize && h.length <= maxSize, `hand ${h} has ${minSize === maxSize ? minSize : `${minSize}-${maxSize}`} cards`);
       checkL(h.every((c) => h.filter((x) => x === c).length <= decks), `hand ${h} repeats a card${decks > 1 ? ` more than ${decks} times` : ''}`);
-      for (const c of h) checkL(CARDS.has(c), `card ${c}`);
+      for (const c of h) checkL(CARDS.has(c) || playerSpecials.includes(c), `card ${c}`);
     }
   }
 

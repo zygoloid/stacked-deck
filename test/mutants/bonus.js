@@ -222,27 +222,34 @@ const sol = (o = {}) => (t) => {
 // stops the machine where it is).
 const tm = (o = {}) => (t) => deals(t).map(([prog, tape]) => {
   const rules = new Map();
-  for (let i = 0; i + 1 < prog.length; i += 2) rules.set(prog[i], prog[i + 1]);
-  const cells = new Map(tape.map((c, i) => [i, c[1] === 'S' ? 1 : 0]));
+  for (let i = 0; i + 2 < prog.length; i += 3) {
+    rules.set(prog[i], o.swapWM ? [prog[i + 2], prog[i + 1]] : [prog[i + 1], prog[i + 2]]);
+  }
+  const def = o.outside ?? 'AC';
+  const cells = new Map(tape.map((c, i) => [i, c]));
   let lo = 0, hi = tape.length - 1, head = o.startAtBottom ? tape.length - 1 : 0;
-  let state = o.start ?? '2';
+  let state = o.start ?? 'A';
   for (let steps = 0; steps < 1000; steps++) {
-    const sym = cells.has(head) ? (cells.get(head) ? 'S' : 'C') : o.outsideOne ? 'S' : 'C';
-    const a = rules.get(state + sym);
-    if (!a) break;
-    const one = o.redWritesOne ? 'HD'.includes(a[1]) : 'SH'.includes(a[1]);
-    cells.set(head, one ? 1 : 0);
+    const cur = cells.get(head) ?? def;
+    const rule = rules.get(state + cur[1]);
+    if (!rule) break;
+    let [write, move] = rule;
+    if (o.swapSuits) write = 'A' + ({ C: 'S', S: 'C', D: 'H', H: 'D' }[write[1]] ?? write[1]);
+    if (!(move === '?' && o.haltNoWrite)) cells.set(head, write);
     lo = Math.min(lo, head); hi = Math.max(hi, head);
-    const right = 'CS'.includes(a[1]) !== !!o.swapLR;
-    if (a[0] === 'A' && !o.haltMoves) break;
+    if (move === '?') {
+      if (o.haltMovesRight) { head++; lo = Math.min(lo, head); hi = Math.max(hi, head); }
+      break;
+    }
+    if (o.aceHalts && move[0] === 'A') break;
+    const right = 'CS'.includes(move[1]) !== !!o.swapLR;
     head += right ? 1 : -1;
     if (o.wrap) head = ((head % tape.length) + tape.length) % tape.length;
-    if (a[0] === 'A') { lo = Math.min(lo, head); hi = Math.max(hi, head); break; }
-    state = a[0];
+    state = move[0];
   }
   if (o.onlyGiven) { lo = 0; hi = tape.length - 1; }
   const out = [];
-  for (let i = lo; i <= hi; i++) out.push(cells.get(i) ? (o.colours ? 'AC' : 'AS') : (o.colours ? 'AS' : 'AC'));
+  for (let i = lo; i <= hi; i++) out.push(cells.get(i) ?? def);
   return o.reversed ? out.reverse() : out;
 });
 
@@ -468,16 +475,18 @@ export const MUTANTS = {
     'all red': (h) => h.every((c) => 'HD'.includes(c[1])),
   },
   'turing-machine': {
-    'starts in state 3': tm({ start: '3' }),
+    'starts in state 2': tm({ start: '2' }),
     'left and right swapped': tm({ swapLR: true }),
-    'cells beyond the ends start at 1': tm({ outsideOne: true }),
+    'cells beyond the ends start at A♠': tm({ outside: 'AS' }),
     'the tape wraps round': tm({ wrap: true }),
-    'red writes 1': tm({ redWritesOne: true }),
+    'write and move swapped': tm({ swapWM: true }),
+    'halt does not write first': tm({ haltNoWrite: true }),
+    'a halt moves the head right': tm({ haltMovesRight: true }),
+    'next state A halts too': tm({ aceHalts: true }),
     'the head starts on the bottom card': tm({ startAtBottom: true }),
-    'a halt moves the head too': tm({ haltMoves: true }),
     'the tape paid right to left': tm({ reversed: true }),
     'only the cells dealt': tm({ onlyGiven: true }),
-    '1 paid as A♣': tm({ colours: true }),
+    'written suits swapped by colour': tm({ swapSuits: true }),
   },
   'carry-the-one': {
     'leading digit underneath': (t) => deals(t).map(([a, b]) => casinoOf(two(a) + two(b)).reverse()),
