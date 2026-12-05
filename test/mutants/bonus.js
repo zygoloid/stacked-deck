@@ -446,6 +446,16 @@ export const MUTANTS = {
     'both copies, the chosen card 11th': (t) => deals(t).map(([a, [b]]) => [...a.slice(0, 10), b, ...a.slice(10)]),
     'B\'s card alone': (t) => deals(t).map(([, b]) => b),
   },
+  'odd-money': {
+    'aces count 14': (h) => hv(h[0]) % 2 === 1,
+    'no ace': (h) => '3579JK'.includes(r(h)),
+    'no king': (h) => 'A3579J'.includes(r(h)),
+    'no jack': (h) => 'A3579K'.includes(r(h)),
+    'queen instead of jack': (h) => 'A3579QK'.includes(r(h)),
+    'number cards only': (h) => '3579'.includes(r(h)),
+    'with 2': (h) => 'A23579JK'.includes(r(h)),
+    'even': (h) => rv(h[0]) % 2 === 0,
+  },
   'rank-and-file': {
     'as dealt': (t) => t,
     'new deck order (suit first)': (t) => t.map((h) => [...h].sort((a, b) => newDeckIndex(a) - newDeckIndex(b))),

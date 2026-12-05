@@ -13,7 +13,7 @@
 // croupier and special card open in lines from Déjà Vu. docs/campaign.md
 // ("The bonus deck: Opening") lists the lines. Some floors take something
 // away: Off Suit, Night Off, Skeleton Crew and No Kings a croupier (or two),
-// Ceasefire and In-Between the War; One Deck and Dumbwaiter bolt a shoe or
+// Odd Money the Straight, Ceasefire and In-Between the War; One Deck and Dumbwaiter bolt a shoe or
 // croupier to the floor (fixed cells). Crossed Wires and Uneven Tables seat
 // three players with labelled desks, In-Between three with one desk, Follow
 // Suit four; Mirror Image, Showdown, Twice Shy, Pot Luck, Twenty-One Card
@@ -72,6 +72,8 @@ const ranks = (r) => (h) => r.split(' ').includes(rankOf(h[0]));
 const PA = [source([-3, 0], E), desk([1, 1])];
 const RY = [source([-4, 0], E), desk([-1, 1])];
 const TH = [source([-3, 0], E), desk([1, 0])];
+// Even Money's player and desk on a radius-4 floor.
+const OM = [source([-2, -1], E), desk([-1, 0])];
 
 const ALL = ['high', 'top'];
 const last = (before) => before[before.length - 1];
@@ -1750,6 +1752,32 @@ export const LEVELS = [
     }),
   },
   {
+    id: 'odd-money',
+    unlockAfter: 'even-money',
+    title: 'Odd Money',
+    difficulty: 7,
+    story: [
+      'Sal Vellani has heard about Dmitri\'s system and decided to take the other side of the book: tonight he bets on the odd cards — ace, 3, 5, 7, 9, jack and king.',
+      'The croupier who checks for runs has the night off, and Sal has brought all three of his gold watches and intends to wait.',
+    ],
+    brief: 'Pay out every odd card (A 3 5 7 9 J K), with no Straight croupier.',
+    handSize: 1,
+    floor: floorOf(hexRange(4), OM),
+    fixed: OM,
+    croupiers: paletteThrough('kind').filter((c) => c !== 'straight'),
+    specialCards: ['?', '??', '$', '$$'],
+    pays: (h) => rankValue(h[0]) % 2 === 1,
+    tests: makeTests({
+      handSize: 1, handsPerTest: 26,
+      fixed: [
+        suitRun('S'),
+        one('AH AD 2H 3H 4H 5H 6H 7H 8H 9H TH JH QH KH QC KC'),
+        one('AC 3D 5C 7H 9S JD KH 2S 4D 6C 8H TS QD AS'),
+      ],
+      nRandom: 4, seed: 211,
+    }),
+  },
+  {
     id: 'round-the-clock',
     unlockAfter: 'counting-up',
     title: 'Round the Clock',
@@ -2365,6 +2393,7 @@ const PAR = {
   'no-kings': { croupiers: 13, rounds: 118 },
   'one-up': { croupiers: 16, rounds: 4076 },
   'twenty-one-card-trick': { croupiers: 14, rounds: 290 },
+  'odd-money': { croupiers: 18, rounds: 228 },
   'round-the-clock': { croupiers: 20, rounds: 3551 },
   'running-count': { croupiers: 22, rounds: 680 },
   'counterfeit': { croupiers: 25, rounds: 496 },
