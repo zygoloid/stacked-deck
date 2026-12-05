@@ -1384,6 +1384,27 @@ export const SPECS = {
       c([3, 1], 'cut', { out: { bottom: SE } }),
     ],
   },
+  'odd-money': {
+    // Two stages, each gathering three even ranks underneath the card so
+    // Kind(2) says "no" only when the card is none of them, then two cuts
+    // strip the three reference cards: [X, 2, 4, 6] -> [X, 2] -> [X], then
+    // [X, 8, 10, Q] -> [X, 8] -> [X]. (Beat par with an odd/even Kind(2)
+    // loop sharing one stripping cut on [X, odd, even] in 8, or with one
+    // Kind(2) loop against a doubled 6-even shoe [2,2,4,4,6,6,8,8,10,10,Q,Q]
+    // plus a backup 2 shoe and three cuts, taking floor(n / 8), in 7.)
+    cells: [
+      shoe([-1, -2], '2C', { out: SE }), c([-1, -1], 'gather', { under: NW, out: { out: E } }),
+      shoe([1, -2], '4C', { out: SW }), c([0, -1], 'gather', { under: NE, out: { out: E } }),
+      shoe([2, -2], '6C', { out: SW }), c([1, -1], 'gather', { under: NE, out: { out: SE } }),
+      c([1, 0], 'kind', { n: 2, out: { no: SE } }),
+      c([1, 1], 'cut', { out: { top: SW } }), c([0, 2], 'cut', { out: { top: W } }),
+      shoe([-1, 3], '8C', { out: NW }), c([-1, 2], 'gather', { under: SE, out: { out: W } }),
+      shoe([-3, 3], 'TC', { out: NE }), c([-2, 2], 'gather', { under: SW, out: { out: NW } }),
+      shoe([-3, 2], 'QC', { out: NE }), c([-2, 1], 'gather', { under: SW, out: { out: E } }),
+      c([-1, 1], 'kind', { n: 2, out: { no: E } }),
+      c([0, 1], 'cut', { out: { top: NW } }), c([0, 0], 'cut', { out: { top: W } }),
+    ],
+  },
   'round-the-clock': {
     // As in Deja Vu, the memory is one card of each rank seen (since the
     // last payout here), on an advertising card that pairs with nothing. A

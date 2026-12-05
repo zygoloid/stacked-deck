@@ -232,6 +232,7 @@ regulation; Four Sevens does).
 | No Kings | Skeleton Crew | both croupiers off at a No Kings rally; the players leave their kings at home |
 | One Up | Counting Up | Old Thursday's last (and best) trick |
 | Twenty-One Card Trick | One Up | Old Thursday's last trick wasn't: the chosen card always comes back 11th |
+| Odd Money | Even Money | Sal Vellani bets against Dmitri's system; the straight croupier has the night off |
 | Round the Clock | Counting Up | Old Thursday goes round the clock |
 | Running Count | Ace Count and Hot Streak | the Kesslers count every card |
 | Counterfeit | Perfect Pair | the Kesslers call every second copy a forgery |
