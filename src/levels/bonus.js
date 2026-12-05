@@ -2241,46 +2241,6 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'first-sighting',
-    unlockAfter: 'four-of-a-kind',
-    title: 'First Sighting',
-    difficulty: 9,
-    story: [
-      'The mayor has taken up birdwatching, and brought the habit to the tables. Tonight he plays two-card hands from the big shoe, and the house pays a hand the first time its two ranks are seen together tonight. After that, that combination is old news.',
-      'Suits don\'t count, and neither does the order: a 7 with an 8 is the same sighting as an 8 with a 7, whatever their suits. A pair is a combination of its own, so the first 7-7 of the night is paid, and so is the first 7-8. The mayor keeps the tally on a napkin, and has already ordered a second napkin.',
-    ],
-    brief: 'Two-card hands. Pay out every hand whose two ranks (suits and order don\'t matter; a pair counts as its own combination) haven\'t been played together in an earlier hand tonight.',
-    handSize: 2,
-    floor: floorOf(hexRect(-3, 6, -8, 7), FS),
-    fixed: FS,
-    croupiers: paletteThrough('hand'),
-    warRules: ALL,
-    specialCards: ['?', '??', '$', '$$'],
-    pays: firstSighting,
-    tests: dealtTests({
-      deal: (rand, n) => sightingDeals(rand, n, 12),
-      // (Tests are kept to 14 hands or fewer: a machine's scan takes longer
-      // as the night goes on, and after the last hand nothing is dealt or
-      // paid for several scans, which must stay well inside STALL_ROUNDS.)
-      fixed: [
-        // each edge case: reversed, pairs, a shared rank, aces at both ends
-        ['7S 8D', '8C 7H', '7D 7C', '7H 7S', '8S 8H', 'AS KD', 'KC AH', 'AD 2S', '2H AC', 'AH AD', 'KS QD', 'QC KH', 'QS QD'],
-        ['JS QH', 'QC JD', '3S 4D', '4C 5H', '3H 5S', '5D 3C', '9S 9D', 'TS 9H', '9C TD', '2S 2D', '2C 2H', '6S 4D', '4H 6C'],
-        // seven new hands back to back, then seven repeats back to back
-        ['AS 2D', '3C 4H', '5S 6D', '7C 8H', '9S TD', 'JC QH', 'KS AD', '2H AC', '4D 3S', '6H 5C', '8D 7S', 'TS 9H',
-          'QD JS', 'AH KC'],
-        // new and repeated hands alternating, repeats straight after
-        ['AS 2D', '2C AH', '3S 3D', '3H 3C', '4S 9D', '9C 4H', 'KS KD', 'KH KC', 'QS JD', 'JC QH', '5S 6D', '5H 6C',
-          '2S 3D', 'AD 2H'],
-        // a hand repeated long after, among hands sharing one of its ranks
-        ['QS 7D', 'QH QC', '7S 7H', 'QD 8S', '6C 7C', 'KS QC', '7D AS', '2H QS', '7H 3C', 'QC 9D', '4S 7S', 'JH QD',
-          'QD 7C', '7H 7D'],
-        ['5C 5D'],
-      ],
-      nRandom: 4, seed: 190,
-    }),
-  },
-  {
     id: 'times-tables',
     unlockAfter: 'casino-numbers',
     title: 'Times Tables',
@@ -2306,6 +2266,36 @@ export const LEVELS = [
         one('4S 3S JS 2S 2S 6S TS 7S'),
       ],
       nRandom: 4, seed: 185,
+    }),
+  },
+  {
+    id: 'twice-shy',
+    unlockAfter: 'mirror-image',
+    title: 'Twice Shy',
+    difficulty: 9,
+    story: [
+      'The Marchetti twins have each brought a deck of their own again, and the Owner is tired of paying twice for the same card. Tonight the twins play five-card hands side by side, one each per deal, and every hand is paid out, less any card that turns up more than once over the whole night.',
+      'Both copies of such a card go to the house, whichever twin played them and however many deals apart. A hand that loses all five pays nothing. The twins call it double jeopardy; the Owner calls it bookkeeping.',
+    ],
+    brief: 'Two players, five-card hands, one each per deal, each from their own deck. Pay out every hand without the cards played more than once tonight (by either player, in any hand); a hand with nothing left pays nothing.',
+    handSize: 5,
+    floor: floorOf(hexRect(0, 8, -8, 11), H5),
+    fixed: H5,
+    croupiers: paletteThrough('hand'),
+    warRules: ALL,
+    specialCards: ['?', '??', '$', '$$'],
+    expected: onceOnly,
+    tests: dealtTests({
+      deal: (rand, n) => twoDeckDeals(rand, n, 4),
+      fixed: [
+        ['AS 2S 3S 4S 5S', '5S 4S 3S 2S AS', 'KD QD JD TD 9D', 'KD QH 7C 2D 9D', '7S 7D 7C 7H 8S', '3C 4H 5D 6S 2C'],
+        // cards played again deals later
+        ['2H 3H 4H 5H 6H', 'JS QS KS AC 2C', '7H 8H 9H TH JH', '9C TC JC QC KC', 'AD 2D 3D 4D 5D', '6H 2H AD 6D 7D',
+          '6C 7C 8C 9S TS', 'JH 8D 5C 4C 3C'],
+        // nothing in common: every hand is paid whole
+        ['AS KH 2D QC 3S', 'JH 4D TC 5S 9H'],
+      ],
+      nRandom: 4, seed: 182,
     }),
   },
   {
@@ -2371,33 +2361,43 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'twice-shy',
-    unlockAfter: 'mirror-image',
-    title: 'Twice Shy',
+    id: 'first-sighting',
+    unlockAfter: 'four-of-a-kind',
+    title: 'First Sighting',
     difficulty: 10,
     story: [
-      'The Marchetti twins have each brought a deck of their own again, and the Owner is tired of paying twice for the same card. Tonight the twins play five-card hands side by side, one each per deal, and every hand is paid out, less any card that turns up more than once over the whole night.',
-      'Both copies of such a card go to the house, whichever twin played them and however many deals apart. A hand that loses all five pays nothing. The twins call it double jeopardy; the Owner calls it bookkeeping.',
+      'The mayor has taken up birdwatching, and brought the habit to the tables. Tonight he plays two-card hands from the big shoe, and the house pays a hand the first time its two ranks are seen together tonight. After that, that combination is old news.',
+      'Suits don\'t count, and neither does the order: a 7 with an 8 is the same sighting as an 8 with a 7, whatever their suits. A pair is a combination of its own, so the first 7-7 of the night is paid, and so is the first 7-8. The mayor keeps the tally on a napkin, and has already ordered a second napkin.',
     ],
-    brief: 'Two players, five-card hands, one each per deal, each from their own deck. Pay out every hand without the cards played more than once tonight (by either player, in any hand); a hand with nothing left pays nothing.',
-    handSize: 5,
-    floor: floorOf(hexRect(0, 8, -8, 11), H5),
-    fixed: H5,
+    brief: 'Two-card hands. Pay out every hand whose two ranks (suits and order don\'t matter; a pair counts as its own combination) haven\'t been played together in an earlier hand tonight.',
+    handSize: 2,
+    floor: floorOf(hexRect(-3, 6, -8, 7), FS),
+    fixed: FS,
     croupiers: paletteThrough('hand'),
     warRules: ALL,
     specialCards: ['?', '??', '$', '$$'],
-    expected: onceOnly,
+    pays: firstSighting,
     tests: dealtTests({
-      deal: (rand, n) => twoDeckDeals(rand, n, 4),
+      deal: (rand, n) => sightingDeals(rand, n, 12),
+      // (Tests are kept to 14 hands or fewer: a machine's scan takes longer
+      // as the night goes on, and after the last hand nothing is dealt or
+      // paid for several scans, which must stay well inside STALL_ROUNDS.)
       fixed: [
-        ['AS 2S 3S 4S 5S', '5S 4S 3S 2S AS', 'KD QD JD TD 9D', 'KD QH 7C 2D 9D', '7S 7D 7C 7H 8S', '3C 4H 5D 6S 2C'],
-        // cards played again deals later
-        ['2H 3H 4H 5H 6H', 'JS QS KS AC 2C', '7H 8H 9H TH JH', '9C TC JC QC KC', 'AD 2D 3D 4D 5D', '6H 2H AD 6D 7D',
-          '6C 7C 8C 9S TS', 'JH 8D 5C 4C 3C'],
-        // nothing in common: every hand is paid whole
-        ['AS KH 2D QC 3S', 'JH 4D TC 5S 9H'],
+        // each edge case: reversed, pairs, a shared rank, aces at both ends
+        ['7S 8D', '8C 7H', '7D 7C', '7H 7S', '8S 8H', 'AS KD', 'KC AH', 'AD 2S', '2H AC', 'AH AD', 'KS QD', 'QC KH', 'QS QD'],
+        ['JS QH', 'QC JD', '3S 4D', '4C 5H', '3H 5S', '5D 3C', '9S 9D', 'TS 9H', '9C TD', '2S 2D', '2C 2H', '6S 4D', '4H 6C'],
+        // seven new hands back to back, then seven repeats back to back
+        ['AS 2D', '3C 4H', '5S 6D', '7C 8H', '9S TD', 'JC QH', 'KS AD', '2H AC', '4D 3S', '6H 5C', '8D 7S', 'TS 9H',
+          'QD JS', 'AH KC'],
+        // new and repeated hands alternating, repeats straight after
+        ['AS 2D', '2C AH', '3S 3D', '3H 3C', '4S 9D', '9C 4H', 'KS KD', 'KH KC', 'QS JD', 'JC QH', '5S 6D', '5H 6C',
+          '2S 3D', 'AD 2H'],
+        // a hand repeated long after, among hands sharing one of its ranks
+        ['QS 7D', 'QH QC', '7S 7H', 'QD 8S', '6C 7C', 'KS QC', '7D AS', '2H QS', '7H 3C', 'QC 9D', '4S 7S', 'JH QD',
+          'QD 7C', '7H 7D'],
+        ['5C 5D'],
       ],
-      nRandom: 4, seed: 182,
+      nRandom: 4, seed: 190,
     }),
   },
   {
@@ -2515,11 +2515,11 @@ const PAR = {
   'punto-banco': { croupiers: 24, rounds: 2645 },
   'split-the-difference': { croupiers: 28, rounds: 1504 },
   'last-in-first-out': { croupiers: 20, rounds: 835 },
-  'first-sighting': { croupiers: 29, rounds: 6042 },
   'times-tables': { croupiers: 34, rounds: 3720 },
+  'twice-shy': { croupiers: 36, rounds: 1145 },
   'showdown': { croupiers: 43, rounds: 296 },
   'follow-suit': { croupiers: 38, rounds: 824 },
-  'twice-shy': { croupiers: 36, rounds: 1145 },
+  'first-sighting': { croupiers: 29, rounds: 6042 },
   'carry-the-one': { croupiers: 75, rounds: 2046 },
   'solitaire': { croupiers: 662, rounds: 38580 },
 };

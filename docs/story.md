@@ -245,11 +245,11 @@ regulation; Four Sevens does).
 | Punto Banco | Hit Me | Sal brings baccarat from out of town; naturals pay, and Dmitri won't keep the score |
 | Split the Difference | Casino Numbers | the bottom dealer and his cousin settle up |
 | Last In, First Out | Three Apart and The Rest of the Deck | the cloakroom's new attendant |
-| First Sighting | Four of a Kind | the mayor takes up birdwatching at the tables |
 | Times Tables | Casino Numbers | Dmitri finds the multiplication sheet |
+| Twice Shy | Mirror Image | the twins again; the Owner won't pay twice |
 | Showdown | Mirror Image | Sal and Dmitri settle things at the table |
 | Follow Suit | Showdown | Sal's uncle brings the family's trick-taking game, played without aces since a wedding |
-| Twice Shy | Mirror Image | the twins again; the Owner won't pay twice |
+| First Sighting | Four of a Kind | the mayor takes up birdwatching at the tables |
 | Carry the One | Times Tables | two-digit casino numbers; totals of three cards |
 | Solitaire | Déjà Vu and Twenty-One Card Trick | an envelope for the new Owner: a deck as a key, and a message in cards; Old Thursday knows the cipher |
 
