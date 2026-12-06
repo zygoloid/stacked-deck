@@ -1257,7 +1257,7 @@ export function openEditor(root, ctx, level) {
 
   // On a floor with `letters`, a short hand's letters (the Solitaire cipher's).
   const letterTag = (hand) => {
-    const t = level.letters && hand.length <= 3 ? handLetters(hand) : null;
+    const t = level.letters && hand.length <= 3 ? handLetters(hand, level.letters) : null;
     return t ? h('span', { class: 'letter-tag', title: 'This hand as letters' }, t) : null;
   };
   // A payout's desk, on a floor with labelled desks.
@@ -1400,7 +1400,7 @@ export function openEditor(root, ctx, level) {
       }
       // The expected payouts read as a message, letter by letter as they are
       // paid (a sealed test's unpaid letters are blanks).
-      const message = level.letters ? expected.map((p) => handLetters(payoutHand(p))) : [];
+      const message = level.letters ? expected.map((p) => handLetters(payoutHand(p), level.letters)) : [];
       if (message.length && message.every(Boolean)) {
         parts.push(h('div', { class: 'message', title: sealed ? 'The payouts so far as letters' : 'The expected payouts as letters' },
           message.map((t, i) => h('span', { class: matched[i] ? 'got' : '' }, sealed && !matched[i] ? '·'.repeat(t.length) : t))));

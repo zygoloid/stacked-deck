@@ -307,18 +307,22 @@ must also arrive in the order listed: the n-th payout must match the n-th
 expected hand (the UI marks such a floor "payout order matters").
 On a floor with labelled desks an expected payout is `{ desk, hand }`, and a
 payout matches only at that desk (`payoutKey` in `src/engine.js`).
-On a floor with `letters: true` (the Solitaire cipher's) the tests panel shows
-each hand of up to three cards as letters, by the cipher's mapping (clubs and
-hearts A..K are A..M, diamonds and spades A..K are N..Z, special cards have
-none; `cardLetter` in `src/ui/dom.js`), and an `expected` floor's payouts as a
-message, each letter lit once it is paid. It is display only: the rules and
-scoring are unchanged.
-On a `sealed` floor the tests panel shows only the first test's expected
-payouts, as an example to debug against: every other test's (and every check
-deal's) are face down, and their letters blank, until they are paid, so
-what a message says is found out by solving the floor. The rules and scoring
-are unchanged, and a wrong payout is still flagged; the failure notes give
-only how many sealed payouts were never paid.
+On a floor with `letters: true` (26-letter uppercase: clubs and hearts A..K are
+`A..M`, diamonds and spades A..K are `N..Z`) or `letters: 52` (52-letter mixed
+case on `Solitaire`: clubs `A..M`, diamonds `N..Z`, hearts `a..m`, spades
+`n..z`; special cards have none; `cardLetter` in `src/ui/dom.js`), the tests
+panel shows each hand of up to three cards as letters and an `expected` floor's
+payouts as a message, each letter lit once it is paid. It is display only: the
+rules and scoring are unchanged.
+On a `sealed` floor, before the floor is solved, the tests panel shows only the
+first test's expected payouts as an example to debug against: every other
+test's (and every check deal's) are face down, and their letters blank, until
+they are paid, so what a message says is found out by solving the floor. Once
+solved, the results dialog decodes the sealed messages letter by letter, the
+editor unseals Tests 2+, and the floor's story screen displays the decoded
+messages for re-reading. The rules and scoring are unchanged, and a wrong
+payout is still flagged; the failure notes give only how many sealed payouts
+were never paid.
 
 **When a run stops** (`Run` in `src/engine.js`). The only irreversible
 events are **progress**: a player handing over a hand, or a payout. A run

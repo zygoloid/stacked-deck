@@ -3720,7 +3720,7 @@ try {
       await page.evaluate(({ cells, xmasCells }) => {
         localStorage.setItem('stacked-deck-v1', JSON.stringify({
           levels: {
-            solitaire: { solved: true, solutions: [{ cells, croupiers: cells.length, rounds: 36363, at: 1, rules: 11 }] },
+            solitaire: { solved: true, solutions: [{ cells, croupiers: cells.length, rounds: 36367, at: 1, rules: 11 }] },
             'advent-christmas-post': { solved: true, cells: xmasCells },
           },
         }));
@@ -3740,8 +3740,8 @@ try {
       await page.goto(`${base}#/level/solitaire/story`);
       await page.waitForSelector('.story-decoded');
       const solStoryText = await page.textContent('.story-decoded');
-      check(/IAMOLDTHURSDAYTHEFIRSTOWNER/.test(solStoryText) && /DMITRIKEPTTHEBOOKSIKEPTTHEKEY/.test(solStoryText) &&
-        /LOOKBEHINDTHEBARFROMOPENINGNIGHT/.test(solStoryText), 'solved Solitaire story screen lists all three decoded messages');
+      check(/IAmOldThursdayTheFirstOwner/.test(solStoryText) && /DmitriKeptTheBooksIKeptTheKey/.test(solStoryText) &&
+        /LookBehindTheBarFromOpeningNight/.test(solStoryText), 'solved Solitaire story screen lists all three decoded messages');
       if (shots) {
         await page.locator('.story-decoded').scrollIntoViewIfNeeded();
         await page.screenshot({ path: join(shots, '14a-solitaire-story.png') });
@@ -3755,15 +3755,32 @@ try {
         'Epilogue & credits opens the epilogue story panel');
       await page.click('button:has-text("Roll credits")');
       await page.waitForSelector('svg.credits-board');
-      await page.waitForSelector('.credit-slot.got', { timeout: 5000 });
-      const liveFirst = await page.textContent('.credit-slot.got .credit-letter');
+      await page.waitForSelector('.credits-decode .credit-slot.got', { timeout: 5000 });
+      const liveFirst = await page.textContent('.credits-decode .credit-slot.got .credit-letter');
       check(liveFirst === 'S', `credits decode live from the player's Solitaire machine (first letter: "${liveFirst}")`);
       await page.click('.credits-skip');
-      const decoded = await page.$$eval('.credit-slot .credit-letter', (els) => els.map((e) => e.textContent).join(''));
-      check(decoded === 'STACKEDDECKBYRICHARDSMITHBUILTUSINGCLAUDEANDGEMINI', `credits decode full opening cards and letters ("${decoded.slice(0, 25)}…")`);
-      check(/Bruce Schneier/.test(await page.textContent('.credits-roll')) && /Neal Stephenson/.test(await page.textContent('.credits-roll')) && /Wolff Dobson/.test(await page.textContent('.credits-roll')),
-        'credits roll names Schneier, Stephenson and Wolff Dobson');
-      if (shots) await page.screenshot({ path: join(shots, '14-credits.png') });
+      const decoded = await page.$$eval('.credits-decode .credit-slot .credit-letter', (els) => els.map((e) => e.textContent).join(''));
+      check(decoded === 'StackedDeckbyRichardSmithBuiltusingClaudeandGemini', `credits decode full mixed-case opening cards and letters ("${decoded.slice(0, 25)}…")`);
+      if (shots) { await page.waitForTimeout(250); await page.screenshot({ path: join(shots, '14-credits.png') }); }
+      // Scroll down the credits roll so every card-flipping line — including Thanks for playing — activates and finishes.
+      await page.evaluate(async () => {
+        for (const el of document.querySelectorAll('.credits-roll .credit-line')) {
+          el.scrollIntoView({ block: 'center' });
+          await new Promise((r) => setTimeout(r, 40));
+        }
+      });
+      await page.waitForFunction(
+        () => document.querySelectorAll('.credit-line.thanks .credit-slot:not(.got)').length === 0,
+        null,
+        { timeout: 5000 },
+      );
+      const rollAria = await page.$$eval('.credits-roll .credit-line', (els) => els.map((e) => e.getAttribute('aria-label')).join(' | '));
+      const thanksGot = await page.$$eval('.credit-line.thanks .credit-word', (ws) =>
+        ws.map((w) => [...w.querySelectorAll('.credit-slot.got .credit-letter')].map((e) => e.textContent).join('')).join(' '));
+      check(/Bruce Schneier/.test(rollAria) && /Neal Stephenson/.test(rollAria) && /Wolff Dobson/.test(rollAria) &&
+        thanksGot === 'Thanks for playing',
+        `credits roll animates all credit lines with cards and ends with "${thanksGot}"`);
+      if (shots) await page.screenshot({ path: join(shots, '14c-credits-fin.png') });
       await page.click('button:has-text("Visit the floor")');
       await page.waitForSelector('.deck-tab.floor.on');
       check(await page.locator('.deck.floor a.tile').count() === FLOOR_LEVELS.length,

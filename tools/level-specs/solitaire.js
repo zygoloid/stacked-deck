@@ -57,12 +57,12 @@
 //    card t is burned off and looked up (14 - r hearts) with a dispenser for
 //    40 - 13s cards: 54 - v(t) cards over the rest, and Deal's place 53 is
 //    the output card o (a joker t gives one card: place 53 is the bottom
-//    card). o is looked up for its letter k: 29 - k cards (14 - r hearts, and
-//    15 for clubs and hearts or 2 for diamonds and spades, a ? in each); the
-//    cipher card c for c + 1 (r clubs, and 14 or 1). [c + 1, 29 - k, $,
-//    ruler], dealt, pays place 56: ruler[25 - c + k], the letter c - k. A
-//    joker o (its War against an ace wins) sends no letter: a joker query
-//    releases the c-station's master without a cipher card.
+//    card). o is looked up for its letter k (1..52): 55 - k cards (14 - r
+//    hearts, and 41 - 13s with a ? in each); the cipher card c for c + 1
+//    (r clubs, and 1 + 13s). [c + 1, 55 - k, ruler], dealt round 52 places,
+//    lands ruler[(46 - c + k) mod 52] on top of place 51, and Burn pays that
+//    top card: the letter c - k. A joker o (its War against an ace wins) sends
+//    no letter: a joker query releases the c-station's master without a cipher card.
 //  The lookups share one table: 182 cards, r clubs and 14 - r hearts of
 //    each rank r, which goes round a central ring through four stations (b,
 //    t and o along the top leg, c returning along the bottom leg) and is
@@ -358,10 +358,12 @@ function countMod() {
 // loop) on the east and the table's store on the south-west of the ring.
 
 const RANKS = 'A23456789TJQK';
-const card = (p) => RANKS[(p - 1) % 13] + (p <= 13 ? 'C' : 'D');
-// Decryption ruler: [C(c+1), K(29-k), $, ruler] is dealt; place 56 is
-// ruler[25 - c + k], the plaintext letter c - k.
-const RULER = Array.from({ length: 51 }, (_, i) => card((((24 - i) % 26) + 26) % 26 + 1));
+const card = (p) => RANKS[(p - 1) % 13] + 'CDHS'[Math.floor((p - 1) / 13)];
+// Decryption ruler (52 cards, fed by Hand(52) on a repeating shoe):
+// [C(c + 1), K(55 - k), ruler] has P = 56 + c - k cards before ruler[0].
+// Dealing round 52 places puts ruler[(47 - c + k) mod 52] on top of place 51
+// (each later card dealt to a side lands on top), and Burn pays that top card.
+const RULER = Array.from({ length: 52 }, (_, j) => card((((46 - j) % 52) + 52) % 52 + 1));
 
 function eastMod() {
   const nodes = {
@@ -373,21 +375,23 @@ function eastMod() {
     GR2: c([12, -9], 'gather'), DLR: c([13, -8], 'deal', { out: { to: [] }, dealLen: 60, needsDrop: true }),
     // key letter (north-east, above O = [14, 2])
     OT2: c([13, 0], 'war', { rule: 'high' }), OTA2: shoe([12, 0], 'AS'),
-    SUH2: c([19, -2], 'suits'), SUO: c([17, -4], 'suits'),
-    KM: c([22, -6], 'pass'), GK: c([21, -2], 'gather'),
+    SUH2: c([18, -1], 'suits'), SUO: c([17, -5], 'suits'),
+    KM: c([22, -5], 'pass'), GK: c([22, -2], 'gather'),
     JF: c([17, 3], 'war', { rule: 'high' }), JFA: shoe([18, 3], 'AS'),
     // cipher intake and gate (east)
     SRC: { at: [22, 0], kind: 'source', out: SE }, RT: c([22, 1], 'straight'),
     XG: c([21, 4], 'war', { rule: 'high' }),
     // cipher letter + decryption (south-east, below C = [16, 6])
-    SUC2: c([13, 8], 'suits'), SUC: c([11, 10], 'suits'),
-    CM: c([17, 11], 'pass'), GC: c([17, 9], 'gather'),
-    GD1: c([19, 9], 'gather'), GD2: c([21, 9], 'gather'),
-    DLD: c([22, 9], 'deal', { out: { to: [] }, dealLen: 60, needsDrop: true }),
+    SUC2: c([15, 8], 'suits'), SUC: c([11, 11], 'suits'),
+    CM: c([16, 11], 'pass'), GC: c([17, 9], 'gather'),
+    GD1: c([19, 9], 'gather'), GD2: c([20, 9], 'gather'),
+    DLD: c([21, 9], 'deal', { out: { to: [] }, dealLen: 52, needsDrop: true }),
+    BD: c([22, 9], 'burn'),
     DESK: { at: [23, 9], kind: 'payout' },
   };
   const links = [];
   const mp = stack(nodes, links, 'MP', [2, -11], [1, -11], ['??', '$']);
+  const rl = stack(nodes, links, 'RL', [20, 11], [20, 10], RULER);
   links.push(
     ['DUPD', 'a', 'GMP'], [...mp, 'GMP', 'under'],
     ['DUPD', 'b', 'BT'], ['BT', 'rest', 'GR2', 'under'], ['BT', 'burn', 'OT'], ['OTA', null, 'OT', 'dealer'],
@@ -398,11 +402,9 @@ function eastMod() {
     ['JFA', null, 'JF', 'dealer'],
     ['SRC', null, 'RT'], ['RT', 'yes', 'XG'], ['XG', 'dwin', 'GD1', 'under'],
     ['SUC2', 'C', 'GC'], ['CM', 'out', 'GC', 'under'], ['GC', 'out', 'GD1'],
-    ['DLD', [56], 'DESK'],
+    ['GD1', 'out', 'GD2'], [...rl, 'GD2', 'under'], ['GD2', 'out', 'DLD'],
+    ['DLD', [51], 'BD'], ['BD', 'burn', 'DESK'],
   );
-  // the ruler: a dispenser triggered by the count pile
-  const rl = dispenser(nodes, links, 'RW', [19, 10], ['$', ...RULER]);
-  links.push(['GD1', 'out', 'RW'], ['RW', 'win', 'GD2'], [...rl.out, 'GD2', 'under'], ['GD2', 'out', 'DLD']);
   // stations t, o (top leg, flowing east, outputs north) and c (bottom leg, flowing west, outputs south)
   const st = stationNodes('T', [3, 2], { mirror: 'v' });
   const so = stationNodes('O', [14, 2], { mirror: 'v' });
@@ -420,17 +422,16 @@ function eastMod() {
     const d = dispenser(nodes, links, `TW${s}`, tPos[i], ['$', ...Array(39 - 13 * i).fill('2S')]);
     links.push(['SUT', s, d.war], [...d.out, 'TM']);
   });
-  // o: 29 - k cards (with a ? in each): 14 - r hearts, and 15 for clubs
-  // and hearts, 2 for diamonds and spades; c: c + 1 cards: r clubs, and 13
-  // more for diamonds and spades, 1 for clubs and hearts.
-  for (const [pre, su, mm, big, small, pos14, pos1, extra] of [
-    ['O', 'SUO', 'KM', ['C', 'H'], ['D', 'S'], [18, -8], [18, -6], ['?']],
-    ['C', 'SUC', 'CM', ['D', 'S'], ['C', 'H'], [13, 11], [13, 13], []],
-  ]) {
-    const d14 = dispenser(nodes, links, `${pre}W14`, pos14, ['$', ...extra, ...Array(13).fill('2S')]);
-    const d1 = dispenser(nodes, links, `${pre}W1`, pos1, ['$', ...extra]);
-    links.push([su, big, d14.war], [su, small, d1.war], [...d14.out, mm], [...d1.out, mm]);
-  }
+  // o: 55 - k cards (with a ? in each): 14 - r hearts, and 41 - 13s ($ + ? + 39 - 13s);
+  // c: c + 1 cards: r clubs, and 1 + 13s ($ + 13s).
+  const oPos = [[19, -9], [19, -7], [19, -5], [19, -3]];
+  const cPos = [[13, 15], [13, 13], [13, 11], [13, 9]];
+  ['C', 'D', 'H', 'S'].forEach((s, i) => {
+    const od = dispenser(nodes, links, `OW${s}`, oPos[i], ['$', '?', ...Array(39 - 13 * i).fill('2S')]);
+    links.push(['SUO', s, od.war], [...od.out, 'KM']);
+    const cd = dispenser(nodes, links, `CW${s}`, cPos[i], ['$', ...Array(13 * i).fill('2S')]);
+    links.push(['SUC', s, cd.war], [...cd.out, 'CM']);
+  });
   // the store, merged into the ring after the c-station
   Object.assign(nodes, {
     SSH: shoe([1, 9], storeDeck(), { once: true }), SH13: c([2, 9], 'hand', { n: 13 }),

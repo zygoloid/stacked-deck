@@ -341,14 +341,18 @@ console.log('advent unlocking ok');
   assert.ok(isFloorUnlocked(into), 'loading a save file restores the post-epilogue floor unlock');
   delete globalThis.location;
 
-  // Sealed fixed-test messages extract cleanly for Solitaire and Christmas Post.
-  const { sealedMessagesOf } = await import('../src/ui/dom.js');
+  // Sealed fixed-test messages extract cleanly for Solitaire (52-letter) and Christmas Post (26-letter).
+  const { sealedMessagesOf, letterCard } = await import('../src/ui/dom.js');
+  const alpha52 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  assert.strictEqual([...alpha52].map((ch) => cardLetter(letterCard(ch), 52)).join(''), alpha52,
+    '52-letter card mapping round-trips every uppercase and lowercase ASCII letter');
+  assert.strictEqual(letterCard('&'), null, 'non-letters have no playing card');
   const solLv = BONUS.find((l) => l.id === 'solitaire');
   const solMsgs = sealedMessagesOf(solLv);
   assert.deepStrictEqual(solMsgs.map((m) => m.plain), [
-    'IAMOLDTHURSDAYTHEFIRSTOWNER',
-    'DMITRIKEPTTHEBOOKSIKEPTTHEKEY',
-    'LOOKBEHINDTHEBARFROMOPENINGNIGHT',
+    'IAmOldThursdayTheFirstOwner',
+    'DmitriKeptTheBooksIKeptTheKey',
+    'LookBehindTheBarFromOpeningNight',
   ], 'Solitaire exposes its three sealed story messages');
   assert.ok(solMsgs.every((m) => m.cipher.length === m.plain.length && m.cipher !== m.plain), 'ciphertexts match plaintext lengths');
   const xmas = ADVENT.find((l) => l.id === 'advent-christmas-post');
@@ -358,7 +362,7 @@ console.log('advent unlocking ok');
   const solRef = (await import('../solutions/levels/solitaire.js')).default.cells;
   const wantText = DECODED_ROWS.flatMap((r) => r.words).join('');
   const { inputs, expected } = solitaireCreditsDeal(wantText);
-  assert.strictEqual(expected.map(cardLetter).join(''), wantText);
+  assert.strictEqual(expected.map((c) => cardLetter(c, 52)).join(''), wantText);
   const res = runTest({ cells: [...solLv.fixed, ...solRef] }, inputs, solLv);
   assert.ok(res.ok, `Solitaire reference decodes the credits deal (stop: ${res.stop})`);
 }

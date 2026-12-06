@@ -732,13 +732,11 @@ function sightingDeals(rand, nTests, per) {
   });
 }
 
-// Solitaire (Bruce Schneier's cipher, in this game's cards): clubs A-K
-// are 1-13, diamonds 14-26, hearts 27-39, spades 40-52, either joker 53;
-// joker A is '?', joker B '??'. Letters A..Z are 1..26; a card's letter is
-// its value mod 26 (26: Z).
+// Solitaire (Bruce Schneier's cipher, extended to 52 letters across all four
+// suits): clubs A-K are 1-13 (A-M), diamonds 14-26 (N-Z), hearts 27-39 (a-m),
+// spades 40-52 (n-z), either joker 53; joker A is '?', joker B '??'.
 const solValue = (c) => (c === '?' || c === '??' ? 53 : 'CDHS'.indexOf(c[1]) * 13 + RANKS.indexOf(c[0]) + 1);
-const letterOf = (c) => ((solValue(c) - 1) % 26) + 1;
-const cardOfLetter = (n) => RANKS[(n - 1) % 13] + (n <= 13 ? 'C' : 'D');
+const cardOfLetter = (n) => RANKS[(n - 1) % 13] + 'CDHS'[Math.floor((n - 1) / 13)];
 function moveDown(deck, card, n) {
   const i = deck.indexOf(card);
   deck.splice(i, 1);
@@ -746,7 +744,7 @@ function moveDown(deck, card, n) {
   while (j > deck.length) j -= deck.length;
   deck.splice(j, 0, card);
 }
-// One keystream value (1..26), and the steps it took (a joker output takes
+// One keystream value (1..52), and the steps it took (a joker output takes
 // another); `deck` (54 cards, top first) is changed.
 function solNext(deck) {
   for (let steps = 1; ; steps++) {
@@ -757,31 +755,27 @@ function solNext(deck) {
     const v = solValue(deck[53]);
     if (v !== 53) deck.splice(0, deck.length, ...deck.slice(v, 53), ...deck.slice(0, v), deck[53]);
     const out = deck[solValue(deck[0])];
-    if (out !== '?' && out !== '??') return { k: ((solValue(out) - 1) % 26) + 1, steps };
+    if (out !== '?' && out !== '??') return { k: solValue(out), steps };
   }
 }
 function solDecrypt(key, cipher) {
   const deck = [...key, '?', '??'];
-  return cipher.map((c) => cardOfLetter(((letterOf(c) - solNext(deck).k - 1 + 52) % 26) + 1));
+  return cipher.map((c) => cardOfLetter(((solValue(c) - solNext(deck).k - 1 + 104) % 52) + 1));
 }
 function solEncrypt(key, plain) {
   const deck = [...key, '?', '??'];
-  return plain.map((c) => cardOfLetter(((letterOf(c) + solNext(deck).k - 1) % 26) + 1));
+  return plain.map((c) => cardOfLetter(((solValue(c) + solNext(deck).k - 1) % 52) + 1));
 }
 // The steps each of a message's first n letters takes.
 const solSteps = (key, n) => { const deck = [...key, '?', '??']; return Array.from({ length: n }, () => solNext(deck).steps); };
-const fromText = (t) => [...t].map((ch) => cardOfLetter(ch.charCodeAt(0) - 64));
+const letterNumOf = (ch) => { const c = ch.charCodeAt(0); return c <= 90 ? c - 64 : c - 70; };
+const fromText = (t) => [...t].map((ch) => cardOfLetter(letterNumOf(ch)));
 // A test: the key, then the message enciphered, a card per hand.
 const solTest = (key, text) => [key.join(' '), ...solEncrypt(key, fromText(text))];
-// Random tests: a shuffled key and a phrase from the list. A key whose
-// keystream outputs a joker for the phrase is shuffled again: a letter that
-// waits for two steps (as one in each fixed test does) takes the reference
-// machine up to about 850 rounds (STALL_ROUNDS is 1000), so random tests
-// and check deals keep to one step a letter. (The phrases are short, so
-// most keys pass.)
-const SOL_PHRASES = ['PLACEYOURBETS', 'NOMOREBETS', 'THEHOUSEPAYS', 'ACESHIGH', 'DEALMEIN', 'LADYLUCK',
-  'CASHINGOUT', 'HITME', 'DOUBLEDOWN', 'JACKPOT', 'ROYALFLUSH', 'BLACKJACK', 'HIGHROLLER', 'SNAKEEYES',
-  'LETITRIDE', 'FULLHOUSE', 'CUTTHEDECK', 'STACKEDDECK', 'THEBANKWINS', 'TWENTYONE'];
+// Random tests: a shuffled key and a phrase from the list.
+const SOL_PHRASES = ['PlaceYourBets', 'NoMoreBets', 'TheHousePays', 'AcesHigh', 'DealMeIn', 'LadyLuck',
+  'CashingOut', 'HitMe', 'DoubleDown', 'Jackpot', 'RoyalFlush', 'Blackjack', 'HighRoller', 'SnakeEyes',
+  'LetItRide', 'FullHouse', 'CutTheDeck', 'StackedDeck', 'TheBankWins', 'TwentyOne'];
 function solitaireDeals(rand, nTests) {
   return Array.from({ length: nTests }, () => {
     const text = SOL_PHRASES[Math.floor(rand() * SOL_PHRASES.length)];
@@ -792,21 +786,20 @@ function solitaireDeals(rand, nTests) {
     return solTest(key, text).map((h) => h.split(' '));
   });
 }
-// The fixed tests, as ciphertext (the floor is sealed: only test 1's
-// payouts show before they are paid). Test 1 is Schneier's published
-// vector: the unkeyed deck (clubs, diamonds, hearts, spades, each ace to
-// king) turns EXKYIZSGEH into AAAAAAAAAA. Tests 2-4 are messages for the
+// The fixed tests (the floor is sealed: only test 1's payouts show before
+// they are paid). Test 1 is the unkeyed deck (clubs, diamonds, hearts,
+// spades, each ace to king) turning ExKyIzsgEh into AAAAAAAAAA (the 52-letter
+// counterpart of Schneier's EXKYIZSGEH). Tests 2-4 are messages for the
 // player (docs/campaign.md has them), each with its own key, a shuffle from
 // the seeded generator. Each key steps past a joker output once, and has a
 // step with a joker at the bottom after the triple cut (no count cut) and
 // one with a joker on top after it (the output is the bottom card).
 const UNKEYED = ['C', 'D', 'H', 'S'].flatMap((s) => RANKS.map((r) => r + s));
-const cipherTest = (key, text) => [key.join(' '), ...fromText(text)];
 const SOL_FIXED = [
-  cipherTest(UNKEYED, 'EXKYIZSGEH'),
-  cipherTest(shuffled(fullDeck(), rng(13)), 'IDWTHHEXAUKGESDATVCAMKANMXE'),
-  cipherTest(shuffled(fullDeck(), rng(198)), 'DGHVWCEMPPIZSIMYZEMCLWAJTWDVR'),
-  cipherTest(shuffled(fullDeck(), rng(534)), 'LCYECTKAQPNJIIHJDFJXVJLKUKJZCFYK'),
+  solTest(UNKEYED, 'AAAAAAAAAA'),
+  solTest(shuffled(fullDeck(), rng(13)), 'IAmOldThursdayTheFirstOwner'),
+  solTest(shuffled(fullDeck(), rng(198)), 'DmitriKeptTheBooksIKeptTheKey'),
+  solTest(shuffled(fullDeck(), rng(534)), 'LookBehindTheBarFromOpeningNight'),
 ];
 // Solitaire's player and desk, where the reference machine has them.
 const SOL = [source([16, 4], SE), desk([17, 13])];
@@ -2547,17 +2540,17 @@ export const LEVELS = [
     title: 'Solitaire',
     difficulty: 10,
     story: [
-      'Now that your floor can count, remember and compute anything put before it, the cage clerk unlocks the back of the safe and hands you the packet left in trust thirty winters ago, sealed with the same vintage ace of spades as your title deed: a worn fifty-two-card deck in no order anybody can name, and three pages of capital letters that read as nonsense. Across the room, Old Thursday looks up from Table 4 and stops smiling. It is Solitaire — a cipher built for a coat pocket of playing cards, leaving no codebook to steal and no machine to tap, though tired hands cannot run fifty-four cards through hundreds of cuts without a slip.',
-      'Tonight one player plays the key, the whole deck at once, then the message, a card at a time. The house puts its two jokers under the key, the monochrome joker first, and pays back the plain message a letter at a time, in its own clubs (A to M) and diamonds (N to Z). The night is over when the letters stop coming.',
+      'Now that your floor can count, remember and compute anything put before it, the cage clerk unlocks the back of the safe and hands you the packet left in trust thirty winters ago, sealed with the same vintage ace of spades as your title deed: a worn fifty-two-card deck in no order anybody can name, and three pages of scrambled letters that read as nonsense. Across the room, Old Thursday looks up from Table 4 and stops smiling. It is Solitaire — a cipher built for a coat pocket of playing cards, leaving no codebook to steal and no machine to tap, though tired hands cannot run fifty-four cards through hundreds of cuts without a slip.',
+      'Tonight one player plays the key, the whole deck at once, then the message, a card at a time. The house puts its two jokers under the key, the monochrome joker first, and pays back the plain message a letter at a time in its own cards: clubs (A to M) and diamonds (N to Z) for capitals, hearts (a to m) and spades (n to z) for small letters. The night is over when the letters stop coming.',
     ],
-    brief: 'One player. The first hand is the key, a deck of 52 cards; the house puts ? and then ?? under it (54 cards, top first). Every later hand is one card, a letter of the message. A card\'s value is its rank (ace 1 to king 13), plus 13 for diamonds, 26 for hearts, 39 for spades (A♣ is 1, K♠ 52); a joker is 53. Its letter is the value counted round the alphabet: 1 to 26 are A to Z, 27 is A again (A♣ and A♥ are A, K♦ and K♠ Z). For each letter, step the key deck: move ? one card down, then ?? two (a joker moving down from the bottom card goes under the top card instead); swap the cards above the upper joker with the cards below the lower one; then, unless the bottom card is a joker, move as many cards as its value from the top to just above the bottom card. Count down as many cards as the top card\'s value (53 for a joker), counting the top card first: the card after them is the output. If it is a joker, step again. Pay the message letter minus the output\'s letter, round the alphabet (A minus A is Z), as a house card: A to M are clubs and N to Z diamonds, ace to king. One card a letter, in order.',
+    brief: 'One player. The first hand is the key, a deck of 52 cards; the house puts ? and then ?? under it (54 cards, top first). Every later hand is one card, a letter of the message. A card\'s value is its rank (ace 1 to king 13), plus 13 for diamonds, 26 for hearts, 39 for spades (A♣ is 1, K♠ 52); a joker is 53. Values 1 to 26 are the capital letters A to Z (A♣ to K♣ are A to M, A♦ to K♦ N to Z), and 27 to 52 are the small letters a to z (A♥ to K♥ are a to m, A♠ to K♠ n to z). For each letter, step the key deck: move ? one card down, then ?? two (a joker moving down from the bottom card goes under the top card instead); swap the cards above the upper joker with the cards below the lower one; then, unless the bottom card is a joker, move as many cards as its value from the top to just above the bottom card. Count down as many cards as the top card\'s value (53 for a joker), counting the top card first: the card after them is the output. If it is a joker, step again. Pay the house card for the message card\'s value minus the output\'s value, round the 52 letters (A minus A is z, K♠). One card a letter, in order.',
     handSize: [1, 52],
     floor: floorOf(hexRect(-21, 20, -51, 52), SOL),
     fixed: SOL,
     croupiers: paletteThrough('hand'),
     warRules: ALL,
     specialCards: ['?', '??', '$', '$$'],
-    letters: true,
+    letters: 52,
     sealed: true,
     // A step takes the reference about 240 rounds and a letter that waits
     // for a joker output two steps: the usual 1000 would leave a player's
@@ -2634,7 +2627,7 @@ const PAR = {
   'first-sighting': { croupiers: 29, rounds: 6042 },
   'carry-the-one': { croupiers: 75, rounds: 2046 },
   'turing-machine': { croupiers: 159, rounds: 19727 },
-  'solitaire': { croupiers: 662, rounds: 36363 },
+  'solitaire': { croupiers: 705, rounds: 36367 },
 };
 // END PAR
 finishBonus(LEVELS, PAR);

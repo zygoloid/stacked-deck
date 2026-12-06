@@ -187,8 +187,7 @@ const followBy = ({ beats = (c, w, led) => c[1] === led && hv(c) > hv(w), desk =
 // Solitaire with something misread: `sol(opts)` decrypts the test (key,
 // then a card a letter) with the variations named in opts.
 const solV = (c) => (c === '?' || c === '??' ? 53 : 'CDHS'.indexOf(c[1]) * 13 + RANKS.indexOf(c[0]) + 1);
-const solL = (c) => ((solV(c) - 1) % 26) + 1;
-const solC = (n) => RANKS[(n - 1) % 13] + (n <= 13 ? 'C' : 'D');
+const solC = (n, mod = 52) => RANKS[(n - 1) % 13] + (mod === 26 ? (n <= 13 ? 'C' : 'D') : 'CDHS'[Math.floor((n - 1) / 13)]);
 function solMove(deck, card, n, o) {
   const i = deck.indexOf(card);
   deck.splice(i, 1);
@@ -198,6 +197,8 @@ function solMove(deck, card, n, o) {
   deck.splice(j, 0, card);
 }
 const sol = (o = {}) => (t) => {
+  const mod = o.mod26 ? 26 : 52;
+  const lv = (c) => ((solV(c) - 1) % mod) + 1;
   const deck = [...t[0], ...(o.jokersSwapped ? ['??', '?'] : ['?', '??'])];
   return t.slice(1).map(([c]) => {
     let k;
@@ -209,10 +210,10 @@ const sol = (o = {}) => (t) => {
       const v = solV(deck[53]);
       if (!o.noCount && v < 53) deck.splice(0, deck.length, ...deck.slice(v, 53), ...deck.slice(0, v), deck[53]);
       const out = deck[Math.min(53, solV(deck[0]) - (o.countFromOne ? 1 : 0))];
-      if (o.jokersPay || (out !== '?' && out !== '??')) { k = ((solV(out) - 1) % 26) + 1; break; }
+      if (o.jokersPay || (out !== '?' && out !== '??')) { k = ((solV(out) - 1) % mod) + 1; break; }
     }
-    const d = o.plus ? solL(c) + k : solL(c) - k;
-    return [solC(o.zIsA ? (((d % 26) + 26) % 26) + 1 : ((((d - 1) % 26) + 26) % 26) + 1)];
+    const d = o.plus ? lv(c) + k : lv(c) - k;
+    return [solC(o.zIsA ? (((d % mod) + mod) % mod) + 1 : ((((d - 1) % mod) + mod) % mod) + 1, mod)];
   });
 };
 
@@ -264,6 +265,7 @@ export const MUTANTS = {
     'the output is the card counted to': sol({ countFromOne: true }),
     'a joker output counts': sol({ jokersPay: true }),
     'a letter on (A minus A is A)': sol({ zIsA: true }),
+    '26-letter modulo instead of 52': sol({ mod26: true }),
   },
   // From the floor (chapter 1's and 2's old floors).
   'penny-ante': {

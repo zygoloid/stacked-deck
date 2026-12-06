@@ -236,12 +236,13 @@ prove your room of single-move croupiers is a universal pasteboard computer
 
 All bonus chains converge on **`Solitaire`** (`$$`), where the cage clerk
 hands over the thirty-year trust packet: a 52-card key deck and three sealed
-messages in Bruce Schneier's playing-card cipher. Running your `Solitaire`
-machine decodes Arthur Bell's three revelations live:
+messages in a 52-letter variant of Bruce Schneier's playing-card cipher
+(`A–M` clubs, `N–Z` diamonds, `a–m` hearts, `n–z` spades). Running your
+`Solitaire` machine decodes Arthur Bell's three revelations live:
 
-1. `IAMOLDTHURSDAYTHEFIRSTOWNER`
-2. `DMITRIKEPTTHEBOOKSIKEPTTHEKEY`
-3. `LOOKBEHINDTHEBARFROMOPENINGNIGHT`
+1. `IAmOldThursdayTheFirstOwner`
+2. `DmitriKeptTheBooksIKeptTheKey`
+3. `LookBehindTheBarFromOpeningNight`
 
 Clearing `Solitaire` opens the **Epilogue** (`#/epilogue`, *"Behind the Bar"*),
 where you pry open Floor 1's bolted mahogany bar — the one you only forbade
@@ -250,7 +251,8 @@ have — burn the thirty-year clearinghouse chits in the grate, retire your
 violet-ribbon typewriter under the counter, spread Arthur's early floor plans
 across the baize (unlocking **The floor** on the level select), and roll the
 **Credits** (`#/credits`), whose opening lines are decoded live by running
-your own `Solitaire` machine on screen.
+your own `Solitaire` machine on screen while the rest of the roll — ending in
+`Thanks for playing` — deals and flips its own 52-letter cards into view.
 
 | Level | After | Beat |
 |---|---|---|
