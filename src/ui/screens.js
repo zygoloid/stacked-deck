@@ -1,5 +1,5 @@
 // Level select, story and help screens.
-import { h, s, handEl, SPECIAL_FACE, SUIT_GLYPH, SUIT_NAME, uiScale } from './dom.js';
+import { h, s, handEl, SPECIAL_FACE, SUIT_GLYPH, SUIT_NAME, uiScale, sealedMessagesOf } from './dom.js';
 import { CROUPIERS, PORT_STYLE, chipLabel, sampleCell } from './croupiers.js';
 import { BONUS_SUITS } from '../levels.js';
 import { SPECIALS } from '../cards.js';
@@ -1202,6 +1202,8 @@ const chartIcon = () => s('svg', { class: 'chart-icon', viewBox: '0 0 16 16', wi
 export function storyScreen(root, ctx, level) {
   const backHash = isAdvent(level) ? '#/advent' : '#/';
   const backText = isAdvent(level) ? '← Advent calendar' : '← All floors';
+  const ls = ctx.save.levels[level.id];
+  const decoded = ls?.solved ? sealedMessagesOf(level) : [];
   const go = () => ctx.go(`#/level/${level.id}`);
   const onKey = (e) => {
     if (ctx.helpOpen() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1216,7 +1218,13 @@ export function storyScreen(root, ctx, level) {
       h('h1', {}, level.title),
       (level.story ?? []).map((p) => h('p', {}, p)),
       h('div', { class: 'story-brief' }, h('span', { class: 'stat-k' }, 'Tonight'), h('div', {}, level.brief ?? '')),
-      storyScore(ctx.save.levels[level.id], level.par),
+      decoded.length ? h('div', { class: 'story-brief story-decoded' },
+        h('span', { class: 'stat-k' }, decoded.length === 1 ? 'Decoded message' : 'Decoded messages'),
+        h('div', { class: 'decoded-list' }, decoded.map((m) =>
+          h('div', { class: 'decoded-row' },
+            h('span', { class: 'decoded-tag' }, `Test ${m.testNumber}`),
+            h('span', { class: 'decoded-text' }, h('span', { class: 'dec-ch got' }, m.plain)))))) : null,
+      storyScore(ls, level.par),
       h('div', { class: 'story-actions' },
         h('div', { class: 'story-back' },
           h('button', { class: 'btn ghost', onclick: () => ctx.go(backHash) }, backText),

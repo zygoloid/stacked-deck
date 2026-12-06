@@ -341,8 +341,20 @@ console.log('advent unlocking ok');
   assert.ok(isFloorUnlocked(into), 'loading a save file restores the post-epilogue floor unlock');
   delete globalThis.location;
 
-  // The credits deal actually decodes to DECODED_ROWS on the real Solitaire machine.
+  // Sealed fixed-test messages extract cleanly for Solitaire and Christmas Post.
+  const { sealedMessagesOf } = await import('../src/ui/dom.js');
   const solLv = BONUS.find((l) => l.id === 'solitaire');
+  const solMsgs = sealedMessagesOf(solLv);
+  assert.deepStrictEqual(solMsgs.map((m) => m.plain), [
+    'IAMOLDTHURSDAYTHEFIRSTOWNER',
+    'DMITRIKEPTTHEBOOKSIKEPTTHEKEY',
+    'LOOKBEHINDTHEBARFROMOPENINGNIGHT',
+  ], 'Solitaire exposes its three sealed story messages');
+  assert.ok(solMsgs.every((m) => m.cipher.length === m.plain.length && m.cipher !== m.plain), 'ciphertexts match plaintext lengths');
+  const xmas = ADVENT.find((l) => l.id === 'advent-christmas-post');
+  assert.deepStrictEqual(sealedMessagesOf(xmas).map((m) => m.plain), ['HAPPYCHRISTMAS'], 'Christmas Post exposes its sealed message');
+
+  // The credits deal actually decodes to DECODED_ROWS on the real Solitaire machine.
   const solRef = (await import('../solutions/levels/solitaire.js')).default.cells;
   const wantText = DECODED_ROWS.flatMap((r) => r.words).join('');
   const { inputs, expected } = solitaireCreditsDeal(wantText);

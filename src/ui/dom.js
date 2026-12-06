@@ -1,4 +1,6 @@
 // Tiny DOM helpers and card faces.
+import { expectedPayouts, payoutHand } from '../engine.js';
+
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 function apply(el, attrs, children, svg) {
@@ -83,6 +85,23 @@ export function cardLetter(c) {
 }
 // A hand's letters, or null if a card has none.
 export const handLetters = (hand) => (hand.every((c) => cardLetter(c)) ? hand.map(cardLetter).join('') : null);
+
+// Sealed fixed-test messages on a `sealed` + `letters` floor (tests 2..fixedCount;
+// test 1 is the unsealed example): [{ testNumber, cipher, plain }, ...].
+export function sealedMessagesOf(level) {
+  if (!level?.sealed || !level?.letters || !level.tests?.fixedCount) return [];
+  const out = [];
+  for (let i = 1; i < level.tests.fixedCount; i++) {
+    const inputs = level.tests[i];
+    if (!inputs) continue;
+    const plain = expectedPayouts(level, inputs).map((p) => handLetters(payoutHand(p)) ?? '').join('');
+    if (!plain) continue;
+    const rawCipher = inputs.filter((h) => h && h.length <= 4).map((h) => handLetters(h) ?? '').join('');
+    const cipher = rawCipher.slice(0, plain.length).padEnd(plain.length, '·');
+    out.push({ testNumber: i + 1, cipher, plain });
+  }
+  return out;
+}
 
 // A hand as a row of little HTML cards.
 export function handEl(hand, cls = '') {

@@ -40,6 +40,7 @@ export function dealtTests({ deal, fixed = [], nRandom = 4, seed = 1 }) {
   // (null: a missing hand, on a floor whose players have different numbers of hands)
   const tests = [...fixed.map((t) => t.map((h) => h && h.split(' '))), ...deal(rng(seed), nRandom)];
   Object.defineProperty(tests, 'deal', { value: deal });
+  Object.defineProperty(tests, 'fixedCount', { value: fixed.length });
   return tests;
 }
 

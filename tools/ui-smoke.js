@@ -2911,6 +2911,9 @@ try {
     check(nextBtn.includes(sorted.title), `Next on a bonus floor goes to the next open bonus floor ("${nextBtn}")`);
     await page.click('.modal-actions .btn:first-child');
     check(await page.locator('.paid.expected .e-item.ok').count() === nExp, 'every expected payout is ticked after the run');
+    await page.click('.test-chip:nth-child(2)');
+    check(await page.locator('.order-tag', { hasText: 'sealed' }).count() === 0 && await page.locator('.paid.expected .card.down').count() === 0 &&
+      !/·/.test(await page.textContent('.message').catch(() => '·')), 'clearing a sealed floor unseals its other tests');
 
     // Ordered floor: the right cards in the wrong order are rejected.
     await setSave({ ...(await getSave()), 'test-sorted': { cells: SOLUTIONS['test-sorted-wrong'] } });
@@ -3713,11 +3716,36 @@ try {
       await page.waitForSelector('.select');
       check(await page.locator('.epilogue-card').count() === 0 && await page.locator('.deck-tab.floor').count() === 0,
         'epilogue and the floor are locked before Solitaire is cleared');
-      await page.evaluate((cells) => {
+      const xmasRef = (await import(pathToFileURL(join(repo, 'solutions/levels/advent-christmas-post.js')).href)).default.cells;
+      await page.evaluate(({ cells, xmasCells }) => {
         localStorage.setItem('stacked-deck-v1', JSON.stringify({
-          levels: { solitaire: { solved: true, solutions: [{ cells, croupiers: cells.length, rounds: 38580, at: 1, rules: 11 }] } },
+          levels: {
+            solitaire: { solved: true, solutions: [{ cells, croupiers: cells.length, rounds: 36363, at: 1, rules: 11 }] },
+            'advent-christmas-post': { solved: true, cells: xmasCells },
+          },
         }));
-      }, solRef);
+      }, { cells: solRef, xmasCells: xmasRef });
+      await page.goto(base);
+      await page.goto(`${base}#/level/advent-christmas-post`);
+      await page.waitForSelector('svg.board');
+      await page.click('.speeds .sp:last-child');
+      await page.waitForSelector('.modal.results .res-decoded', { timeout: 10000 });
+      await page.click('.modal.results .res-decoded');
+      const xmasText = await page.textContent('.modal.results .res-decoded .decoded-text');
+      check(xmasText === 'HAPPYCHRISTMAS', `results modal decodes sealed message ("${xmasText}")`);
+      if (shots) await page.screenshot({ path: join(shots, '14b-decoded-modal.png') });
+      await page.click('.modal-actions .btn:first-child');
+      await page.click('.test-chip:nth-child(2)');
+      check((await page.textContent('.message')) === 'HAPPYCHRISTMAS', 'clearing a sealed cipher floor unseals Test 2 message in the editor');
+      await page.goto(`${base}#/level/solitaire/story`);
+      await page.waitForSelector('.story-decoded');
+      const solStoryText = await page.textContent('.story-decoded');
+      check(/IAMOLDTHURSDAYTHEFIRSTOWNER/.test(solStoryText) && /DMITRIKEPTTHEBOOKSIKEPTTHEKEY/.test(solStoryText) &&
+        /LOOKBEHINDTHEBARFROMOPENINGNIGHT/.test(solStoryText), 'solved Solitaire story screen lists all three decoded messages');
+      if (shots) {
+        await page.locator('.story-decoded').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: join(shots, '14a-solitaire-story.png') });
+      }
       await page.goto(base);
       await page.waitForSelector('.marquee-meta');
       check(await page.locator('.deck-tab.floor').count() === 0, 'clearing Solitaire alone keeps the floor closed until the epilogue');

@@ -2,7 +2,7 @@
 import {
   runTest, expectedPayouts, payoutHand, payoutDesk, MAX_FLOOR_CARDS, DIRS,
 } from '../engine.js';
-import { h, s, handEl, cardEl, fmtCards, uiScale, arrowEl, handLetters } from './dom.js';
+import { h, s, handEl, cardEl, fmtCards, uiScale, arrowEl, handLetters, sealedMessagesOf } from './dom.js';
 import { listField } from './listfield.js';
 import { stepper } from './stepper.js';
 import { formatList, SIDE_TEXT } from './listtext.js';
@@ -632,6 +632,34 @@ export function openEditor(root, ctx, level) {
     const tinker = coach.active();
     const unlockedBonus = BONUS.filter((b) => unlockIds(b).includes(level.id) &&
       unlockIds(b).every((id) => !!save.levels[id]?.solved) && !save.levels[b.id]?.solved);
+    const decoded = sealedMessagesOf(level);
+    const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let decodeTimer = 0;
+    const decodeSpans = [];
+    const finishDecode = () => {
+      clearTimeout(decodeTimer);
+      decodeTimer = 0;
+      for (const s of decodeSpans) {
+        if (s.done) continue;
+        s.done = true;
+        s.el.textContent = s.plain;
+        s.el.classList.add('got');
+      }
+    };
+    const decodedBlock = decoded.length ? h('div', {
+      class: 'res-decoded',
+      onclick: () => finishDecode(),
+    },
+    h('div', { class: 'res-bonus-head' },
+      h('span', { class: 'res-bonus-k' }, '★ ', decoded.length === 1 ? 'Sealed message decoded' : 'Sealed messages decoded')),
+    h('div', { class: 'decoded-list' }, decoded.map((m, rowIdx) =>
+      h('div', { class: 'decoded-row' },
+        h('span', { class: 'decoded-tag' }, `Test ${m.testNumber}`),
+        h('span', { class: 'decoded-text', 'aria-label': m.plain }, [...m.plain].map((ch, j) => {
+          const el = h('span', { class: `dec-ch${still ? ' got' : ''}` }, still ? ch : m.cipher[j]);
+          if (!still) decodeSpans.push({ el, plain: ch, rowIdx, done: false });
+          return el;
+        })))))) : null;
     // This run's score, marked against par (✓, −1, +1).
     const row = (label, v, best, parV, prevV) => {
       const m = parMark(v, parV);
@@ -641,7 +669,7 @@ export function openEditor(root, ctx, level) {
           prevV !== undefined && v < prevV ? h('span', { class: 'res-new' }, 'new best') : null),
         h('div', { class: 'res-sub' }, `best ${best}`, parV != null ? ` · par ${parV}` : ''));
     };
-    const close = () => { modal.replaceChildren(); coach.relight(); };
+    const close = () => { clearTimeout(decodeTimer); modal.replaceChildren(); coach.relight(); };
     modal.replaceChildren(h('div', { class: 'modal-back', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
       h('div', { class: 'modal results' },
         h('div', { class: 'res-suits' }, '♠ ♦ ♣ ♥'),
@@ -658,7 +686,7 @@ export function openEditor(root, ctx, level) {
               : 'You had already saved this machine. Click a point to load it.')),
           comparePlot({
             solutions: ls.solutions, par, current: findSolution(ls, machine()), fresh: found, freshIsNew: isNew,
-            onPick: (i) => { close(); loadSolution(i); }, height: 250,
+            onPick: (i) => { close(); loadSolution(i); }, height: decoded.length ? 185 : 250,
           })),
         unlockedBonus.length ? h('div', { class: 'res-bonus' },
           h('div', { class: 'res-bonus-head' },
@@ -672,12 +700,26 @@ export function openEditor(root, ctx, level) {
             floorBadge(b),
             h('span', { class: 'res-bonus-title' }, b.title),
             h('span', { class: 'res-bonus-arrow', 'aria-hidden': 'true' }, '→'))))) : null,
+        decodedBlock,
         h('div', { class: 'modal-actions' },
           h('button', { class: `btn${tinker ? ' gold' : ''}`, autofocus: tinker, onclick: () => { close(); leavePlay(); } }, 'Keep tinkering'),
           h('button', { class: 'btn', onclick: () => ctx.go(isAdvent(level) ? '#/advent' : '#/') }, isAdvent(level) ? 'Advent calendar' : 'All floors'),
           level.id === 'solitaire'
             ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go('#/epilogue') }, 'Epilogue →')
             : next ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go(`#/level/${next.id}/story`) }, `Next: ${next.title} →`) : null))));
+    if (decodeSpans.length) {
+      let idx = 0;
+      const step = () => {
+        if (!decodedBlock?.isConnected || idx >= decodeSpans.length) { decodeTimer = 0; return; }
+        const cur = decodeSpans[idx++];
+        cur.done = true;
+        cur.el.textContent = cur.plain;
+        cur.el.classList.add('got');
+        const nextRow = idx < decodeSpans.length && decodeSpans[idx].rowIdx !== cur.rowIdx;
+        decodeTimer = setTimeout(step, nextRow ? 140 : 22);
+      };
+      decodeTimer = setTimeout(step, 200);
+    }
     coach.relight();
     (modal.querySelector('.modal-actions .btn.gold') ?? modal.querySelector('.modal-actions .btn'))?.focus();
   }
@@ -1221,9 +1263,9 @@ export function openEditor(root, ctx, level) {
   // A payout's desk, on a floor with labelled desks.
   const deskTag = (d) => (d === undefined ? null : h('span', { class: 'desk-tag', title: `At desk ${DESK_NAMES[d]}` }, `→ ${DESK_NAMES[d]}`));
   // A payout ({ desk, hand } on a floor with labelled desks), with its desk.
-  // A floor with `sealed` shows only the first test's expected payouts; the
-  // other tests' (and the check deals') stay face down until paid.
-  const isSealed = (i) => !!level.sealed && i > 0;
+  // A floor with `sealed` shows only the first test's expected payouts before
+  // it is cleared; once cleared (or passed in this run), tests unseal.
+  const isSealed = (i) => !!level.sealed && i > 0 && !ls.solved && !runResults?.[i]?.ok;
   const sealedEl = (p) => h('span', { class: 'hand', title: 'Sealed: shown once paid' }, payoutHand(p).map(() => h('span', { class: 'card down' })));
   // An expected payout; on a floor that checks only some card places, the
   // cards in those places are marked.
@@ -1309,7 +1351,7 @@ export function openEditor(root, ctx, level) {
     const paidRows = t ? t.paid : [];
     const seats = level.fixed.filter((c) => c.kind === 'source' && c.seat !== undefined).length;
     const dealt = (i) => (f ? f.dealt(i) : false);
-    const shown = JSON.stringify([testIndex, st?.kind, st?.kind === 'wrong' ? [st.hand, st.desk] : null, st?.missing?.length,
+    const shown = JSON.stringify([testIndex, isSealed(testIndex), st?.kind, st?.kind === 'wrong' ? [st.hand, st.desk] : null, st?.missing?.length,
       inputs.map((_, i) => (dealt(i) ? 1 : 0)).join(''), pos, paidRows.map((p) => (p.ok ? 1 : 0)).join(''), t?.matched, t?.missing.length, playing]);
     if (shown === bodyKey && inputs === bodyInputs && sim === bodySim) return;
     bodyKey = shown;
