@@ -892,7 +892,7 @@ export const LEVELS = [
     title: 'Split Pot',
     difficulty: 2,
     story: [
-      'The Golden Palms has started splitting its pots, and your next typed note from upstairs refuses to let them have the novelty to themselves. Any five-card hand with a pair or better is paid out in two parts: first its biggest set, then everything else, each part as a hand of its own.',
+      'The Golden Palms has started splitting its pots, and the next violet-ribbon note from upstairs refuses to let them have the novelty to themselves. Any five-card hand with a pair or better is paid out in two parts: first its biggest set, then everything else, each part as a hand of its own.',
       'Two pair is one set of four cards; in a full house the set is the three of a kind and the pair goes with the rest. Hands without a pair pay nothing.',
     ],
     brief: 'Five-card hands. For every hand with a pair or better, pay out its largest set and the rest of the hand as two separate hands.',
@@ -914,7 +914,7 @@ export const LEVELS = [
     title: 'Checkerboard',
     difficulty: 3,
     story: [
-      'The Vellanis back red and the Kesslers back black, and tonight a mischievously drawn seating plan puts both crews at one table. Each six-card hand holds three red cards and three black, and your note on the tray orders the desk to pay every hand as a checkerboard: red, black, red, black, red, black, a red card on top.',
+      'The Vellanis back red and the Kesslers back black, and tonight an accident of the seating plan puts both crews at one table. Each six-card hand holds three red cards and three black, and the Owner\'s note on the tray orders the desk to pay every hand as a checkerboard: red, black, red, black, red, black, a red card on top.',
       'Neither family will have its own cards rearranged: the red cards must stay in the order they were dealt, and so must the black. The cashier checks the order of every card. Top-card War is still the law.',
     ],
     brief: 'Six-card hands, three red and three black. Pay out every hand with its colours alternating, a red card on top, the red cards in the order they were dealt and the black cards likewise (card order checked). (Top-card War only.)',
@@ -1026,7 +1026,7 @@ export const LEVELS = [
     title: 'Seven Heaven',
     difficulty: 4,
     story: [
-      'You type this week\'s Owner\'s note three sevens long and tuck it under the tray. A five-card hand with three or four sevens wins, and the note adds dryly that the house is not superstitious.',
+      'The Owner\'s violet-ribbon note this week is three sevens long. A five-card hand with three or four sevens wins, and the note adds dryly that the house is not superstitious.',
     ],
     brief: 'Five-card hands. Pay out every hand with three or four 7s.',
     handSize: 5,
@@ -1152,8 +1152,8 @@ export const LEVELS = [
     title: 'One Deck',
     difficulty: 5,
     story: [
-      'Inspectors from the bank trust that holds your lease have come in to audit the card room tonight. Your three-sevens game stands — a five-card hand with three or more sevens wins — while the trust allows only a single sealed pack on the floor.',
-      'Its shoe is bolted to the floorboards and deals that deck once, in new deck order. There are no other shoes. Your note on the tray remarks that the house is still not superstitious.',
+      'Inspectors from the blind bank trust that holds the building\'s lease have come in to audit the card room tonight. The Owner\'s three-sevens game stands — a five-card hand with three or more sevens wins — while the trust allows only a single sealed pack on the floor.',
+      'Its shoe is bolted to the floorboards and deals that deck once, in new deck order. There are no other shoes. The note on the tray remarks that the house is still not superstitious.',
     ],
     brief: 'Five-card hands. Pay out every hand with three or four 7s. No shoes: the only one is bolted down and deals one deck once, in new deck order (A♠ to K♠, A♦ to K♦, K♣ to A♣, K♥ to A♥).',
     handSize: 5,
@@ -1191,8 +1191,8 @@ export const LEVELS = [
     title: 'Penny Ante',
     difficulty: 5,
     story: [
-      'Old Thursday\'s pension has run short before the end of the month again, so tonight you slip a penny-ante note under the cash tray for Table 4: any card from the ace to the 4 wins.',
-      'At this table the ace counts low. Your note adds that the upstairs Owner can afford the pennies.',
+      'Old Thursday\'s pension has run short before the end of the month again, and that evening a penny-ante note turns up under the cash tray for Table 4: any card from the ace to the 4 wins.',
+      'At this table the ace counts low. The note adds that the house can afford the pennies.',
     ],
     brief: 'Pay out every ace, 2, 3 and 4.',
     handSize: 1,
@@ -1339,7 +1339,7 @@ export const LEVELS = [
     // The player and the desk may move within their own rooms, never across the wall.
     stayInRoom: true,
     story: [
-      'With the title deed in your name at last, you take a brass key to the upstairs counting room where the whole city imagined "the Owner" brooding. Nobody has sat up there in thirty winters — there is only a dry inkwell, an empty ledger rack, and the old dumbwaiter bolted into the wall between the upstairs tables and the downstairs cash desk.',
+      'With the real title deed in your name at last, you take the trust\'s brass key to the upstairs counting room where the whole city imagined "the Owner" brooding while you typed his notes downstairs. Nobody has sat up there in thirty winters — there is only a dry inkwell, an empty ledger rack, and the old dumbwaiter bolted into the wall between the upstairs tables and the downstairs cash desk.',
       'It takes cards from any side and sends them down one card at a time, and its bolts have rusted solid. Every hand is still to be paid downstairs exactly as it was played upstairs, card for card, top card first.',
     ],
     brief: 'Hands of 1 to 5 cards. Pay out every hand as it was played (card order counts, top card first). The players and the desk are in two rooms joined only by a bolted Hand(1) that hands cards on one at a time, into the desk\'s room.',
@@ -1672,7 +1672,7 @@ export const LEVELS = [
     difficulty: 6,
     story: [
       'The Palms\' former owner has taught your Tuesday staff his favourite parlour game, and the mayor has caught wind of it. Single cards: a card wins if it matches the last card the house paid out, in rank or in suit. An 8 always wins. The first card of the night always wins, since there is nothing to match yet.',
-      'A card that doesn\'t match pays nothing and changes nothing: the next card still has to match the last card paid. After an 8 is paid, the next card must be another 8 or of that 8\'s suit. Nobody gets to call a new suit, your note on the tray warns, whatever they used to allow down the street.',
+      'A card that doesn\'t match pays nothing and changes nothing: the next card still has to match the last card paid. After an 8 is paid, the next card must be another 8 or of that 8\'s suit. Nobody gets to call a new suit, the Owner\'s note on the tray warns, whatever they used to allow down the street.',
     ],
     brief: 'Single cards. Pay out the first card, every 8, and every card that matches the last card paid in rank or suit (a card that isn\'t paid changes nothing).',
     handSize: 1,
@@ -2037,7 +2037,7 @@ export const LEVELS = [
     title: 'Rank and File',
     difficulty: 8,
     story: [
-      'You ask Dmitri to look over the house\'s monthly ledgers, and recognize his neat copperplate at once from the bank trust\'s rent receipts. Tonight every five-card hand is paid back, all five cards of it, filed in strict order: the lowest rank on top, down to the highest at the bottom.',
+      'Dmitri has been asked to look over the house\'s monthly ledgers, and you recognize his neat copperplate at once from the blind trust\'s receipts at the cage. Tonight every five-card hand is paid back, all five cards of it, filed in strict order: the lowest rank on top, down to the highest at the bottom.',
       'Nobody could agree whether an ace files above the 2 or below the king, and the argument got loud enough that the aces have been taken out of the decks for the night. Where two cards share a rank, the spade goes first, then the diamond, the club and the heart. Dmitri says a hand in order is a hand an actuary can trust.',
     ],
     brief: 'Five-card hands, from decks with no aces. Pay out every hand with its cards in rank order, lowest on top: 2 3 ... 10 J Q K. Cards of the same rank go spade, diamond, club, heart. (Order counts.)',

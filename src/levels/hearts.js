@@ -116,8 +116,8 @@ export const LEVELS = [
     // Players and desks stay bolted down across chapter 1 (movable desks debut at A♦ High Card).
     boltDesks: true,
     story: [
-      'Blacklisted across the river for refusing to shave a shoe, you have sunk your last savings into a thirty-year lease on The Stacked Deck, a dusty card room held by a blind bank trust. Scouts from both river syndicates are already watching the door, and a lone newcomer with no backing gets leaned on before midnight.',
-      'A heavy mahogany bar already stands bolted right across the room. Before unlocking the doors, you type a card — "Do not move the bar" — seal it with an ace of spades, slip it under your own cash tray, and tell the staff with a polite sigh that you only run the floor for the unseen Owner upstairs. Every croupier you hired knows one simple move, so nobody can be bribed or give the room away. Tonight, every card wins at either cashier\'s desk.',
+      'Blacklisted across the river for refusing to shave a shoe, you have taken over the floor at The Stacked Deck, a dusty card room shuttered for thirty winters under a blind bank trust. Scouts from both river syndicates are already watching the door, and nobody in the room has ever seen the Owner upstairs.',
+      'A heavy mahogany bar stands bolted right across the middle of the floor. Under the cash tray waits a card typed in faded violet ribbon and sealed with an ace of spades — "Do not move the bar" — and every croupier on the payroll knows one simple move, so nobody can be bribed or give the house away. Tonight, every card wins at either cashier\'s desk.',
     ],
     brief: 'Pay out every card from both tables, at either desk.',
     // The tutorial, part 1 (src/ui/coach.js): the top table's machine, then
@@ -152,7 +152,7 @@ export const LEVELS = [
     // Where the players and desks stand is part of the puzzle: they can't be moved.
     boltDesks: true,
     story: [
-      'Your phantom Owner has survived night one. Sal Vellani, nephew to the diamond family across the river, wants red cards — hearts and diamonds — paid at desk X; the Kessler crew from the coal yards have claimed desk Y for spades and clubs. Both ask who is upstairs. You tap the ace of spades on the tray and say the Owner never comes down.',
+      'The house has survived night one. Sal Vellani, nephew to the diamond family across the river, wants red cards — hearts and diamonds — paid at desk X; the Kessler crew from the coal yards have claimed desk Y for spades and clubs. Both ask who is upstairs. You tap the ace of spades on the tray and tell them the Owner never comes down.',
       'Your new croupier splits cards by suit. A suit you don\'t give a direction drops on the carpet, and cards on the carpet are gone for good.',
     ],
     brief: 'Pay every red card (hearts and diamonds) at desk X, and every black card (spades and clubs) at desk Y.',
@@ -280,7 +280,7 @@ export const LEVELS = [
     difficulty: 4,
     boltDesks: true,
     story: [
-      'The Kesslers want to see how far your unseen boss can be pushed, so tonight they deal their own coal-yard game, one card at a time with the suits in turn: spade, heart, club, diamond, then round again. You type a calm note before opening, seal it with an ace of spades, and accept on the house\'s terms.',
+      'The Kesslers want to see how far the unseen boss can be pushed, so tonight they deal their own coal-yard game, one card at a time with the suits in turn: spade, heart, club, diamond, then round again. A fresh card in violet ribbon under the tray accepts on the house\'s terms.',
       'The red cards are just for show. Once two or more black cards have been played since the last payout and together make a run (aces high or low, no wrapping), the house pays them all as one hand. Black cards still waiting at closing time are not paid.',
     ],
     brief: 'One card at a time, suits in turn (spade, heart, club, diamond). Pay out all the black cards since the last payout, as one hand, as soon as there are at least two and they make a run.',
@@ -306,7 +306,7 @@ export const LEVELS = [
     difficulty: 3,
     boltDesks: true,
     story: [
-      'Twice this week Sal\'s men have lingered by the rail trying to work out how your staff keep the games straight, and left none the wiser: a dealer who only knows one step cannot spill how the whole floor adds up. To keep them guessing, tonight\'s note under the tray asks for only the top card and the bottom card of each five-card hand, paid together as one hand.',
+      'Twice this week Sal\'s men have lingered by the rail trying to work out how the staff keep the games straight, and left none the wiser: a dealer who only knows one step cannot spill how the whole floor adds up. Tonight\'s note under the tray asks for only the top card and the bottom card of each five-card hand, paid together as one hand.',
       'The three in the middle go on the carpet. Your new croupier cuts: it splits a hand into its top half and the rest.',
     ],
     brief: 'Five-card hands. Pay out the top card and the bottom card of every hand, together as one hand.',
@@ -323,7 +323,7 @@ export const LEVELS = [
     difficulty: 3,
     boltDesks: true,
     story: [
-      'Every proper house needs an eccentric superstition, so you invent one over coffee before the doors open: "The Owner\'s lucky number is 7. Pay the neighbours." Back to single cards tonight: every 6 and every 8 wins.',
+      'Today\'s card under the cash tray announces an upstairs superstition: "The house lucky number is 7. Pay the neighbours." Back to single cards tonight: every 6 and every 8 wins.',
       'Your new croupier is a shoe: it deals the same stacked card over and over.',
     ],
     brief: 'Pay out every 6 and every 8.',
@@ -344,7 +344,7 @@ export const LEVELS = [
     difficulty: 5,
     boltDesks: true,
     story: [
-      'Your invented superstition has caught on faster than you bargained for. Tonight the note you slide from under the tray reads: "Pay the sevens. All four suits. Nothing else."',
+      'The Owner\'s superstition has caught on across the room. Tonight the note under the tray reads: "Pay the sevens. All four suits. Nothing else."',
       'At Table 4, Old Thursday beams, plucks a seven of hearts out of his cuff, and murmurs to nobody in particular that this building always did have a soft spot for sevens.',
     ],
     brief: 'Pay out every 7.',
@@ -387,7 +387,7 @@ export const LEVELS = [
     boltDesks: true,
     story: [
       'Sal has brought his uncle over from across the river to size up the management. Tonight is Seven Up: two-card hands, and any hand holding a seven wins — a pair of sevens too, though only once.',
-      'The uncle eyes the bolted mahogany bar, remarks that the house deals from a very large shoe, and asks how long your Owner has held this address. You tell him you only cash the cheques.',
+      'The uncle eyes the bolted mahogany bar, remarks that the house deals from a very large shoe, and asks how long the Owner has held this address. You tell him you only keep the floor running.',
     ],
     brief: 'Two-card hands. Pay out every hand that holds at least one 7.',
     handSize: 2,
@@ -408,7 +408,7 @@ export const LEVELS = [
     boltDesks: true,
     story: [
       'At nine o\'clock sharp a quiet man in a grey coat takes the corner stool, opens a ruled ledger, and asks to bet on even cards for exactly one hour: 2, 4, 6, 8, 10 and Q.',
-      'His name is Dmitri. Across the river, the Vellanis have started asking who he audits for; you would rather like to know yourself, since the bank trust that collects your rent signs its monthly receipts with his initials.',
+      'His name is Dmitri. Across the river, the Vellanis have started asking who he audits for; meanwhile at the cage, the blind bank trust\'s monthly receipts arrive addressed to the floor, never upstairs, and carry his initials.',
     ],
     brief: 'Pay out every even card (2 4 6 8 10 Q).',
     handSize: 1,
@@ -428,7 +428,7 @@ export const LEVELS = [
     difficulty: 6,
     boltDesks: true,
     story: [
-      'Dmitri is back at nine sharp, and if he knows there is nobody in the upstairs office, he gives no sign. Instead he taps a fresh column in his spreadsheet: five-card hands, and a hand with exactly one seven is lucky — two or more is overdoing it, and none at all is merely Tuesday.',
+      'Dmitri is back at nine sharp. He glances once at the dark stairs to the upstairs office, makes no comment, and opens a fresh column in his ledger: five-card hands, and a hand with exactly one seven is lucky — two or more is overdoing it, and none at all is merely Tuesday.',
       'At ten o\'clock he blotters his ink, exchanges a quiet nod with Old Thursday by the door, and leaves into the rain.',
     ],
     brief: 'Five-card hands. Pay out every hand with exactly one 7.',

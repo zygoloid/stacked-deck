@@ -66,7 +66,7 @@ export const LEVELS = [
     title: 'High Card',
     difficulty: 2,
     story: [
-      'With the first week\'s takings safely banked, you come in at dawn with a spanner, take the bolts out of the furniture yourself, and leave an Ace-of-Spades note announcing that the Owner is pleased. From tonight on, unless a note says otherwise, you may move the players and the cash desks wherever they suit you.',
+      'With the first week\'s takings safely banked, a spanner has come out before dawn to take the bolts out of the furniture, and the violet-ribbon card under the tray announces that the Owner is pleased. From tonight on, unless a note says otherwise, you may move the players and the cash desks wherever they suit you.',
       'A new croupier joins too: she plays War. Your card against the dealer\'s card, high card wins, aces high, and ties go to the house. Both cards come out of her ports, so you choose where the winner and loser go.',
       'Single cards for her first night. The dealer always plays a 9.',
     ],
@@ -94,7 +94,7 @@ export const LEVELS = [
     title: 'Small Stakes',
     difficulty: 3,
     story: [
-      'Old Thursday\'s pension has run thin before the end of the month again, though he never misses a night at Table 4 and waves away any drink on the house. Before opening, you slip a small-stakes note under the tray with his corner of the room in mind: any card from the ace to the 4 wins.',
+      'Old Thursday\'s pension has run thin before the end of the month again, though he never misses a night at Table 4 and waves away any drink on the house. That evening a small-stakes note turns up under the tray with his corner of the room in mind: any card from the ace to the 4 wins.',
       'At his table the ace counts low. The War croupier, as ever, counts it high.',
     ],
     brief: 'Pay out every ace, 2, 3 and 4.',
@@ -141,7 +141,7 @@ export const LEVELS = [
     title: 'Red Flush',
     difficulty: 3,
     story: [
-      'Sal\'s uncle crosses the river with two overcoats behind him and a polite offer to buy out your upstairs partner. You produce an Owner\'s note declining the sale and offering his favourite game instead: three-card hands, paying any hand that is all hearts or all diamonds.',
+      'Sal\'s uncle crosses the river with two overcoats behind him and a polite offer to buy out the Owner upstairs. You produce the morning\'s note declining the sale and offering his favourite game instead: three-card hands, paying any hand that is all hearts or all diamonds.',
       'Your new croupier checks for a flush: every card in the hand the same suit. "A heart and two diamonds is not a flush," you remind the uncle. He smiles like a man pleased to be told no properly.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts or diamonds.',
@@ -165,7 +165,7 @@ export const LEVELS = [
     title: 'Small Change',
     difficulty: 2,
     story: [
-      'Impressed that your unseen Owner turned down his uncle\'s cheque, Sal Vellani has started collecting the house\'s calling card as a souvenir. Tonight, for every king played, the house hands over an ace of spades from its own stock and keeps the king.',
+      'Impressed that the unseen Owner turned down his uncle\'s cheque, Sal Vellani has started collecting the house\'s calling card as a souvenir. Tonight, for every king played, the house hands over an ace of spades from its own stock and keeps the king.',
       'Queens, aces and everything else are just pasteboard tonight, and pay nothing.',
     ],
     brief: 'Single cards. For every king played, pay out the ace of spades (a house card). Nothing else is paid.',
@@ -205,7 +205,7 @@ export const LEVELS = [
     title: 'Natural',
     difficulty: 4,
     story: [
-      'Sal has been down the coast to look at an automated casino and come home talking about nothing but blackjack. You type a brisk note from the Owner refusing to count to twenty-one at the tables, while granting the one hand Sal actually cares about: a two-card hand holding an ace with a 10, jack, queen or king.',
+      'Sal has been down the coast to look at an automated casino and come home talking about nothing but blackjack. The note under the tray briskly refuses to count to twenty-one at the tables, while granting the one hand Sal actually cares about: a two-card hand holding an ace with a 10, jack, queen or king.',
       'Two aces are a pair of aces, not a natural, and pay nothing. Sal says the coast casino also had complimentary prawn cocktails, and he is torn.',
     ],
     brief: 'Two-card hands. Pay out every blackjack: an ace with a 10, J, Q or K (two aces don\'t count).',
@@ -252,7 +252,7 @@ export const LEVELS = [
     // Where the players and desks stand is part of the puzzle: they can't be moved.
     boltDesks: true,
     story: [
-      'Neither syndicate quite trusts that you aren\'t skimming for the other, so overnight you bolt three tables down one wall and three cash desks down the opposite wall, with a fresh Owner\'s note on the tray: every player is paid at the desk diametrically opposite their seat, so every payout crosses the room in plain view.',
+      'Neither syndicate quite trusts that the floor isn\'t skimming for the other, so overnight three tables are bolted down one wall and three cash desks down the opposite wall, with a fresh Owner\'s note on the tray: every player is paid at the desk diametrically opposite their seat, so every payout crosses the room in plain view.',
       'Player A, at the top, is paid at desk Z, at the bottom; player B, in the middle, at desk Y; player C, at the bottom, at desk X. The Marchetti twins have brought a cousin, and all three are already arguing about the sightlines.',
     ],
     brief: 'Three players, hands of 1 to 3 cards. Pay out every hand at the desk diametrically opposite its player: A\'s at Z, B\'s at Y, C\'s at X.',
@@ -277,7 +277,7 @@ export const LEVELS = [
     title: 'Top Dog',
     difficulty: 5,
     story: [
-      'Even the doormen you hired to keep syndicate muscle on the pavement have caught the house habit, inventing a two-card game on their break: a hand wins if its top card beats its bottom card. Aces high, and a tie is a loss, as always.',
+      'Even the doormen hired to keep syndicate muscle on the pavement have caught the house habit, inventing a two-card game on their break: a hand wins if its top card beats its bottom card. Aces high, and a tie is a loss, as always.',
       'Pay out the whole hand, both cards. The head doorman is very particular about that.',
     ],
     brief: 'Two-card hands. Pay out every hand whose top card beats its bottom card.',
