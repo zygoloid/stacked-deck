@@ -13,7 +13,7 @@ import { parMachine } from './dev.js';
 // Playtesters credited in the roll (replace TBD placeholders as replies arrive).
 export const PLAYTESTERS = [
   'spectral',
-  '[playtester 2 — TBD]',
+  'Richard Trieu (The Sinister Richard)',
   '[playtester 3 — TBD]',
   '[playtester 4 — TBD]',
 ];
