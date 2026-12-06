@@ -343,7 +343,7 @@ export const LEVELS = [
     title: 'Acey-Deucey',
     difficulty: 8,
     story: [
-      'The Vellanis have booked the whole floor for one night of their family game. Three-card hands: a hand wins if its middle card falls strictly between its top card and its bottom card, whichever way round they lie.',
+      'The Vellanis have booked the whole floor for one night of their family game. Three-card hands: a hand wins if its middle card falls strictly between its top card and its bottom card, whichever of the two is higher.',
       'A middle card that ties either end loses, and so does any hand whose ends are a pair. Aces are high. Two blocks down the street, electricians have just switched on forty feet of pink neon over a rival doorway.',
     ],
     brief: 'Three-card hands. Pay out every hand whose middle card is strictly between its top and bottom cards.',

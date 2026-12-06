@@ -221,16 +221,18 @@ everything, ask at the cage for what we kept in trust."*
 ## The bonus deck, Epilogue, and Credits
 
 Extra floors outside the 56-card campaign, opened by campaign or earlier bonus
-floors (docs/campaign.md) and ordered by difficulty. Pre-finale bonus floors
-can be played before `K♠`, so they preserve the deadpan violet-ribbon framing
-without spoiling the typewriter reveal; post-`Déjà Vu` bonus floors happen
-after the deed is in your name — you unlock the upstairs counting room that
-sat empty during your four-chapter bluff (`Dumbwaiter`), Old Thursday shows
-his true colours as a master card mechanic (`Counting Up` → `One Up` →
-`Twenty-One Card Trick`), and Dmitri reveals himself as the blind trust's
-retired actuary to prove your room of single-move croupiers is a universal
-pasteboard computer (`Casino Numbers` → `Times Tables` → `Carry the One` →
-`Turing Machine`).
+floors (docs/campaign.md) and ordered by difficulty. Pre-`Déjà Vu` bonus floors
+can be played as soon as they open or much later (even after `Déjà Vu`), so
+their stories avoid assuming temporary campaign states that later end (such as
+The Golden Palms still being open, Pryce's top-card War regulation still being
+the law, the blind trust still holding the lease, or anonymous `"Owner"` notes
+still appearing under the tray); post-`Déjà Vu` bonus floors happen after the
+deed is in your name — you unlock the upstairs counting room that sat empty
+during your four-chapter bluff (`Dumbwaiter`), Old Thursday shows his true
+colours as a master card mechanic (`Counting Up` → `One Up` → `Twenty-One Card
+Trick`), and Dmitri reveals himself as the blind trust's retired actuary to
+prove your room of single-move croupiers is a universal pasteboard computer
+(`Casino Numbers` → `Times Tables` → `Carry the One` → `Turing Machine`).
 
 All bonus chains converge on **`Solitaire`** (`$$`), where the cage clerk
 hands over the thirty-year trust packet: a 52-card key deck and three sealed
@@ -252,47 +254,47 @@ your own `Solitaire` machine on screen.
 
 | Level | After | Beat |
 |---|---|---|
-| Split Pot | Top Pair | The Golden Palms splits pots; a violet-ribbon note answers in kind |
-| Checkerboard | Bottom Dealer | Vellanis and Kesslers seated together: red and black in turn |
-| Two Apart | Déjà Vu | the doormen's break game for the new Owner |
+| Split Pot | Top Pair | regulars at the pair tables want both halves of a winning hand |
+| Checkerboard | Bottom Dealer | Vellanis and Kesslers at one table: red and black in turn, top-card War in plain sight |
+| Two Apart | Déjà Vu | the doormen's break game with two-card gaps |
 | Snap | Next in Line | the Marchetti twins play snap; the Palms' ex-owner marvels |
 | Three Apart | Two Apart | the cloakroom plays the doormen one better |
-| Seven Heaven | Suit Yourself | a violet-ribbon note three sevens long |
+| Seven Heaven | Suit Yourself | three or four sevens at the back tables |
 | Off Suit | Red Flush | the suits croupier is at a wedding; Sal's uncle wants red flushes |
-| Every Other | Ace Count | Pryce frames his withdrawn rule; the string quartet's bar game |
+| Every Other | Ace Count | with Pryce's rule off the door, the string quartet's bar game |
 | Bookends | Burn Card | the doormen's game, hand against hand |
 | Top of the Heap | Top Dog | the doormen's game goes to five cards |
-| One Deck | Seven Heaven | the blind trust's auditors allow one deck in a bolted shoe |
-| Penny Ante | Lucky Seven | a penny-ante note turns up for Table 4 |
+| One Deck | Seven Heaven | Gaming Commission clerks certify the floor with one deck in a bolted shoe |
+| Penny Ante | Lucky Seven | Old Thursday and the late-shift regulars play copper-chip low cards at Table 4 |
 | Cut to the Ace | Burn Card | Old Thursday's stage force on the A♠ he knows all too well |
-| Uneven Tables | Crossed Wires and Déjà Vu | the twins and their cousin stop playing in step |
+| Uneven Tables | Crossed Wires and Déjà Vu | the bolted Crossed Wires tables return; the cousins stop playing in step |
 | Four of a Kind | Déjà Vu | the city asks for one more game from a multi-deck shoe |
 | Missing Card | Four of a Kind | the bottom dealer palms a card from a fresh deck |
 | Dumbwaiter | One Deck, Red Carpet and Déjà Vu | unlocking the upstairs room where the city imagined the Owner brooding |
 | Counting Up | Déjà Vu, Penny Ante and Cut to the Ace | Old Thursday stays late testing your room's memory round the ranks |
 | Ceasefire | Next in Line and Snap | Pryce declares a week without War; spades only |
 | Three in a Row | Ceasefire, One Card Short and Déjà Vu | the mayor's napkin column for three in a row |
-| In-Between | Low Kicker, One Deck and Bookends | Sal's uncle brings In-Between while trust auditors inspect the War table |
+| In-Between | Low Kicker, One Deck and Bookends | Sal's uncle brings In-Between while the carpenter planes the War table |
 | Rising | Every Other and Déjà Vu | the string quartet takes up scales |
 | Odds and Evens | Dumbwaiter and In-Between | Dmitri tests red-card parity; nought is even |
 | After a Pair | Small Pairs and Top of the Heap | Dmitri's streak ledger |
-| Two by Two | Two Pair and Split Pot | the Palms' brass section comes over for breakfast after their last night |
+| Two by Two | Two Pair and Split Pot | four horn players from the Palms' last orchestra drop in after late gigs |
 | Royalty | Lucky Seven | the minor royal and her very still bodyguards |
 | The Rest of the Deck | Missing Card | Commissioner Pryce audits the unplayed cards with a pencil |
-| Crazy Eights | High Roller and Two by Two | the Palms' ex-owner's parlour game; no suit-calling allowed |
-| Perfect Pair | Missing Card | your new two-deck shoe; Sal spots identical twins |
+| Crazy Eights | High Roller and Two by Two | the Palms' ex-owner's parlour game; house rules forbid suit-calling |
+| Perfect Pair | Missing Card | a permanent two-deck shoe; Sal spots identical twins |
 | Pot Luck | Crossed Wires and Hot Streak | the Marchetti twins play War for a growing pot |
 | Night Off | Off Suit | the flush croupier takes the night off; Sal's uncle brings wedding cake |
 | Skeleton Crew | Calling Card and Night Off | both suit and flush croupiers off; hearts only |
 | No Kings | Skeleton Crew | both croupiers at a No Kings rally; kingless decks |
-| One Up | Counting Up | Old Thursday's sleight of hand matched by your floor |
+| One Up | Counting Up | Old Thursday's last sleight matched by your floor |
 | Twenty-One Card Trick | One Up | Thursday's oldest bar-room card arithmetic: chosen card 11th |
-| Odd Money | Even Money | Sal bets odd ranks against Dmitri's ledger; no Straight croupier |
+| Odd Money | Even Money | Sal bets odd ranks against Dmitri's even-money ledger; no Straight croupier |
 | Round the Clock | Counting Up, Three in a Row and Rising | Old Thursday goes round all thirteen ranks |
 | Running Count | Ace Count, Hot Streak and Checkerboard | the Kesslers run a hi-lo count across the night |
 | Counterfeit | Perfect Pair, Odds and Evens and Crazy Eights | the Kesslers put a bounty on second copies in the two-deck shoe |
-| Rank and File | Change of Heart, After a Pair and Odd Money | Dmitri's copperplate trust filing order; aces argued out |
-| Head Count | The Rest of the Deck, Royalty and No Kings | Pryce's regulation on honest labelling |
+| Rank and File | Change of Heart, After a Pair and Odd Money | Dmitri balances the monthly books in copperplate; aces argued out |
+| Head Count | The Rest of the Deck, Royalty and No Kings | Pryce's pet rule on honest labelling |
 | Mirror Image | Uneven Tables and Pot Luck | the Marchetti twins with a deck apiece |
 | Casino Numbers | Crossed Wires and Déjà Vu | Dmitri reveals himself as the trust's retired actuary; base-13 spades |
 | Every Twenty-One | Casino Numbers | Dmitri drills the floor on running blackjack totals |
@@ -300,10 +302,10 @@ your own `Solitaire` machine on screen.
 | Punto Banco | Hit Me | Sal talks you into house baccarat; Dmitri refuses to drop tens |
 | Split the Difference | Casino Numbers, Running Count and Counterfeit | the bottom dealer and his cousin settle debts in casino numbers |
 | Last In, First Out | Three Apart, Head Count and Rank and File | the new cloakroom attendant scorns tickets |
-| Times Tables | Punto Banco and Split the Difference | Dmitri tests pasteboard multiplication |
+| Times Tables | Punto Banco and Split the Difference | Dmitri moves from addition and subtraction to pasteboard multiplication |
 | Twice Shy | Mirror Image | the twins' two decks; you refuse to pay twice for one card |
 | Showdown | Mirror Image | Sal and Dmitri settle things across three-card hands |
-| Follow Suit | Showdown | Sal's uncle brings the family's aceless trick-taking game |
+| Follow Suit | Showdown | Sal's uncle brings the family's Sunday trick-taking game |
 | First Sighting | Last In, First Out and Round the Clock | the mayor brings birdwatching tallies to two-card ranks |
 | Carry the One | Times Tables, Twice Shy and Follow Suit | two-digit casino numbers and three-card carries |
 | Turing Machine | Carry the One | Dmitri's rules and Old Thursday's paper tape: universal pasteboard computation |
@@ -330,6 +332,11 @@ green-ribboned cipher packet under the lobby fir.
   — and no bonus floor that can unlock before `Déjà Vu` — reveals that you are
   typing the Owner's violet-ribbon notes yourself; and `Solitaire`'s story
   never spoils Old Thursday's identity before Tests 2–4 decode it.
+* Bonus floors must read cleanly whenever they are played from their
+  `unlockAfter` point onwards — including if a player saves an early bonus floor
+  until after `Déjà Vu`, or skips up to two campaign floors ahead (`OPEN_AHEAD`).
+  Pre-`Déjà Vu` bonus floors should not assume temporary campaign conditions
+  that later end.
 * Floors that pay something other than the hands dealt say exactly what is
   paid, including the edge cases (leftover cards, hands with nothing to pay,
   whether card order counts).

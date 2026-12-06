@@ -892,7 +892,7 @@ export const LEVELS = [
     title: 'Split Pot',
     difficulty: 2,
     story: [
-      'The Golden Palms has started splitting its pots, and the next violet-ribbon note from upstairs refuses to let them have the novelty to themselves. Any five-card hand with a pair or better is paid out in two parts: first its biggest set, then everything else, each part as a hand of its own.',
+      'After Top Pair, the regulars at the pair tables want the rest of their cards back too — a winning hand, they argue, ought to show both halves of its luck. Tonight any five-card hand with a pair or better is paid out in two parts: first its biggest set, then everything else, each part as a hand of its own.',
       'Two pair is one set of four cards; in a full house the set is the three of a kind and the pair goes with the rest. Hands without a pair pay nothing.',
     ],
     brief: 'Five-card hands. For every hand with a pair or better, pay out its largest set and the rest of the hand as two separate hands.',
@@ -914,8 +914,8 @@ export const LEVELS = [
     title: 'Checkerboard',
     difficulty: 3,
     story: [
-      'The Vellanis back red and the Kesslers back black, and tonight an accident of the seating plan puts both crews at one table. Each six-card hand holds three red cards and three black, and the Owner\'s note on the tray orders the desk to pay every hand as a checkerboard: red, black, red, black, red, black, a red card on top.',
-      'Neither family will have its own cards rearranged: the red cards must stay in the order they were dealt, and so must the black. The cashier checks the order of every card. Top-card War is still the law.',
+      'The Vellanis back red and the Kesslers back black, and tonight both crews have pulled their chairs up to one table. Each six-card hand holds three red cards and three black, and to keep the peace the house pays every hand as a checkerboard: red, black, red, black, red, black, a red card on top.',
+      'Neither family will have its own cards rearranged: the red cards must stay in the order they were dealt, and so must the black. The cashier checks the order of every card, and both crews insist that War look only at the top card, out in plain sight.',
     ],
     brief: 'Six-card hands, three red and three black. Pay out every hand with its colours alternating, a red card on top, the red cards in the order they were dealt and the black cards likewise (card order checked). (Top-card War only.)',
     handSize: 6,
@@ -943,7 +943,7 @@ export const LEVELS = [
     title: 'Two Apart',
     difficulty: 3,
     story: [
-      'The doormen are back on their break, and they have a new game for it. A two-card hand wins if its cards are exactly two ranks apart: a 5 with a 7, a 10 with a queen.',
+      'The doormen are back on their break, playing two-card hands of their own: a hand wins if its cards are exactly two ranks apart, a 5 with a 7 or a 10 with a queen.',
       'The ace plays high or low, so an ace with a 3 wins, and so does a queen with an ace. A king with a 2 is not two apart, however you count it.',
     ],
     brief: 'Two-card hands. Pay out every hand whose cards are exactly two ranks apart (ace high or low).',
@@ -972,7 +972,7 @@ export const LEVELS = [
     difficulty: 3,
     story: [
       'The Marchetti twins have found a game they can both play at once, and play it loudly. Single cards: a card wins if it has the same rank as the card played just before it, whatever the suits. A 6 after a 6 wins, and a third 6 wins too.',
-      'The first card of the night has no card before it, so it is compared with a 7, as in the mayor\'s new column: a 7 to start the night wins. The rival\'s old owner says he has never seen the twins agree on anything so quickly.',
+      'The first card of the night has no card before it, so it is compared with a 7, as in the mayor\'s neighbours column: a 7 to start the night wins. The Palms\' former owner says he has never seen the twins agree on anything so quickly.',
     ],
     brief: 'Single cards. Pay out every card of the same rank as the card before it (the first card is compared with a 7).',
     handSize: 1,
@@ -1026,7 +1026,7 @@ export const LEVELS = [
     title: 'Seven Heaven',
     difficulty: 4,
     story: [
-      'The Owner\'s violet-ribbon note this week is three sevens long. A five-card hand with three or four sevens wins, and the note adds dryly that the house is not superstitious.',
+      'The regulars at the back tables swear that one seven is an accident and two is a coincidence. Tonight it takes three: a five-card hand with three or four sevens wins, though the house maintains dryly that it is not superstitious.',
     ],
     brief: 'Five-card hands. Pay out every hand with three or four 7s.',
     handSize: 5,
@@ -1074,8 +1074,8 @@ export const LEVELS = [
     title: 'Every Other',
     difficulty: 5,
     story: [
-      'Commissioner Pryce has taken his regulation home and framed it. With War played any way you like again, the string quartet has a game for the bar: a five-card hand wins if its highest card is its first or its third card. The first violin says those are the beats that matter.',
-      'If the highest rank turns up twice, one of them in either place is enough. The second violin says this is no better than last time.',
+      'With Commissioner Pryce\'s top-card regulation off the door, the house string quartet has brought a game to the bar: a five-card hand wins if its highest card is its first or its third card. The first violin says those are the beats that matter.',
+      'If the highest rank turns up twice, one of them in either place is enough. The second violin mutters that nobody ever counts the second beat.',
     ],
     brief: 'Five-card hands. Pay out every hand whose highest card is its 1st or 3rd card (ties count).',
     handSize: 5,
@@ -1152,8 +1152,8 @@ export const LEVELS = [
     title: 'One Deck',
     difficulty: 5,
     story: [
-      'Inspectors from the blind bank trust that holds the building\'s lease have come in to audit the card room tonight. The Owner\'s three-sevens game stands — a five-card hand with three or more sevens wins — while the trust allows only a single sealed pack on the floor.',
-      'Its shoe is bolted to the floorboards and deals that deck once, in new deck order. There are no other shoes. The note on the tray remarks that the house is still not superstitious.',
+      'Clerks from the Gaming Commission have come in to certify the tables tonight. The three-sevens game from Seven Heaven stands — a five-card hand with three or more sevens wins — while the clerks allow only a single sealed pack on the floor.',
+      'Its shoe is bolted to the floorboards and deals that deck once, in new deck order. There are no other shoes. The house maintains that it is still not superstitious.',
     ],
     brief: 'Five-card hands. Pay out every hand with three or four 7s. No shoes: the only one is bolted down and deals one deck once, in new deck order (A♠ to K♠, A♦ to K♦, K♣ to A♣, K♥ to A♥).',
     handSize: 5,
@@ -1191,8 +1191,8 @@ export const LEVELS = [
     title: 'Penny Ante',
     difficulty: 5,
     story: [
-      'Old Thursday\'s pension has run short before the end of the month again, and that evening a penny-ante note turns up under the cash tray for Table 4: any card from the ace to the 4 wins.',
-      'At this table the ace counts low. The note adds that the house can afford the pennies.',
+      'At the quiet end of the room around Table 4, Old Thursday and the late-shift regulars keep a copper-chip game going after the high tables wind down: single cards, and any card from the ace to the 4 wins.',
+      'At Table 4 the ace counts low, right below the 2, and nobody bets more than bus fare.',
     ],
     brief: 'Pay out every ace, 2, 3 and 4.',
     handSize: 1,
@@ -1247,7 +1247,7 @@ export const LEVELS = [
     // Where the players and desks stand is part of the puzzle: they can't be moved.
     boltDesks: true,
     story: [
-      'The wiring stays, and so does the rule: every player is paid at the desk diametrically opposite their seat. But the cousins have stopped playing in step. Tonight each of the three plays as many hands as they like, from none at all to six.',
+      'The bolted tables from Crossed Wires are back out, and so is the rule: every player is paid at the desk diametrically opposite their seat. But the cousins have stopped playing in step. Tonight each of the three plays as many hands as they like, from none at all to six.',
       'Each player still plays their own hands in their own order. The cousin at table B says he is only here for the view.',
     ],
     brief: 'Three players, hands of 1 to 3 cards, each playing a different number of hands (perhaps none). Pay out every hand at the desk diametrically opposite its player: A\'s at Z, B\'s at Y, C\'s at X.',
@@ -1400,7 +1400,7 @@ export const LEVELS = [
     title: 'Ceasefire',
     difficulty: 6,
     story: [
-      'Commissioner Pryce has declared a week of peace on the city\'s card tables, and he means it: no War anywhere on the floor until next Tuesday. The War croupier has been given the week off on full pay, and has gone fishing.',
+      'Commissioner Pryce has declared a week of peace on the city\'s card tables, and he means it: no War anywhere on the floor for the week. The War croupier has been given the week off on full pay, and has gone fishing.',
       'To keep things calm, every table is dealt spades and nothing else: one suit of them (or part of one), shuffled, a card at a time. A card wins if it is higher than the card played just before it. The ace is low, and the first card of the night follows nothing and never wins.',
     ],
     brief: 'Single cards, all spades; no War croupier. Pay out every card higher than the card before it (aces low). The first card never pays.',
@@ -1460,7 +1460,7 @@ export const LEVELS = [
     difficulty: 6,
     story: [
       'Sal Vellani\'s uncle likes to bet the middle, and tonight he has brought In-Between from the casinos down the coast. Three players, one card each per deal: player B\'s card is always lower than player C\'s (the deal sees to it), and player A\'s card wins if it ranks strictly between them. A card that ties either of them loses, and aces are high.',
-      'The bank trust\'s auditors have wheeled the War croupier\'s table into the side office to count the chips under the trim, so there is no War croupier at all. The uncle says it is the quietest evening the room has had all month.',
+      'The house carpenter has wheeled the War croupier\'s table into the side office to plane a warped leg, so tonight there is no War croupier at all. The uncle says it is the quietest evening the room has had all month.',
     ],
     brief: 'Three players, one card each per deal; B\'s card is always lower than C\'s. Pay out A\'s card when it ranks strictly between B\'s and C\'s (a tie with either loses; aces high). No War croupier.',
     handSize: 1,
@@ -1558,7 +1558,7 @@ export const LEVELS = [
     difficulty: 6,
     story: [
       'Dmitri has a theory about streaks. A pair, he says, warms the table, so the hand after any hand holding a pair or better should win, whatever it holds itself.',
-      'Two pair, three of a kind and the rest all count as a pair or better. The first hand of the night follows nothing and never wins. Dmitri has a spreadsheet for this as well.',
+      'Two pair, three of a kind and the rest all count as a pair or better. The first hand of the night follows nothing and never wins. Dmitri has ruled a fresh column in his ledger for it.',
     ],
     brief: 'Five-card hands. Pay out every hand that comes straight after a hand holding a pair or better.',
     handSize: 5,
@@ -1588,7 +1588,7 @@ export const LEVELS = [
     title: 'Two by Two',
     difficulty: 6,
     story: [
-      'The rival casino\'s last big night ran until dawn, and its orchestra\'s brass section came over for breakfast. There are four of them, they say, so they would like four-card hands, and they would like Two Pair.',
+      'Ever since The Golden Palms threw its last big Saturday night, the four horn players from its hired orchestra have made a habit of dropping in after late gigs. There are four of them, they point out, so tonight they would like four-card hands, and they would like Two Pair.',
       'A four-card hand wins if it holds exactly two pairs. Three of a kind and four of a kind are too much of a good thing and pay nothing, and a single pair is not enough.',
     ],
     brief: 'Four-card hands. Pay out every hand with exactly two pair (not three of a kind or four of a kind).',
@@ -1671,8 +1671,8 @@ export const LEVELS = [
     title: 'Crazy Eights',
     difficulty: 6,
     story: [
-      'The Palms\' former owner has taught your Tuesday staff his favourite parlour game, and the mayor has caught wind of it. Single cards: a card wins if it matches the last card the house paid out, in rank or in suit. An 8 always wins. The first card of the night always wins, since there is nothing to match yet.',
-      'A card that doesn\'t match pays nothing and changes nothing: the next card still has to match the last card paid. After an 8 is paid, the next card must be another 8 or of that 8\'s suit. Nobody gets to call a new suit, the Owner\'s note on the tray warns, whatever they used to allow down the street.',
+      'Since The Golden Palms closed, its former owner has taken a Tuesday shift on your floor — and taught the staff his favourite parlour game, which the mayor has now caught wind of. Single cards: a card wins if it matches the last card the house paid out, in rank or in suit. An 8 always wins. The first card of the night always wins, since there is nothing to match yet.',
+      'A card that doesn\'t match pays nothing and changes nothing: the next card still has to match the last card paid. After an 8 is paid, the next card must be another 8 or of that 8\'s suit. Nobody gets to call a new suit, the house rules warn, whatever they used to allow down the street.',
     ],
     brief: 'Single cards. Pay out the first card, every 8, and every card that matches the last card paid in rank or suit (a card that isn\'t paid changes nothing).',
     handSize: 1,
@@ -1701,7 +1701,7 @@ export const LEVELS = [
     title: 'Perfect Pair',
     difficulty: 6,
     story: [
-      'Now that you hold the title deed, you have put a two-deck shoe on the high table, and Sal Vellani was the first to spot what that allows: a hand can hold the very same card twice. He calls it a perfect pair, and you agree to pay for it.',
+      'Now that you hold the title deed, you have put a permanent two-deck shoe on the high table, and Sal Vellani is quick to spot what that allows: a hand can hold the very same card twice. He calls it a perfect pair, and you agree to pay for it.',
       'A perfect pair is two cards of the same rank and the same suit — two queens of hearts, say. A queen of hearts with a queen of diamonds is only an ordinary pair and pays nothing, however red it looks.',
     ],
     brief: 'Five-card hands from a two-deck shoe. Pay out every hand holding two identical cards (the same rank and the same suit). Cards of the same rank in different suits don\'t count.',
@@ -1842,7 +1842,7 @@ export const LEVELS = [
     title: 'One Up',
     difficulty: 7,
     story: [
-      'Old Thursday flexes his stiff fingers and shows you a sleight from his younger days. You lay down a single card, and he produces the next card up in the same suit: a 7 of clubs for a 6 of clubs, the ace for the king.',
+      'Old Thursday flexes his stiff fingers and offers one last sleight from his younger days. You lay down a single card, and he produces the next card up in the same suit: a 7 of clubs for a 6 of clubs, the ace for the king.',
       'The house pays out its own copy of his card and keeps yours. His wrists aren\'t what they were thirty years ago, he admits, watching your floor match him without a tremor.',
     ],
     brief: 'Single cards. For every card, pay out the next card up in the same suit (a house card; after the king comes the ace).',
@@ -1910,7 +1910,7 @@ export const LEVELS = [
     title: 'Odd Money',
     difficulty: 7,
     story: [
-      'Sal Vellani has heard about Dmitri\'s system and decided to take the other side of the book: tonight he bets on the odd cards — ace, 3, 5, 7, 9, jack and king.',
+      'Never one to leave Dmitri\'s even-money ledger unanswered, Sal Vellani takes the other side of the book tonight and bets on the odd cards — ace, 3, 5, 7, 9, jack and king.',
       'The croupier who checks for runs has the night off, and Sal has brought all three of his gold watches and intends to wait.',
     ],
     brief: 'Pay out every odd card (A 3 5 7 9 J K), with no Straight croupier.',
@@ -2037,8 +2037,8 @@ export const LEVELS = [
     title: 'Rank and File',
     difficulty: 8,
     story: [
-      'Dmitri has been asked to look over the house\'s monthly ledgers, and you recognize his neat copperplate at once from the blind trust\'s receipts at the cage. Tonight every five-card hand is paid back, all five cards of it, filed in strict order: the lowest rank on top, down to the highest at the bottom.',
-      'Nobody could agree whether an ace files above the 2 or below the king, and the argument got loud enough that the aces have been taken out of the decks for the night. Where two cards share a rank, the spade goes first, then the diamond, the club and the heart. Dmitri says a hand in order is a hand an actuary can trust.',
+      'Dmitri has volunteered to balance the house\'s monthly books, ruling fresh columns in that neat, unmistakable copperplate of his. Tonight every five-card hand is paid back, all five cards of it, filed in strict order: the lowest rank on top, down to the highest at the bottom.',
+      'Nobody could agree whether an ace files above the 2 or below the king, and the argument got loud enough that the aces have been taken out of the decks for the night. Where two cards share a rank, the spade goes first, then the diamond, the club and the heart. Dmitri says a hand in order is a hand you can balance to the penny.',
     ],
     brief: 'Five-card hands, from decks with no aces. Pay out every hand with its cards in rank order, lowest on top: 2 3 ... 10 J Q K. Cards of the same rank go spade, diamond, club, heart. (Order counts.)',
     handSize: 5,
@@ -2074,7 +2074,7 @@ export const LEVELS = [
     title: 'Head Count',
     difficulty: 8,
     story: [
-      'Commissioner Pryce has a new regulation, and this one he wrote himself. A hand of one to six cards wins if its top card says how many cards it holds: an ace on a hand of one, a 4 on a hand of four.',
+      'Commissioner Pryce has a new pet rule for his table, and this one he wrote himself. A hand of one to six cards wins if its top card says how many cards it holds: an ace on a hand of one, a 4 on a hand of four.',
       'He calls it honest labelling. A king on top never wins, since nobody holds thirteen cards, and nor does an ace on anything but a single card.',
     ],
     brief: 'Hands of 1 to 6 cards. Pay out every hand whose top card\'s rank is the number of cards in it (ace = 1).',
@@ -2320,7 +2320,7 @@ export const LEVELS = [
     title: 'Times Tables',
     difficulty: 9,
     story: [
-      'Dmitri has moved from addition to multiplication, testing just how far your room of single-move croupiers can reach. Tonight two players each play one spade per deal, ace to king, and the house pays the product in casino numbers, in its own spades, the leading digit on top: one card up to thirteen, two from fourteen (an ace and an ace) all the way to a hundred and sixty-nine (a queen and a king).',
+      'Having put your floor through addition and subtraction, Dmitri moves on to multiplication, testing just how far a room of single-move croupiers can reach. Tonight two players each play one spade per deal, ace to king, and the house pays the product in casino numbers, in its own spades, the leading digit on top: one card up to thirteen, two from fourteen (an ace and an ace) all the way to a hundred and sixty-nine (a queen and a king).',
       'Sal Vellani asked why the house pays so much more for a king and a queen than for a king and an ace. Dmitri offered a twenty-minute proof; you told him to keep it short.',
     ],
     brief: 'Two players, one spade each per deal, ace (1) to king (13). Pay the product in casino numbers, house spades with the leading digit on top: 1 to 13 as one card (13 is the king), 14 and up as two (14 is A♠ A♠, 26 is A♠ K♠, 169 is Q♠ K♠).',
@@ -2410,7 +2410,7 @@ export const LEVELS = [
     title: 'Follow Suit',
     difficulty: 9,
     story: [
-      'Sal Vellani\'s uncle has brought the family\'s card game across the river. Four players, one card each per trick, and player A leads every trick. The trick goes to the highest card of the suit A led. A card of any other suit never wins it, however high it is: the uncle\'s king of spades on a heart lead has cost him forty years of tricks, and he is still not ready to talk about it.',
+      'Sal Vellani\'s uncle has brought the family\'s Sunday trick-taking game across the river. Four players, one card each per trick, and player A leads every trick. The trick goes to the highest card of the suit A led. A card of any other suit never wins it, however high it is: the uncle\'s king of spades on a heart lead has cost him forty years of tricks, and he is still not ready to talk about it.',
       'The family has played without aces since a wedding where nobody could agree whether they were high or low, so the decks have none: the 2 is low and the king high. Each player has a desk of their own: A at X, B at Y, C at Z and D at W. The house pays the trick\'s four cards, as one hand, at its winner\'s desk. A night is one deck, twelve tricks at most.',
     ],
     brief: 'Four players, one card each per trick, from decks with no aces; A leads every trick. Pay the trick\'s four cards as one hand at the desk of its winner (A\'s at X, B\'s at Y, C\'s at Z, D\'s at W): the highest card of the suit A led (2 low, king high). Cards of other suits never win.',
@@ -2480,7 +2480,7 @@ export const LEVELS = [
     title: 'Carry the One',
     difficulty: 10,
     story: [
-      'Dmitri\'s ledger now has two columns, and so do the players: tonight each of them plays a two-digit casino number per deal, the leading digit a club on top of the units digit, a spade. That is fourteen (an ace and an ace) up to a hundred and eighty-two (a king and a king).',
+      'Dmitri\'s casino-numbers ledger has grown to two digits per player: tonight each of them plays a two-digit casino number per deal, the leading digit a club on top of the units digit, a spade. That is fourteen (an ace and an ace) up to a hundred and eighty-two (a king and a king).',
       'The house pays the total in casino numbers, in its own spades, the leading digit on top. The biggest totals take three cards, and even Old Thursday leans over from Table 4 to watch the carries land.',
     ],
     brief: 'Two players, two-card hands, one each per deal: a two-digit casino number, the leading digit a club on top of the units digit, a spade (A♣ A♠ is 14, K♣ K♠ is 182). Pay the sum in casino numbers, house spades with the leading digit on top: 28 is 2♠ 2♠, 182 is K♠ K♠, and from 183 (A♠ A♠ A♠) it takes three cards, up to 364 (2♠ A♠ K♠).',
