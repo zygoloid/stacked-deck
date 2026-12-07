@@ -14,7 +14,7 @@ import { parMachine } from './dev.js';
 export const PLAYTESTERS = [
   'spectral',
   'Richard Trieu (The Sinister Richard)',
-  '[playtester 3 — TBD]',
+  'Josh Levenberg',
   '[playtester 4 — TBD]',
 ];
 
