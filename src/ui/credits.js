@@ -11,12 +11,12 @@ import { findLevel } from './catalog.js';
 import { markEpilogueSeen } from './model.js';
 import { parMachine } from './dev.js';
 
-// Playtesters credited in the roll (replace TBD placeholders as replies arrive).
+// Playtesters credited in the roll.
 export const PLAYTESTERS = [
   'spectral',
   'Richard Trieu (The Sinister Richard)',
   'Josh Levenberg',
-  '[playtester 4 — TBD]',
+  'Michael VanBemmel',
 ];
 
 // Opening lines decoded live from the Solitaire machine: rows of words.
