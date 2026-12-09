@@ -325,7 +325,7 @@ export const LEVELS = [
     boltDesks: true,
     story: [
       'Today\'s card under the cash tray announces an upstairs superstition: "The house lucky number is 7. Pay the neighbours." Back to single cards tonight: every 6 and every 8 wins.',
-      'New on the floor tonight is a dealing shoe: it deals the same stacked card over and over.',
+      'Your new croupier deals a stack of cards from a shoe, one at a time, over and over.',
     ],
     brief: 'Pay out every 6 and every 8.',
     handSize: 1,
