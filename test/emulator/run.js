@@ -387,8 +387,59 @@ console.log('best known scores ok');
   const end = await stats();
   assert.strictEqual(end.players, mid.players);
   assert.strictEqual(end.points[key], mid.points[key]);
+
+  // Deleting individual solutions (`saves/$uid/$level/deleted/$hash` +
+  // `reconcileFrontier`): deleting a better solution removes it from scores,
+  // stats and best and restores any dominated solution it had replaced;
+  // deleting the last solution removes the player from the floor's stats;
+  // un-deleting puts it back without re-scoring.
+  const { reconcileFrontier } = await import('../../functions/solutions.js');
+  const dlvl = 'around-the-bar';
+  const V = RULES_VERSION;
+  await direct.ref(`solutions/duser/${dlvl}`).set({
+    ['1'.repeat(32)]: { cells: '[]', at: 1, rules: V, score: { croupiers: 8, rounds: 80 } },
+    ['2'.repeat(32)]: { cells: '[]', at: 2, rules: V, score: { croupiers: 3, rounds: 24 } },
+  });
+  await direct.ref(`solutions/dother/${dlvl}/${'3'.repeat(32)}`).set({
+    cells: '[]', at: 1, rules: V, score: { croupiers: 9, rounds: 70 },
+  });
+  await addPoint(direct, V, 'duser', dlvl, { croupiers: 8, rounds: 80 });
+  await addPoint(direct, V, 'duser', dlvl, { croupiers: 3, rounds: 24 });
+  await addPoint(direct, V, 'dother', dlvl, { croupiers: 9, rounds: 70 });
+  assert.deepStrictEqual((await direct.ref(`best/v${V}/${dlvl}`).get()).val(), { croupiers: 3, rounds: 24 });
+
+  // Delete the 3_24 cheese solution: 3_24 leaves, 8_80 returns, best rises to 8_70.
+  await direct.ref(`saves/duser/${dlvl}/deleted/${'2'.repeat(32)}`).set(true);
+  assert.deepStrictEqual(await reconcileFrontier(direct, V, 'duser', dlvl), { added: ['8_80'], removed: ['3_24'] });
+  assert.strictEqual(await reconcileFrontier(direct, V, 'duser', dlvl), null, 'idempotent');
+  assert.deepStrictEqual((await direct.ref(`scores/v${V}/duser/${dlvl}`).get()).val(), { '8_80': true });
+  assert.deepStrictEqual((await direct.ref(`stats/v${V}/${dlvl}`).get()).val(), {
+    points: { '8_80': 1, '3_24': 0, '9_70': 1 }, players: 2,
+  });
+  assert.deepStrictEqual((await direct.ref(`best/v${V}/${dlvl}`).get()).val(), { croupiers: 8, rounds: 70 });
+
+  // Delete 8_80 too: duser's frontier empties, players drops to 1, best becomes 9_70.
+  await direct.ref(`saves/duser/${dlvl}/deleted/${'1'.repeat(32)}`).set(true);
+  assert.deepStrictEqual(await reconcileFrontier(direct, V, 'duser', dlvl), { added: [], removed: ['8_80'] });
+  assert.strictEqual((await direct.ref(`scores/v${V}/duser/${dlvl}`).get()).val(), null);
+  assert.strictEqual((await direct.ref(`stats/v${V}/${dlvl}/players`).get()).val(), 1);
+  assert.deepStrictEqual((await direct.ref(`best/v${V}/${dlvl}`).get()).val(), { croupiers: 9, rounds: 70 });
+
+  // Un-delete 8_80 (found again): restored without re-scoring.
+  await direct.ref(`saves/duser/${dlvl}/deleted/${'1'.repeat(32)}`).remove();
+  assert.deepStrictEqual(await reconcileFrontier(direct, V, 'duser', dlvl), { added: ['8_80'], removed: [] });
+  assert.deepStrictEqual((await direct.ref(`best/v${V}/${dlvl}`).get()).val(), { croupiers: 8, rounds: 70 });
+
+  // A solution already marked deleted when scored writes `score` on the
+  // solution node without entering scores, stats or best.
+  await direct.ref(`solutions/ddel/${ LEVEL }/${HASH}`).set({ cells: JSON.stringify(CELLS), at: 1, rules: V });
+  await direct.ref(`saves/ddel/${LEVEL}/deleted/${HASH}`).set(true);
+  assert.strictEqual(await processSolution(direct, { uid: 'ddel', level: LEVEL, hash: HASH }), 'scored');
+  assert.deepStrictEqual((await direct.ref(`solutions/ddel/${LEVEL}/${HASH}/score`).get()).val(), { croupiers: PAR.croupiers, rounds: PAR.rounds });
+  assert.strictEqual((await direct.ref(`scores/v${V}/ddel`).get()).val(), null);
+  await assert.rejects(reconcileFrontier(direct, V, 'duser', 'no-such-floor'), (e) => e.code === 'invalid-argument');
 }
-console.log('deleting a player\'s data ok');
+console.log('deleting a player\'s data and solutions ok');
 
 {
   // Friends: invites are single-use, last a week, can't be your own, and
@@ -512,8 +563,24 @@ console.log('friends ok');
   const after = await tree();
   assert.deepStrictEqual((await rescore(db)).counts, {});
   assert.strictEqual(await tree(), after, 'a second run changes nothing');
+
+  // Reconciling a solution already scored under V that was marked deleted
+  // while its point stayed in scores, stats and best (as on deploy).
+  await db.ref(`saves/r4/${LEVEL}/deleted/${HASH}`).set(true);
+  assert(await check(db).then((ds) => ds.some((d) => d.startsWith(`scores/v${V}/r4/${LEVEL}:`))));
+  const beforeRec = await tree();
+  const dryRec = await rescore(db, { dryRun: true });
+  assert.deepStrictEqual(dryRec.counts, { reconciled: 1 });
+  assert.strictEqual(await tree(), beforeRec, 'dry run writes nothing');
+  const realRec = await rescore(db);
+  assert.deepStrictEqual(realRec.counts, { reconciled: 1 });
+  assert.strictEqual(await node(`scores/v${V}/r4/${LEVEL}`), null);
+  assert.deepStrictEqual(await node(`stats/v${V}/${LEVEL}`), { points: { [pk]: 2 }, players: 2 });
+  assert.deepStrictEqual(await check(db), []);
+  assert.deepStrictEqual((await rescore(db)).counts, {});
+
   // The check notices drift.
-  await db.ref(`stats/v${V}/${LEVEL}/points/${pk}`).set(2);
+  await db.ref(`stats/v${V}/${LEVEL}/points/${pk}`).set(1);
   await db.ref(`best/v${V}/small-change`).set({ croupiers: 1, rounds: 1 });
   const diffs = await check(db);
   assert(diffs.length === 2 && diffs.some((d) => d.startsWith(`stats/v${V}/${LEVEL}:`)) &&

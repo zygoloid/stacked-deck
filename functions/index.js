@@ -7,7 +7,8 @@ import { logger } from 'firebase-functions';
 import { onValueCreated } from 'firebase-functions/v2/database';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { INSTANCE, INSTANCE_URL, REGION, RUNTIME_SERVICE_ACCOUNT, ENFORCE_APP_CHECK } from './config.js';
-import { processSolution } from './solutions.js';
+import { RULES_VERSION } from './game/engine.js';
+import { processSolution, reconcileFrontier } from './solutions.js';
 import { deleteUserData } from './account.js';
 import * as friends from './friends.js';
 
@@ -39,17 +40,30 @@ function caller(request) {
   return uid;
 }
 
-// A callable whose handler gets (db, uid, data); FriendErrors become
-// HttpsErrors the client can show.
+// A callable whose handler gets (db, uid, data); FriendErrors and explicit
+// validation errors become HttpsErrors the client can show.
 const callable = (name, fn) => onCall({ ...LIMITS, enforceAppCheck: ENFORCE_APP_CHECK }, async (request) => {
   const uid = caller(request);
   try {
     return await fn(db(), uid, request.data ?? {});
   } catch (e) {
-    if (e instanceof friends.FriendError) throw new HttpsError(e.code, e.message);
+    if (e instanceof friends.FriendError || e?.code === 'invalid-argument') throw new HttpsError(e.code, e.message);
     logger.error(name, { uid, error: String(e) });
     throw new HttpsError('internal', 'Something went wrong.');
   }
+});
+
+// Recompute the caller's frontier on one floor after deleting (or re-finding)
+// a saved solution (`saves/{uid}/{level}/deleted`).
+export const syncFrontier = callable('syncFrontier', async (database, uid, data) => {
+  const [serverRules, paused] = await Promise.all([
+    database.ref('config/rulesVersion').get().then((s) => s.val()),
+    database.ref('config/scoringPaused').get().then((s) => s.val()),
+  ]);
+  if (paused || serverRules !== RULES_VERSION) return { ok: true, changed: false };
+  const diff = await reconcileFrontier(database, RULES_VERSION, uid, data.level);
+  logger.info('syncFrontier', { uid, level: data.level, changed: !!diff });
+  return { ok: true, changed: !!diff };
 });
 
 // Friends (friends.js).
