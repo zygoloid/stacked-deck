@@ -3707,25 +3707,35 @@ try {
     }
   }
 
-  // Epilogue, live Solitaire-decoded credits, and unlocking "The floor".
+  // Opening Night's mahogany bar & floor safe, epilogue, live Solitaire-decoded credits, and unlocking "The floor".
   {
+    const { SAFE_COMBO } = await import(pathToFileURL(join(repo, 'src/ui/model.js')).href);
     const solRef = (await import(pathToFileURL(join(repo, 'solutions/levels/solitaire.js')).href)).default.cells;
     const { page } = await makeDesktopPage();
     try {
+      await page.goto(`${base}#/level/first-night`);
+      await page.waitForSelector('svg.board');
+      // Dismiss the welcome tutorial dialog if present, then check the bolted 2-hex bar.
+      if (await page.locator('.coach-skip').count()) await page.click('.coach-skip');
+      check(await page.locator('svg.board .prop-bar.bolted[data-at="0,0"]').count() === 1,
+        'Opening Night renders the 2-hex mahogany bar bolted across [0, 0]–[1, 0] in chapter 1');
       await page.goto(`${base}#/epilogue`);
       await page.waitForSelector('.select');
       check(await page.locator('.epilogue-card').count() === 0 && await page.locator('.deck-tab.floor').count() === 0,
-        'epilogue and the floor are locked before Solitaire is cleared');
+        'epilogue and the floor are locked before cracking the floor safe');
       const xmasRef = (await import(pathToFileURL(join(repo, 'solutions/levels/advent-christmas-post.js')).href)).default.cells;
-      await page.evaluate(({ cells, xmasCells }) => {
+      await page.evaluate(({ cells, xmasCells, ch1End }) => {
         localStorage.setItem('stacked-deck-v1', JSON.stringify({
           levels: {
-            solitaire: { solved: true, solutions: [{ cells, croupiers: cells.length, rounds: 36367, at: 1, rules: 11 }] },
+            'first-night': { solved: true },
+            [ch1End]: { solved: true },
+            solitaire: { solved: true, solutions: [{ cells, croupiers: cells.length, rounds: 29797, at: 1, rules: 11 }] },
             'advent-christmas-post': { solved: true, cells: xmasCells },
           },
         }));
-      }, { cells: solRef, xmasCells: xmasRef });
+      }, { cells: solRef, xmasCells: xmasRef, ch1End: LEVELS[12].id });
       await page.goto(base);
+      await page.reload();
       await page.goto(`${base}#/level/advent-christmas-post`);
       await page.waitForSelector('svg.board');
       await page.click('.speeds .sp:last-child');
@@ -3740,19 +3750,47 @@ try {
       await page.goto(`${base}#/level/solitaire/story`);
       await page.waitForSelector('.story-decoded');
       const solStoryText = await page.textContent('.story-decoded');
-      check(/IAmOldThursdayTheFirstOwner/.test(solStoryText) && /DmitriKeptTheBooksIKeptTheKey/.test(solStoryText) &&
-        /LookBehindTheBarFromOpeningNight/.test(solStoryText), 'solved Solitaire story screen lists all three decoded messages');
+      check(/IPromisedIdComeBackThursday/.test(solStoryText) && /SafeUnderTheFloorboards/.test(solStoryText) &&
+        new RegExp(SAFE_COMBO).test(solStoryText) && await page.locator('button:has-text("Epilogue")').count() === 0,
+        'solved Solitaire story screen lists all three decoded messages without offering a direct Epilogue shortcut');
       if (shots) {
         await page.locator('.story-decoded').scrollIntoViewIfNeeded();
         await page.screenshot({ path: join(shots, '14a-solitaire-story.png') });
       }
       await page.goto(base);
       await page.waitForSelector('.marquee-meta');
-      check(await page.locator('.deck-tab.floor').count() === 0, 'clearing Solitaire alone keeps the floor closed until the epilogue');
-      await page.click('button:has-text("Epilogue & credits")');
-      await page.waitForSelector('.epilogue-card');
-      check(page.url().endsWith('#/epilogue') && /Behind the Bar/.test(await page.textContent('.epilogue-card h1')),
-        'Epilogue & credits opens the epilogue story panel');
+      check(await page.locator('.deck-tab.floor').count() === 0 && await page.locator('button:has-text("Epilogue & credits")').count() === 0,
+        'clearing Solitaire alone keeps epilogue and the floor locked until the floor safe is opened');
+      // Return to Opening Night: the 2-hex mahogany bar is now unbolted; drag it aside and dial SAFE_COMBO.
+      await page.goto(`${base}#/level/first-night`);
+      await page.waitForSelector('svg.board .prop-bar:not(.bolted)');
+      const hexClient = (q, r) => page.evaluate(([hq, hr]) => {
+        const svg = document.querySelector('svg.board');
+        const m = svg.getScreenCTM();
+        const x = 50 * Math.sqrt(3) * (hq + hr / 2), y = 50 * 1.5 * hr;
+        const p = new DOMPoint(x, y).matrixTransform(m);
+        return [p.x, p.y];
+      }, [q, r]);
+      const [bx0, by0] = await hexClient(0, 0);
+      const [bx1, by1] = await hexClient(1, 0);
+      await page.mouse.move(bx0, by0);
+      await page.mouse.down();
+      await page.mouse.move(bx1, by1, { steps: 8 });
+      await page.mouse.up();
+      check(await page.locator('svg.board .prop-bar[data-at="1,0"]').count() === 1,
+        'dragging the unbolted mahogany bar slides it off [0, 0] to expose the floor safe');
+      const [sx, sy] = await hexClient(0, 0);
+      await page.mouse.click(sx, sy);
+      await page.waitForSelector('.safe-controls');
+      if (shots) await page.screenshot({ path: join(shots, '14d-floor-safe.png') });
+      for (const ch of SAFE_COMBO) {
+        await page.keyboard.press(ch === 'L' ? '[' : ']');
+      }
+      check(await page.locator('svg.board .prop-safe.open').count() === 1,
+        'dialing the L/R combination retracts the floor safe bolts');
+      await page.waitForSelector('.epilogue-card', { timeout: 5000 });
+      check(page.url().endsWith('#/epilogue') && /Under the Bar/.test(await page.textContent('.epilogue-card h1')),
+        'unlocking the floor safe opens the epilogue ("Under the Bar")');
       await page.click('button:has-text("Roll credits")');
       await page.waitForSelector('svg.credits-board');
       await page.waitForSelector('.credits-decode .credit-slot.got', { timeout: 5000 });

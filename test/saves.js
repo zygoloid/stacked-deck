@@ -317,20 +317,23 @@ console.log('unlocking ok');
 }
 console.log('advent unlocking ok');
 
-// Epilogue, post-credits floor unlock, and Solitaire-decoded credits deal.
+// Floor safe unlock, epilogue, post-credits floor unlock, and Solitaire-decoded credits deal.
 {
-  const { isEpilogueOpen, isFloorUnlocked, markEpilogueSeen } = await import('../src/ui/model.js');
+  const { SAFE_COMBO, isBarMovable, unlockFloorSafe, isEpilogueOpen, isFloorUnlocked } = await import('../src/ui/model.js');
   const { DECODED_ROWS, solitaireCreditsDeal } = await import('../src/ui/credits.js');
-  const { cardLetter } = await import('../src/ui/dom.js');
+  const { cardLetter, sealedMessagesOf, letterCard } = await import('../src/ui/dom.js');
   const { runTest } = await import('../src/engine.js');
 
   globalThis.location = { search: '' };
   const s = { levels: {} };
-  assert.ok(!isEpilogueOpen(s) && !isFloorUnlocked(s) && !markEpilogueSeen(s), 'epilogue and floor locked before Solitaire');
+  assert.ok(!isBarMovable(s), 'Opening Night bar is bolted in chapter 1');
+  s.levels[LEVELS[12].id] = { solved: true }; // clearing K♥ opens A♦ High Card (chapter 2)
+  assert.ok(isBarMovable(s), 'reaching chapter 2 unbolts Opening Night\'s bar');
+  assert.ok(!isEpilogueOpen(s) && !isFloorUnlocked(s), 'epilogue and floor locked before cracking the safe');
   s.levels.solitaire = { solved: true };
-  assert.ok(isEpilogueOpen(s) && !isFloorUnlocked(s), 'clearing Solitaire opens the epilogue, not yet the floor');
-  assert.ok(markEpilogueSeen(s) && !markEpilogueSeen(s), 'marking epilogue seen once sets the flag');
-  assert.ok(isFloorUnlocked(s), 'viewing the epilogue after Solitaire unlocks the floor');
+  assert.ok(!isEpilogueOpen(s) && !isFloorUnlocked(s), 'clearing Solitaire alone keeps epilogue and floor locked until the safe is opened');
+  assert.ok(unlockFloorSafe(s) && !unlockFloorSafe(s), 'cracking the floor safe sets epilogue flag once');
+  assert.ok(isEpilogueOpen(s) && isFloorUnlocked(s), 'cracking the floor safe opens epilogue and unlocks the floor');
 
   // Save file round-trip keeps epilogue: true.
   const text = saveFileText(s);
@@ -338,11 +341,10 @@ console.log('advent unlocking ok');
   assert.strictEqual(read.save.epilogue, true, 'save file preserves epilogue flag');
   const into = { levels: { solitaire: { solved: true } } };
   loadSaveFile(into, read.save);
-  assert.ok(isFloorUnlocked(into), 'loading a save file restores the post-epilogue floor unlock');
+  assert.ok(isEpilogueOpen(into) && isFloorUnlocked(into), 'loading a save file restores the floor-safe unlock');
   delete globalThis.location;
 
   // Sealed fixed-test messages extract cleanly for Solitaire (52-letter) and Christmas Post (26-letter).
-  const { sealedMessagesOf, letterCard } = await import('../src/ui/dom.js');
   const alpha52 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
   assert.strictEqual([...alpha52].map((ch) => cardLetter(letterCard(ch), 52)).join(''), alpha52,
     '52-letter card mapping round-trips every uppercase and lowercase ASCII letter');
@@ -350,10 +352,11 @@ console.log('advent unlocking ok');
   const solLv = BONUS.find((l) => l.id === 'solitaire');
   const solMsgs = sealedMessagesOf(solLv);
   assert.deepStrictEqual(solMsgs.map((m) => m.plain), [
-    'IAmOldThursdayTheFirstOwner',
-    'DmitriKeptTheBooksIKeptTheKey',
-    'LookBehindTheBarFromOpeningNight',
-  ], 'Solitaire exposes its three sealed story messages');
+    'IPromisedIdComeBackThursday',
+    'SafeUnderTheFloorboards',
+    SAFE_COMBO,
+  ], 'Solitaire exposes its three sealed story messages, ending with the safe combination');
+  assert.ok(/^[LR]{12,}$/.test(SAFE_COMBO), 'safe combination is a non-trivial L/R sequence');
   assert.ok(solMsgs.every((m) => m.cipher.length === m.plain.length && m.cipher !== m.plain), 'ciphertexts match plaintext lengths');
   const xmas = ADVENT.find((l) => l.id === 'advent-christmas-post');
   assert.deepStrictEqual(sealedMessagesOf(xmas).map((m) => m.plain), ['HAPPYCHRISTMAS'], 'Christmas Post exposes its sealed message');

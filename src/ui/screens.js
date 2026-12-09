@@ -68,7 +68,7 @@ export function levelSelect(root, ctx, focus = null) {
   const floorUnlocked = showAll || isFloorUnlocked(save);
   const floorShown = floorUnlocked ? FLOOR : FLOOR.filter((l) => played(save.levels[l.id]));
   const bonusShown = BONUS.length > 0 && (showAll || BONUS.some((l) => isBonusOpen(save, l)));
-  const epilogueReady = showAll || !!save.levels.solitaire?.solved;
+  const epilogueReady = showAll || !!save.epilogue;
   const decks = ['campaign', bonusShown ? 'bonus' : null, floorShown.length ? 'floor' : null].filter(Boolean);
   if (focus) ui.deck = BONUS.some((l) => l.id === focus) ? 'bonus' : FLOOR.some((l) => l.id === focus) ? 'floor' : 'campaign';
   if (!decks.includes(ui.deck)) ui.deck = 'campaign';
@@ -230,7 +230,7 @@ export function levelSelect(root, ctx, focus = null) {
     }));
     const done = floors.filter((lv) => save.levels[lv.id]?.solved).length;
     const note = floorUnlocked
-      ? 'Early floor plans from behind the bar — floors from before Opening Night, swept off the table and still playable.'
+      ? 'Early floor plans from the floor safe under the bar — floors from before Opening Night, swept off the table and still playable.'
       : 'Floors that used to be in the campaign, swept off the table but still playable.';
     return h('div', { class: 'deck floor' },
       h('p', { class: 'bonus-note' }, note),
@@ -1244,23 +1244,24 @@ export function storyScreen(root, ctx, level) {
               go();
             },
           }, 'Replay tutorial') : null,
-          level.id === 'solitaire' && ctx.save.levels.solitaire?.solved
+          level.id === 'solitaire' && ctx.save.epilogue
             ? h('button', { class: 'btn ghost', onclick: () => ctx.go('#/epilogue') }, 'Epilogue →') : null),
         h('button', { class: 'btn gold', onclick: go, autofocus: true }, 'Open the floor →')))));
   return () => document.removeEventListener('keydown', onKey);
 }
 
-// Final story panel after Solitaire (#/epilogue), leading into the credits
-// roll and unlocking "The floor".
+// Final story panel opened by cracking the floor safe under the mahogany bar
+// on Opening Night (#/epilogue), leading into the credits roll and unlocking
+// "The floor".
 export const EPILOGUE = {
-  kicker: 'Epilogue · Closing Time',
-  title: 'Behind the Bar',
+  kicker: 'Epilogue · Under the Floorboards',
+  title: 'Under the Bar',
   paragraphs: [
-    'Long after the last croupier goes home and the street lamps flicker off along the riverfront, you take a crowbar to the mahogany bar on Floor 1 — the one you only forbade moving on Opening Night because unbolting it would have cost money you didn’t have. Behind the panelling, wrapped in oiled baize, sits a tin box sealed thirty winters ago by Arthur Bell — Old Thursday — the night he locked his doors on Commissioner Pryce, put the building into Dmitri’s trust, and swore off spades for pennies and hearts.',
-    'Inside are the yellowed clearinghouse chits that kept two syndicates and the Gaming Commission afraid of a ghost for thirty winters, a faded photograph of a young Arthur and a young Dmitri behind the original cash desk, the copper printing plate for the house’s Ace of Spades, and a bundle of pencilled floor plans from the casino’s first life.',
-    'You strike a match and feed the chits to the grate, one by one. You don’t need leverage over the city anymore: the Vellanis and the Kesslers wear your spades of their own accord, Pryce has given up Tuesdays, and your portable typewriter with the violet ribbon can stay under the counter for good. You leave a fresh deck of hearts on Table 4 for tomorrow, spread Arthur’s old floor plans across the baize, and set your Solitaire floor turning one last time.',
+    'The brass bolts draw back with a soft click that nobody has heard in thirty winters. Inside the floor safe lies an oiled-silk packet packed in haste on a rainy Thursday night by a man who expected to be at the bottom of the river before dawn — and knew that even if he lived, he could never come home or speak his own name again without leading two crime families straight to your door.',
+    'Wrapped inside is a faded snapshot of a small child perched on the original cash desk in an oversized waistcoat, holding up a seven of hearts; the brass-mounted copper printing plate for the house’s Ace of Spades; a bundle of pencilled early floor plans from the room’s first life; and a folded letter written in steady fountain pen that Thursday night, telling you how proud he already was of your hands, asking you to forgive a promise he could not keep, and leaving you everything he built if you ever found your way back.',
+    'You lock the photograph and the letter safely away again and slide the mahogany bar back into its marks. Just before opening time the next evening, rain taps the front glass and the street door chimes. Old Thursday steps in, shakes out his threadbare coat, and takes his usual chair at Table 4, waving away a drink on the house. This river has long ears: to the families and the Commission, the unseen Owner must stay upstairs forever, and the regular at Table 4 can never be more than an old stage magician playing penny hearts by the door. You take a fresh pack of hearts from the counter, pull a seven quietly to the top, walk over to Table 4, and ask if he’d care for a hand before the tables fill. Across the worn green baize, his eyes crinkle, and he says he has all evening.',
   ],
-  noteTitle: 'Behind the bar',
+  noteTitle: 'In the floor safe',
   note: 'Unlocked: The floor — early floor plans from before Opening Night, now open on the floors list.',
 };
 

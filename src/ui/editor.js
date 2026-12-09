@@ -16,6 +16,7 @@ import { BONUS, isAdvent } from './catalog.js';
 import {
   hexKey, sanitizeCells, toSpec, countCroupiers, levelSave, warRules, specialCardsFor,
   unlockIds, solutionsOf, recordSolution, deleteSolution, findSolution,
+  SAFE_COMBO, isBarMovable, unlockFloorSafe,
 } from './model.js';
 import { checkDeals, CHECK_DEALS, totalRounds, withMovers, isMover, desksMove, moverFloor } from '../score.js';
 import { signInDialog, dialogOpen } from './account.js';
@@ -46,11 +47,12 @@ export function openEditor(root, ctx, level) {
   let cells = working(ls.cells ?? (ls.solved || ls.solutions?.length ? [] : level.startCells));
   let selected = null;            // hex key of the selected player cell
   let lastSelected = null;        // hex key of the most recently selected cell
+  let selectedProp = null;        // 'bar' | 'safe' | null on Opening Night
   let activePort = null;
   let tool = null;                // palette tool
   const toolCells = new Map();    // palette tool -> the cell it places (params set before placing)
   let hover = null;
-  let drag = null;                // { kind: 'move'|'new'|'pan'|'pinch', key|tool, x0, y0, active, over, overPalette, id }
+  let drag = null;                // { kind: 'move'|'new'|'pan'|'pinch'|'bar', key|tool, x0, y0, active, over, overPalette, id }
   const pointers = new Map();     // pointers down on the board: id -> [x, y] (two pinch-zoom)
   let peekAt = null;              // { x, y, tap } where a stack or cut-short label is being looked at
   let anim = null, animRaf = 0;   // cards moving after a step: { from, start, dur, back }
@@ -77,10 +79,66 @@ export function openEditor(root, ctx, level) {
   const machine = () => sanitizeCells(level, cells);
   const selCell = () => (selected ? cellAt(selected) : null);
 
+  // ---------- Opening Night's mahogany bar and floor safe ----------
+  const hasBarSafe = !!level.barSafe;
+  const barMovable = hasBarSafe && isBarMovable(save);
+  const fixedKeys = new Set(level.fixed.map((f) => hexKey(f.at)));
+  const validBarSpots = (list = cells) => {
+    if (!hasBarSafe) return [];
+    const occ = new Set([...fixedKeys, ...list.map((c) => hexKey(c.at))]);
+    const spots = [];
+    for (let r = -2; r <= 2; r++) {
+      for (let q = -4; q <= 3; q++) {
+        const x = q + r / 2;
+        if (x < -2.5 - 1e-6 || x > 1.5 + 1e-6) continue;
+        if (!occ.has(hexKey([q, r])) && !occ.has(hexKey([q + 1, r]))) spots.push([q, r]);
+      }
+    }
+    return spots;
+  };
+  const canBarStand = (at, list = cells) => Array.isArray(at) && at.length === 2
+    && validBarSpots(list).some(([q, r]) => q === at[0] && r === at[1]);
+  let barAt = hasBarSafe && barMovable && canBarStand(ls.barAt) ? [...ls.barAt] : [0, 0];
+  let safeAngle = 0;
+  let safeTurns = '';
+  let safeOpenTimer = 0;
+  const barCovers = (at) => hasBarSafe && (hexKey(at) === hexKey(barAt) || hexKey(at) === hexKey([barAt[0] + 1, barAt[1]]));
+  const safeCovered = () => barCovers([0, 0]);
+  const saveBarAt = () => {
+    if (!hasBarSafe || !barMovable) return;
+    if (barAt[0] === 0 && barAt[1] === 0) delete ls.barAt;
+    else ls.barAt = [...barAt];
+  };
+  const snapBarNear = (target) => {
+    const spots = validBarSpots();
+    if (!spots.length) return [0, 0];
+    const [tx, ty] = center(target);
+    let best = spots[0], bestD = Infinity;
+    for (const sp of spots) {
+      const [cx, cy] = center(sp);
+      const d = (cx - tx) ** 2 + (cy - ty) ** 2;
+      if (d < bestD) { best = sp; bestD = d; }
+    }
+    return [...best];
+  };
+  function turnSafe(dir) {
+    if (!hasBarSafe || safeCovered() || running) return;
+    safeAngle += dir === 'R' ? 30 : -30;
+    safeTurns = (safeTurns + dir).slice(-32);
+    if (!save.epilogue && safeTurns.endsWith(SAFE_COMBO)) {
+      unlockFloorSafe(save);
+      ctx.persist();
+      clearTimeout(safeOpenTimer);
+      safeOpenTimer = setTimeout(() => { safeOpenTimer = 0; ctx.go('#/epilogue'); }, 750);
+    }
+    renderBoard();
+    renderInspector();
+  }
+
   // ---------- DOM skeleton ----------
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'board');
-  const board = new Board(svg, level);
+  const board = new Board(svg, level, { barMovable });
   const elCount = h('span', { class: 'stat-v' });
   const palette = h('section', { class: 'panel palette' });
   const inspector = h('section', { class: 'panel inspector' });
@@ -185,6 +243,10 @@ export function openEditor(root, ctx, level) {
   function changed({ keepInspector = false } = {}) {
     if (!radialKeep) closeRadial();
     devMeasured = null;
+    if (hasBarSafe && !canBarStand(barAt)) {
+      barAt = snapBarNear([1, 0]);
+      saveBarAt();
+    }
     ls.cells = machine();
     ctx.persist();
     ctx.cloud?.levelChanged(level.id, { work: true });
@@ -200,7 +262,7 @@ export function openEditor(root, ctx, level) {
     closePicker();
     cells = JSON.parse(st.cells);
     selected = st.selected && cellAt(st.selected) ? st.selected : null;
-    if (selected) lastSelected = selected;
+    if (selected) { lastSelected = selected; selectedProp = null; }
     else if (lastSelected && !cellAt(lastSelected)) lastSelected = null;
     activePort = selected ? st.activePort : null;
     listTexts.clear();
@@ -268,7 +330,7 @@ export function openEditor(root, ctx, level) {
   // one's place, as a croupier moved there does.
   function place(toolName, at, side) {
     placeLift();
-    if (!board.canDrop(null, at, cells)) return;
+    if (!board.canDrop(null, at, cells) || barCovers(at)) return;
     const under = cellAt(hexKey(at));
     commit(() => {
       if (under) cells = cells.filter((x) => x !== under);
@@ -279,6 +341,7 @@ export function openEditor(root, ctx, level) {
       // Placing one is the usual end of it: the new croupier is selected,
       // ready to point its ports, and the palette tool is put down.
       tool = null;
+      selectedProp = null;
       selected = lastSelected = hexKey(at);
       activePort = active;
     });
@@ -303,13 +366,14 @@ export function openEditor(root, ctx, level) {
   function setTool(name) {
     if (name) { leavePlay(); placeLift(); closePicker(); }
     tool = name;
-    if (name) { selected = null; activePort = null; dropDrafts(); }
+    if (name) { selected = null; selectedProp = null; activePort = null; dropDrafts(); }
     renderPalette(); renderBoard(); renderInspector();
   }
   // Drop the palette tool and the selection (tapping the bare floor).
   function dropSelection() {
-    if (!tool && !selected) return;
+    if (!tool && !selected && !selectedProp) return;
     tool = null;
+    selectedProp = null;
     select(null);
     renderPalette();
   }
@@ -318,11 +382,12 @@ export function openEditor(root, ctx, level) {
   // A player or desk goes only where nothing else is.
   function move(key, at) {
     const c = cellAt(key);
-    if (!c || hexKey(at) === key || !board.canDrop(c, at, cells)) return;
+    if (!c || hexKey(at) === key || !board.canDrop(c, at, cells) || barCovers(at)) return;
     const under = isMover(c) ? null : cellAt(hexKey(at));
     commit(() => {
       if (under) cells = cells.filter((x) => x !== under);
       c.at = [...at];
+      selectedProp = null;
       selected = lastSelected = hexKey(at);
     });
   }
@@ -337,7 +402,7 @@ export function openEditor(root, ctx, level) {
   }
   // Selecting a croupier starts at its first port.
   function select(key) {
-    if (key) placeLift();
+    if (key) { placeLift(); selectedProp = null; }
     if (selected !== key) {
       closeRadial();
       selected = key;
@@ -347,6 +412,14 @@ export function openEditor(root, ctx, level) {
       activePort = c ? portsOf(c)[0] ?? null : null;
     }
     renderBoard(); renderInspector();
+  }
+  function selectProp(prop) {
+    if (prop) { leavePlay(); placeLift(); closePicker(); closeRadial(); tool = null; }
+    selected = null;
+    activePort = null;
+    dropDrafts();
+    selectedProp = prop;
+    renderPalette(); renderBoard(); renderInspector();
   }
   // Point a port of the selected cell at a side (undefined: the floor, which
   // required ports don't have), then move on to the next port, so pressing
@@ -425,7 +498,7 @@ export function openEditor(root, ctx, level) {
     if (watching) return;
     placeLift();
     watching = true;
-    tool = null; selected = null; activePort = null; dropDrafts();
+    tool = null; selected = null; selectedProp = null; activePort = null; dropDrafts();
     closePicker();
     side.classList.add('watching');
     editorEl.classList.add('watching');
@@ -705,7 +778,7 @@ export function openEditor(root, ctx, level) {
           h('button', { class: `btn${tinker ? ' gold' : ''}`, autofocus: tinker, onclick: () => { close(); leavePlay(); } }, 'Keep tinkering'),
           h('button', { class: 'btn', onclick: () => ctx.go(isAdvent(level) ? '#/advent' : '#/') }, isAdvent(level) ? 'Advent calendar' : 'All floors'),
           level.id === 'solitaire'
-            ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go('#/epilogue') }, 'Epilogue →')
+            ? (save.epilogue ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go('#/epilogue') }, 'Epilogue →') : null)
             : next ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go(`#/level/${next.id}/story`) }, `Next: ${next.title} →`) : null))));
     if (decodeSpans.length) {
       let idx = 0;
@@ -886,7 +959,12 @@ export function openEditor(root, ctx, level) {
     board.render({
       cells: lift ? [...staying(), ...lifted] : cells,
       lifted: lift ? { cells: new Set(lifted), bad: liftOff(), covers: liftCovers(), nudged: liftNudged() } : null, pick,
-      coach: coach.mark(), selected, activePort, hover, live, tool, drag: drag?.active && drag.kind !== 'box' && drag.kind !== 'group' ? drag : null,
+      coach: coach.mark(), selected, activePort, hover, live, tool,
+      drag: drag?.active && drag.kind !== 'box' && drag.kind !== 'group' && drag.kind !== 'bar' ? drag : null,
+      barSafe: hasBarSafe ? {
+        barAt, barMovable, safeAngle, safeUnlocked: !!save.epilogue,
+        selectedProp, dragging: !!(drag?.active && drag.kind === 'bar'),
+      } : null,
       preview: clickPreview(), ghost: placePreview(), pickHint: pickPreview(),
       paidNow: live ? sim.paidNow : null, paidNowHex: sim?.paidNowHex, paidWrong: sim?.paidWrong,
       // The desk to flag on a wrong payout: the one it was paid at.
@@ -922,7 +1000,7 @@ export function openEditor(root, ctx, level) {
     if (drag?.kind === 'new' && drag.active && drag.over) [name, at, side] = [drag.tool, drag.over, drag.overSide];
     else if (tool && !drag && hover?.mouse) [name, at, side] = [tool, hover.at, hover.edge ? hover.side : undefined];
     else return null;
-    if (!board.isBuildable(at) || cellAt(hexKey(at))) return null;
+    if (!board.isBuildable(at) || barCovers(at) || cellAt(hexKey(at))) return null;
     return placing(name, at, side).c;
   }
 
@@ -931,7 +1009,7 @@ export function openEditor(root, ctx, level) {
   function pickPreview() {
     if (tool || drag || running || lift || !hover?.mouse || !hover.edge) return null;
     const k = hexKey(hover.at);
-    if (!board.isBuildable(hover.at) || cellAt(k) || (pick && hexKey(pick.at) === k)) return null;
+    if (!board.isBuildable(hover.at) || barCovers(hover.at) || cellAt(k) || (pick && hexKey(pick.at) === k)) return null;
     return { at: hover.at, side: hover.side };
   }
 
@@ -1098,7 +1176,7 @@ export function openEditor(root, ctx, level) {
     listUi = null;
     // On a phone, a selected croupier's panel goes right under the floor:
     // the palette and the play controls step aside (style.css).
-    editorEl.classList.toggle('cell-selected', !!selCell());
+    editorEl.classList.toggle('cell-selected', !!(selCell() || selectedProp));
     if (lift) {
       const hasMover = liftHasMover();
       inspector.replaceChildren(
@@ -1113,6 +1191,45 @@ export function openEditor(root, ctx, level) {
         h('p', { class: 'keys kbd-only' }, h('kbd', {}, 'Q'), h('kbd', {}, 'E'), h('kbd', {}, 'A'), h('kbd', {}, 'D'), h('kbd', {}, 'Z'), h('kbd', {}, 'C'), ' move  ',
           h('kbd', {}, '['), h('kbd', {}, ']'), ' turn  ', h('kbd', {}, 'M'), ' ', h('kbd', {}, 'Shift+M'), ' mirror  ', h('kbd', {}, 'Enter'), ' ', h('kbd', {}, 'Esc'), ' put down',
           ...(hasMover ? [] : ['  ', h('kbd', {}, 'Del'), ' delete'])));
+      return;
+    }
+    if (selectedProp === 'bar') {
+      const moved = barAt[0] !== 0 || barAt[1] !== 0;
+      inspector.replaceChildren(
+        h('div', { class: 'insp-head' },
+          h('span', { class: 'pal-chip big', style: { background: '#6a351d' } }, h('span', {}, 'BAR')),
+          h('div', {}, h('h3', {}, 'Mahogany bar'), h('div', { class: 'insp-at' }, `hex ${barAt[0]}, ${barAt[1]} – ${barAt[0] + 1}, ${barAt[1]}`)),
+          h('button', { class: 'btn small', title: 'Deselect (Esc)', onclick: () => dropSelection() }, 'Done')),
+        h('p', { class: 'insp-desc' }, 'Heavy mahogany counter across the middle of the floor. With its bolts out, drag it aside to see what lies under it.'),
+        moved && canBarStand([0, 0]) ? h('button', {
+          class: 'btn small ghost',
+          onclick: () => { barAt = [0, 0]; saveBarAt(); ctx.persist(); renderBoard(); renderInspector(); },
+        }, 'Slide back into its marks') : null);
+      return;
+    }
+    if (selectedProp === 'safe') {
+      const unlocked = !!save.epilogue;
+      const shownTurns = safeTurns.slice(-14).split('').join(' ');
+      inspector.replaceChildren(
+        h('div', { class: 'insp-head' },
+          h('span', { class: 'pal-chip big', style: { background: '#8a6420' } }, h('span', {}, 'SAFE')),
+          h('div', {}, h('h3', {}, 'Floor safe'), h('div', { class: 'insp-at' }, 'hex 0, 0')),
+          h('button', { class: 'btn small', title: 'Deselect (Esc)', onclick: () => dropSelection() }, 'Done')),
+        h('p', { class: 'insp-desc' }, unlocked
+          ? 'The brass bolts have drawn back. Inside lies an oiled-silk packet sealed thirty winters ago.'
+          : 'Set flush into the floorboards under the bar. Its brass dial turns left and right with a heavy click.'),
+        unlocked
+          ? h('div', { class: 'safe-actions' },
+            h('button', { class: 'btn gold', 'data-safe-open': 'true', onclick: () => ctx.go('#/epilogue') }, 'Open the safe →'))
+          : h('div', { class: 'safe-controls' },
+            h('div', { class: 'safe-dial-btns' },
+              h('button', { class: 'btn safe-turn-btn', 'data-safe-turn': 'L', title: 'Turn dial left ([)', onclick: () => turnSafe('L') }, '⟲ Turn L'),
+              h('button', { class: 'btn safe-turn-btn', 'data-safe-turn': 'R', title: 'Turn dial right (])', onclick: () => turnSafe('R') }, 'Turn R ⟳')),
+            shownTurns ? h('div', { class: 'safe-turns-row' },
+              h('span', { class: 'safe-turns', 'aria-label': 'Dialed turns' }, shownTurns),
+              h('button', { class: 'btn small ghost', 'data-safe-reset': 'true', onclick: () => { safeTurns = ''; renderInspector(); } }, 'Reset')) : null,
+            h('p', { class: 'keys kbd-only' }, 'Keys: ', h('kbd', {}, '['), ' / ', h('kbd', {}, '←'), ' turn L, ',
+              h('kbd', {}, ']'), ' / ', h('kbd', {}, '→'), ' turn R.')));
       return;
     }
     let c = selCell();
@@ -1595,10 +1712,29 @@ export function openEditor(root, ctx, level) {
       holdBox(key);
       return;
     }
+    // Opening Night's mahogany bar and floor safe (under [0, 0]–[1, 0]).
+    if (hasBarSafe && barCovers(loc.at)) {
+      if (!barMovable) {
+        drag = { kind: 'pan', ...base, active: false };
+        holdBox();
+        return;
+      }
+      selectProp('bar');
+      drag = { kind: 'bar', ...base, active: false, grabOffset: loc.at[0] - barAt[0], startAt: [...barAt] };
+      return;
+    }
+    if (hasBarSafe && !safeCovered() && key === '0,0') {
+      const wasSelected = selectedProp === 'safe';
+      if (!wasSelected) selectProp('safe');
+      const dx = base.anchor.x - center([0, 0])[0];
+      const tapTurn = wasSelected && !save.epilogue ? (dx < -4 ? 'L' : dx > 4 ? 'R' : null) : null;
+      drag = { kind: 'pan', ...base, active: false, safeTap: true, tapTurn };
+      return;
+    }
     // Empty space: a tap places the tool's croupier, or opens the picker, on
     // a free hex (off the hexes it deselects); a drag pans; a long press
     // starts a box.
-    const free = board.isBuildable(loc.at);
+    const free = board.isBuildable(loc.at) && !barCovers(loc.at);
     const side = loc.dist > 0.45 ? loc.side : undefined;
     drag = {
       kind: 'pan', ...base, active: false, side,
@@ -1700,6 +1836,17 @@ export function openEditor(root, ctx, level) {
       renderBoard();
       return;
     }
+    if (drag.kind === 'bar') {
+      const loc = dragLocate(drag, e);
+      if (!loc) return;
+      const next = snapBarNear([loc.at[0] - drag.grabOffset, loc.at[1]]);
+      if (next[0] !== barAt[0] || next[1] !== barAt[1]) {
+        barAt = next;
+        renderBoard();
+        renderInspector();
+      }
+      return;
+    }
     if (drag.kind === 'pan') {
       board.panBy(e.clientX - drag.x, e.clientY - drag.y);
       drag.x = e.clientX; drag.y = e.clientY;
@@ -1759,9 +1906,22 @@ export function openEditor(root, ctx, level) {
       else renderAll();
       return;
     }
+    if (d.kind === 'bar') {
+      if (d.active && (barAt[0] !== d.startAt[0] || barAt[1] !== d.startAt[1])) {
+        saveBarAt();
+        ctx.persist();
+      }
+      renderBoard();
+      renderInspector();
+      return;
+    }
     if (d.kind === 'pan') {
       svg.classList.remove('panning');
       if (d.active || d.quiet) return;
+      if (d.safeTap) {
+        if (d.tapTurn) turnSafe(d.tapTurn);
+        return;
+      }
       if (d.peek) { peekAt = { x: e.clientX, y: e.clientY, tap: true }; updatePeek(); return; }
       if (d.add) { liftMore(lift ? [d.add] : [selected, d.add]); return; }
       if (d.putDown) { placeLift(); return; }
@@ -2100,7 +2260,7 @@ export function openEditor(root, ctx, level) {
     if (!items.length) return;
     leavePlay(); resetSim(); closePicker(); closeRadial();
     lift = { items };
-    tool = null; selected = null; activePort = null; dropDrafts();
+    tool = null; selected = null; selectedProp = null; activePort = null; dropDrafts();
     renderAll();
   }
   // Nearest hex in `allowed` not in `taken` to `targetAt` (Euclidean board
@@ -2292,8 +2452,14 @@ export function openEditor(root, ctx, level) {
     barButton({ class: 'ok', title: 'Put them down here (Enter)', 'aria-label': 'Put down', 'data-act': 'place' }, '✓', () => placeLift()));
   selBar.append(
     h('span', { class: 'lift-n' }),
-    barButton({ title: 'Turn anticlockwise, ports and all ([)', 'aria-label': 'Turn anticlockwise', 'data-act': 'ccw' }, '⟲', () => changeSel((c) => rotateCell(c, -1))),
-    barButton({ title: 'Turn clockwise, ports and all (])', 'aria-label': 'Turn clockwise', 'data-act': 'cw' }, '⟳', () => changeSel((c) => rotateCell(c, 1))),
+    barButton({ title: 'Turn anticlockwise, ports and all ([)', 'aria-label': 'Turn anticlockwise', 'data-act': 'ccw' }, '⟲', () => {
+      if (selectedProp === 'safe') turnSafe('L');
+      else changeSel((c) => rotateCell(c, -1));
+    }),
+    barButton({ title: 'Turn clockwise, ports and all (])', 'aria-label': 'Turn clockwise', 'data-act': 'cw' }, '⟳', () => {
+      if (selectedProp === 'safe') turnSafe('R');
+      else changeSel((c) => rotateCell(c, 1));
+    }),
     barButton({ title: 'Mirror left to right, ports and all (M)', 'aria-label': 'Mirror left to right', 'data-act': 'mirror' }, '⇋', () => changeSel(mirrorCell)),
     barButton({ title: 'Mirror top to bottom, ports and all (Shift+M)', 'aria-label': 'Mirror top to bottom', 'data-act': 'flip' }, flipIcon(), () => changeSel(flipCell)),
     barButton({ title: 'Pick up a copy of it', 'aria-label': 'Copy', 'data-act': 'copy' }, '⧉', () => copySel()),
@@ -2301,11 +2467,14 @@ export function openEditor(root, ctx, level) {
     barButton({ class: 'ok', title: 'Done: deselect it (Esc)', 'aria-label': 'Done', 'data-act': 'done' }, '✓', () => dropSelection()));
   function renderLiftBar() {
     const c = lift ? null : selCell();
-    selBar.classList.toggle('hidden', !c);
+    const prop = lift || c ? null : selectedProp;
+    selBar.classList.toggle('hidden', !c && !prop);
     if (c) selBar.querySelector('.lift-n').textContent = infoFor(c).name;
+    else if (prop) selBar.querySelector('.lift-n').textContent = prop === 'safe' ? 'Floor safe' : 'Mahogany bar';
     // A player or desk can't be copied or removed; a desk has no sides to turn.
-    for (const act of ['copy', 'delete']) selBar.querySelector(`[data-act="${act}"]`).classList.toggle('hidden', !!c && isMover(c));
-    for (const act of ['ccw', 'cw', 'mirror', 'flip']) selBar.querySelector(`[data-act="${act}"]`).classList.toggle('hidden', c?.kind === 'payout');
+    for (const act of ['copy', 'delete']) selBar.querySelector(`[data-act="${act}"]`).classList.toggle('hidden', !!prop || (!!c && isMover(c)));
+    for (const act of ['mirror', 'flip']) selBar.querySelector(`[data-act="${act}"]`).classList.toggle('hidden', !!prop || c?.kind === 'payout');
+    for (const act of ['ccw', 'cw']) selBar.querySelector(`[data-act="${act}"]`).classList.toggle('hidden', prop === 'bar' || (prop === 'safe' && !!save.epilogue) || c?.kind === 'payout');
     liftBar.classList.toggle('hidden', !lift);
     if (!lift) return;
     const covers = liftCovers().size, hasMover = liftHasMover();
@@ -2419,7 +2588,24 @@ export function openEditor(root, ctx, level) {
       return;
     }
     if (k === 'Escape') {
-      if (pick) { closePicker(); renderBoard(); } else if (radialOpen()) closeRadial(); else if (tool) setTool(null); else select(null);
+      if (pick) { closePicker(); renderBoard(); } else if (radialOpen()) closeRadial(); else if (tool) setTool(null); else dropSelection();
+      return;
+    }
+    if (selectedProp === 'safe') {
+      if (k === '[' || k === 'ArrowLeft') { e.preventDefault(); turnSafe('L'); return; }
+      if (k === ']' || k === 'ArrowRight') { e.preventDefault(); turnSafe('R'); return; }
+    }
+    if (selectedProp === 'bar' && barMovable && (lower in SIDE_KEYS || k === 'ArrowLeft' || k === 'ArrowRight')) {
+      e.preventDefault();
+      const [dq, dr] = k === 'ArrowLeft' ? [-1, 0] : k === 'ArrowRight' ? [1, 0] : DIRS[SIDE_KEYS[lower]];
+      const next = snapBarNear([barAt[0] + dq, barAt[1] + dr]);
+      if (next[0] !== barAt[0] || next[1] !== barAt[1]) {
+        barAt = next;
+        saveBarAt();
+        ctx.persist();
+        renderBoard();
+        renderInspector();
+      }
       return;
     }
     if (k === 'Delete' || k === 'Backspace') { if (selected) { e.preventDefault(); remove(selected); } return; }
@@ -2430,7 +2616,7 @@ export function openEditor(root, ctx, level) {
       const name = level.croupiers[Number(k) - 1];
       if (!name) return;
       if (pick) pickPlace(name);
-      else if (hover && board.isBuildable(hover.at) && !cellAt(hexKey(hover.at))) place(name, hover.at, hover.edge ? hover.side : undefined);
+      else if (hover && board.isBuildable(hover.at) && !barCovers(hover.at) && !cellAt(hexKey(hover.at))) place(name, hover.at, hover.edge ? hover.side : undefined);
       else setTool(tool === name ? null : name);
       return;
     }
@@ -2462,6 +2648,7 @@ export function openEditor(root, ctx, level) {
 
   return () => {
     stop();
+    clearTimeout(safeOpenTimer);
     coach.destroy();
     perf?.destroy();
     ghost.remove();

@@ -115,6 +115,7 @@ export const LEVELS = [
     difficulty: 1,
     // Players and desks stay bolted down across chapter 1 (movable desks debut at A♦ High Card).
     boltDesks: true,
+    barSafe: true,
     story: [
       'Blacklisted across the river for refusing to shave a shoe, you have taken over the floor at The Stacked Deck, a dusty card room shuttered for thirty winters under a blind bank trust. Scouts from both river syndicates are already watching the door, and nobody in the room has ever seen the Owner upstairs.',
       'A heavy mahogany bar stands bolted right across the middle of the floor. Under the cash tray waits a card typed in faded violet ribbon and sealed with an ace of spades — "Do not move the bar" — and every croupier on the payroll knows one simple move, so nobody can be bribed or give the house away. Tonight, every card wins at either cashier\'s desk.',

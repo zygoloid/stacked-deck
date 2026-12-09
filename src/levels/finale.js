@@ -61,7 +61,7 @@ export const LEVELS = [
     title: 'Mind the Gap',
     difficulty: 6,
     story: [
-      'Inside the envelope is the registered title deed transferring The Stacked Deck out of the thirty-year blind trust into your own name, and a brief note in steady fountain-pen ink: "You played my ghost better than I ever played myself. The room is yours." Somebody in your card room knew all along that the upstairs office was empty — and that morning a dray from the printers delivers a dusty reserve crate paid for thirty winters ago and held until the trust closed.',
+      'Behind locked doors you slit the envelope open. Inside is an unrecorded transfer of the thirty-year blind trust, and a brief note in steady fountain-pen ink: "Keep typing the violet notes. Thirty winters ago I ran this house under my own name, and gave them everything I loved to aim at. Let this river keep losing its money to a ghost." He faked his death thirty winters ago — he is alive, and he was inside your room tonight. That morning a dray from the printers delivers a dusty reserve crate paid for thirty winters ago and held until the trust closed.',
       'First out of the crate is a joker, printed in plain black. It never reaches a player, but a shoe can deal it. A joker is wild: in a set or a run it stands in for whatever card is wanted, and at War it beats everything, even an ace.',
       'Tonight\'s game is in its honour: two-card hands whose ranks are exactly two apart, like 5 and 7. Aces play high or low, so Q-A and A-3 both count, but nothing wraps past the ace: K-2 is no good.',
     ],
@@ -86,7 +86,7 @@ export const LEVELS = [
     difficulty: 8,
     story: [
       'Beneath the black joker in the crate lies a second one, printed in every colour at once. It is just as wild, and it counts as every suit, so it never spoils a flush. The plain joker has no suit at all and spoils any flush it joins.',
-      'Word runs along the river that the reclusive Owner has retired and signed the house over to his floor manager — and you keep a poker face whenever regulars toast your promotion and ask what the old man upstairs looked like. Sal\'s uncle brings a tribute: when replacing one of a five-card hand\'s cards with a colour joker makes a five-card straight flush, swap that card out and pay the repaired straight flush — four of the player\'s cards and the house\'s colour joker. (Every hand tonight has at most one card that will do.)',
+      'Sal\'s uncle leans on the rail to ask what the old man upstairs thought of last night\'s House Record, and you keep a poker face while quietly scanning every face in the room. Nobody on the riverfront suspects the upstairs office is still empty — or who slipped behind your counter after closing. Tonight, when replacing one of a five-card hand\'s cards with a colour joker makes a five-card straight flush, swap that card out and pay the repaired straight flush — four of the player\'s cards and the house\'s colour joker. (Every hand tonight has at most one card that will do.)',
     ],
     brief: 'Five-card hands. Whenever replacing one card of a hand with a colour joker (??) makes a five-card straight flush, pay out that straight flush (the other four cards plus ??).',
     handSize: 5,
@@ -113,7 +113,7 @@ export const LEVELS = [
     difficulty: 7,
     story: [
       'Wedged at each end of the thirty-year-old crate is an advertising card. The front one lists opening hours from another era and comes first in new deck order, before the ace of spades. Advertising cards are worth nothing: they lose to everything at War, and they are never part of a set, a run or a flush.',
-      'The Vellanis and the Kesslers have rolled a literal red carpet through the front doors to toast the new Owner. Tonight a five-card hand wins if its red cards alone hold a pair or better. Black cards don\'t count, even when they pair.',
+      'The Vellanis and the Kesslers have rolled a literal red carpet through the front doors in hopes of coaxing the unseen Owner downstairs for a glass of champagne; you gravely accept their toast on the Owner\'s behalf. Tonight a five-card hand wins if its red cards alone hold a pair or better. Black cards don\'t count, even when they pair.',
     ],
     brief: 'Five-card hands. Pay out every hand whose red cards (hearts and diamonds) include a pair or better.',
     handSize: 5,
@@ -143,7 +143,7 @@ export const LEVELS = [
     title: 'Déjà Vu',
     difficulty: 8,
     story: [
-      'At the bottom of the crate rests the back advertising card, which comes after everything in new deck order, jokers included. Tucked behind it is one last slip in that same steady fountain-pen hand: "Every card comes round again. When your room can count and remember everything, ask at the cage for what we kept in trust."',
+      'At the bottom of the crate rests the back advertising card, which comes after everything in new deck order, jokers included. Tucked behind it is one last slip in that same steady fountain-pen hand: "Every card comes round again. When your room can count and remember everything, ask at the cage for what Dmitri kept in trust — and bring the deck I told you never to shuffle."',
       'Single cards tonight: a card wins if a card of the same rank has already been played earlier in the evening. The first card of the night never wins. The house, as your violet-ribbon notes always promised and someone older believed, remembers.',
     ],
     brief: 'Pay out every card whose rank has already been played tonight.',

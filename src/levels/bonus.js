@@ -797,9 +797,9 @@ function solitaireDeals(rand, nTests) {
 const UNKEYED = ['C', 'D', 'H', 'S'].flatMap((s) => RANKS.map((r) => r + s));
 const SOL_FIXED = [
   solTest(UNKEYED, 'AAAAAAAAAA'),
-  solTest(shuffled(fullDeck(), rng(13)), 'IAmOldThursdayTheFirstOwner'),
-  solTest(shuffled(fullDeck(), rng(198)), 'DmitriKeptTheBooksIKeptTheKey'),
-  solTest(shuffled(fullDeck(), rng(534)), 'LookBehindTheBarFromOpeningNight'),
+  solTest(shuffled(fullDeck(), rng(13)), 'IPromisedIdComeBackThursday'),
+  solTest(shuffled(fullDeck(), rng(37)), 'SafeUnderTheFloorboards'),
+  solTest(shuffled(fullDeck(), rng(125)), 'LRLRRLRLLRRLRL'),
 ];
 // Solitaire's player and desk, where the reference machine has them.
 const SOL = [source([16, 4], SE), desk([17, 13])];
@@ -1332,7 +1332,7 @@ export const LEVELS = [
     // The player and the desk may move within their own rooms, never across the wall.
     stayInRoom: true,
     story: [
-      'With the real title deed in your name at last, you take the trust\'s brass key to the upstairs counting room where the whole city imagined "the Owner" brooding while you typed his notes downstairs. Nobody has sat up there in thirty winters — there is only a dry inkwell, an empty ledger rack, and the old dumbwaiter bolted into the wall between the upstairs tables and the downstairs cash desk.',
+      'Late after closing, you take the private brass key from the envelope up to the counting room where the whole city still imagines "the Owner" brooding while you type his notes downstairs. Nobody has sat up there in thirty winters — there is only a dry inkwell, an empty ledger rack, and the old dumbwaiter bolted into the wall between the upstairs tables and the downstairs cash desk.',
       'It takes cards from any side and sends them down one card at a time, and its bolts have rusted solid. Every hand is still to be paid downstairs exactly as it was played upstairs, card for card, top card first.',
     ],
     brief: 'Hands of 1 to 5 cards. Pay out every hand as it was played (card order counts, top card first). The players and the desk are in two rooms joined only by a bolted Hand(1) that hands cards on one at a time, into the desk\'s room.',
@@ -1361,7 +1361,7 @@ export const LEVELS = [
     title: 'Counting Up',
     difficulty: 6,
     story: [
-      'Now that the house is yours on paper as well as in fact, Old Thursday lingers at Table 4 after the penny players go home, counting his way quietly through the deck as if testing how much your floor can keep straight. Pay the first five-card hand that holds a 2, then the first hand after that which holds a 3, then a 4, and so on up through the king to the ace.',
+      'Long after the penny players go home and the street outside goes quiet, Old Thursday lingers at Table 4, counting his way quietly through the deck as if testing how much your floor can keep straight. Pay the first five-card hand that holds a 2, then the first hand after that which holds a 3, then a 4, and so on up through the king to the ace.',
       'After the ace he starts again at 2. A hand only ever counts for the rank he is waiting for, however many others it holds.',
     ],
     brief: 'Five-card hands. Pay out the first hand holding a 2, then the next hand holding a 3, and so on up to the ace, then 2 again.',
@@ -2125,7 +2125,7 @@ export const LEVELS = [
     title: 'Casino Numbers',
     difficulty: 8,
     story: [
-      'With the blind trust dissolved, Dmitri finally introduces himself properly: retired actuary to the bank trust that held your lease, and keeper of the house\'s original way of counting. It has no zero in it — nobody at The Stacked Deck was ever paid nothing. The digits are the cards, ace to king, so a jack is eleven and a king thirteen; fourteen is an ace and an ace, twenty-six an ace and a king, and twenty-seven a two and an ace.',
+      'Behind the locked cage after hours, Dmitri finally introduces himself properly: retired actuary to the blind bank trust that held your father\'s room, and the one man in the city who knows the office upstairs is empty. The house\'s original way of counting has no zero in it — nobody at The Stacked Deck was ever paid nothing. The digits are the cards, ace to king, so a jack is eleven and a king thirteen; fourteen is an ace and an ace, twenty-six an ace and a king, and twenty-seven a two and an ace.',
       'Tonight two players each play one spade, ace to king, per deal, and the house pays the total in casino numbers, in its own spades, the leading digit on top. Dmitri watches your floor add without an abacus or wire in sight, and opens a fresh ledger.',
     ],
     brief: 'Two players, one spade each per deal, ace (1) to king (13). Pay the sum in casino numbers, house spades with the leading digit on top: 2 to 13 as one card (13 is the king), 14 to 26 as the ace on top of the card for the rest (14 is A♠ A♠, 26 is A♠ K♠).',
@@ -2154,7 +2154,7 @@ export const LEVELS = [
     title: 'Every Twenty-One',
     difficulty: 7,
     story: [
-      'Now that you run the house in your own name, word has got out that you mean to bring full blackjack to The Stacked Deck, and Dmitri has started drilling the floor. Tonight the players hand over one card at a time, of any suit, and he keeps the night\'s running total the blackjack way: number cards count their face value, and jacks, queens and kings ten. An ace counts one; Dmitri says he will think about elevens when the tables open.',
+      'A fresh violet-ribbon notice under the tray announces that "the Owner" means to bring full blackjack to The Stacked Deck, and Dmitri has started drilling the floor. Tonight the players hand over one card at a time, of any suit, and he keeps the night\'s running total the blackjack way: number cards count their face value, and jacks, queens and kings ten. An ace counts one; Dmitri says he will think about elevens when the tables open.',
       'Each time the total reaches or passes another twenty-one (twenty-one, forty-two, sixty-three and so on), the house pays out the card that took it there. Nothing is ever taken off the total: a king that takes it from nineteen to twenty-nine is paid, and the next card counts on from twenty-nine.',
     ],
     brief: 'Single cards of any suit, counted as in blackjack: 2 to 10 their face value, J, Q and K 10, an ace 1. Keep the night\'s running total, and pay out each card that brings it to or past the next multiple of 21 (21, 42, 63, ...). The total is never reset.',
@@ -2540,7 +2540,7 @@ export const LEVELS = [
     title: 'Solitaire',
     difficulty: 10,
     story: [
-      'Now that your floor can count, remember and compute anything put before it, the cage clerk unlocks the back of the safe and hands you the packet left in trust thirty winters ago, sealed with the same vintage ace of spades as your title deed: a worn fifty-two-card deck in no order anybody can name, and three pages of scrambled letters that read as nonsense. Across the room, Old Thursday looks up from Table 4 and stops smiling. It is Solitaire — a cipher built for a coat pocket of playing cards, leaving no codebook to steal and no machine to tap, though tired hands cannot run fifty-four cards through hundreds of cuts without a slip.',
+      'Now that your floor can count, remember and compute anything put before it, Dmitri unlocks the back of the cage vault after closing and hands you the packet sealed in trust thirty winters ago: three pages of scrambled letters that read as nonsense, and no key. "Your father said he left the only key with you," Dmitri says quietly, "and told you never to shuffle it." You reach into your coat and unwrap the worn fifty-two-card deck you have carried since that rainy Thursday night. Across the quiet room, Table 4 sits empty save for a single seven of hearts left face up on the baize. It is Solitaire — a cipher built for a coat pocket of playing cards, leaving no codebook to steal and no machine to tap, though tired hands cannot run fifty-four cards through hundreds of cuts without a slip.',
       'Tonight one player plays the key, the whole deck at once, then the message, a card at a time. The house puts its two jokers under the key, the monochrome joker first, and pays back the plain message a letter at a time in its own cards: clubs (A to M) and diamonds (N to Z) for capitals, hearts (a to m) and spades (n to z) for small letters. The night is over when the letters stop coming.',
     ],
     brief: 'One player. The first hand is the key, a deck of 52 cards; the house puts ? and then ?? under it (54 cards, top first). Every later hand is one card, a letter of the message. A card\'s value is its rank (ace 1 to king 13), plus 13 for diamonds, 26 for hearts, 39 for spades (A♣ is 1, K♠ 52); a joker is 53. Values 1 to 26 are the capital letters A to Z (A♣ to K♣ are A to M, A♦ to K♦ N to Z), and 27 to 52 are the small letters a to z (A♥ to K♥ are a to m, A♠ to K♠ n to z). For each letter, step the key deck: move ? one card down, then ?? two (a joker moving down from the bottom card goes under the top card instead); swap the cards above the upper joker with the cards below the lower one; then, unless the bottom card is a joker, move as many cards as its value from the top to just above the bottom card. Count down as many cards as the top card\'s value (53 for a joker), counting the top card first: the card after them is the output. If it is a joker, step again. Pay the house card for the message card\'s value minus the output\'s value, round the 52 letters (A minus A is z, K♠). One card a letter, in order.',
@@ -2627,7 +2627,7 @@ const PAR = {
   'first-sighting': { croupiers: 29, rounds: 6042 },
   'carry-the-one': { croupiers: 75, rounds: 2046 },
   'turing-machine': { croupiers: 159, rounds: 19727 },
-  'solitaire': { croupiers: 705, rounds: 36367 },
+  'solitaire': { croupiers: 705, rounds: 29797 },
 };
 // END PAR
 finishBonus(LEVELS, PAR);

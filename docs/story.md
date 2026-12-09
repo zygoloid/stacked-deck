@@ -15,25 +15,34 @@ cage rather than upstairs, Old Thursday hiding a smile at Table 4 and raising
 his glass *straight at you* on `"the Owner's birthday"`, and Pryce getting
 stiffed after you blame `"upstairs accounting"`.
 
-Then, after closing on `House Record` (`K♠`), comes the **Keyser Söze turn**:
-you lock the front doors and reach under the counter for *your own portable
-typewriter with the violet ribbon and your box of Ace-of-Spades seals* —
-revealing that **you** invented the unseen Owner on Opening Night so two river
-syndicates wouldn't lean on a lone newcomer — and freeze when you find an
-envelope **you did not type** already waiting under the cash tray.
+Then, after closing on `House Record` (`K♠`), comes the **asymmetric double
+turn**: you lock the front doors and reach under the counter for *your own
+portable typewriter with the violet ribbon and your father's dusty box of
+Ace-of-Spades seals* — revealing to the player that **you** came back under
+another name to take the syndicates' money across clean tables in your late
+father's shuttered room, bolted the mahogany bar over his locked floor safe,
+and invented the unseen Owner upstairs so the men who destroyed him would jump
+at his ghost — and *you-the-character* freeze when you find an envelope **you
+did not type** waiting under the cash tray in his living handwriting.
 
 That envelope launches the second mystery across Chapter 5 (`The Envelope`) and
-the bonus deck's convergence (`Solitaire`): *if you invented the Owner
-upstairs, who in your card room knew the upstairs office was empty all along —
-and just signed the real thirty-year title deed over to you?* Clearing
-`Solitaire` decodes the first Owner's secret and opens the **Epilogue**
-(**Behind the Bar**), the live Solitaire-decoded **Credits**, and **The floor**.
+the bonus deck's convergence (`Solitaire`): your father faked his death thirty
+winters ago to protect you, privately transfers the closed blind trust to you,
+and warns you **never to retire the ghost upstairs** (so nobody in the city
+ever learns you are the Owner). In `Solitaire`, Dmitri hands over the
+thirty-year-old cipher sheets — whose only key is **the eponymous stacked deck**
+your father gave you on a rainy Thursday night thirty winters ago and told you
+never to shuffle. Decoding the three messages (`IPromisedIdComeBackThursday`,
+`SafeUnderTheFloorboards`, `LRLRRLRLLRRLRL`) sends you back to `Opening Night`
+(`A♥`) to slide the unbolted 2-hex mahogany bar aside and dial the brass floor
+safe's `L`/`R` combination, opening the **Epilogue** (**Under the Bar**), the
+live Solitaire-decoded **Credits**, and **The floor**.
 
 Every floor is a playing card (see docs/campaign.md): hearts, then diamonds,
 clubs and spades, and four special cards at the end. Floors that left the
 campaign lie on **The floor** (docs/campaign.md, "The floor") — diegetically
-preserved as the first Owner's early floor plans hidden behind the Opening
-Night bar; their stories stand as they were.
+preserved as your father's early floor plans locked inside the floor safe under
+the Opening Night bar; their stories stand as they were.
 
 Tone: dry, warm, and understated. Each floor's story is one to three short
 paragraphs that set the scene, advance the plot, and introduce any new
@@ -41,21 +50,25 @@ croupier or special card. It never explains how to solve the floor.
 
 ## Cast
 
-* **You (the Floor Manager — secretly your own "Owner", then the real Owner)**:
-  blacklisted dealer who leased The Stacked Deck from a blind trust. Until
-  `K♠`, the text lets the player assume the violet-ribbon notes come from
-  upstairs while keeping every line literally true.
-* **Old Thursday (Arthur Bell)**: a threadbare "retired stage magician" at
-  Table 4 who bets pennies on hearts, pulls sevens out of mayors' ears, and
-  hides a smile whenever you read out "the Owner's rules". Thirty winters ago
-  he *was* the first Owner of The Stacked Deck: when Pryce and the syndicates
-  tried to seize his room, he hid his clearinghouse chits behind the bolted
-  Floor 1 bar, locked the building in a blind trust, swore off spades for
-  hearts, and stayed at Table 4 amused watching you play his ghost.
+* **You (gender-open second person)**: blacklisted dealer who grew up far
+  upriver carrying an unshuffled deck your father left you on a Thursday night
+  before his faked drowning, and returned under another name to bleed the
+  syndicates honestly in his old room. Until `K♠`, the text lets the player
+  assume the violet-ribbon notes come from upstairs while keeping every line
+  literally true; even after `K♠`, the city never learns the office upstairs is
+  empty.
+* **Old Thursday**: a threadbare "retired stage magician" at Table 4 who bets
+  pennies on hearts, waves away free drinks, pulls sevens out of cuffs, and
+  hides a smile whenever you read out "the Owner's rules". The text never
+  explicitly labels him your father aloud — letting his Thursday promise, his
+  thirty-year vow off spades, the empty Table 4 with a face-up `7♥` on
+  `Solitaire` night, and the closing deal across Table 4 speak for themselves,
+  since neither of you can ever break cover while the river syndicates watch.
 * **Dmitri**: a quiet actuary who plays from nine to ten sharp with a ruled
   ledger whose neat copperplate matches the blind bank trust's receipts at the
-  cage. Retired actuary to Arthur's trust, he tests your room's precision
-  until your single-move croupiers can compute anything on pasteboard alone.
+  cage. Retired actuary to your father's trust and the one other person who
+  knows the office upstairs is empty, he tests your room's precision until your
+  single-move croupiers can compute anything on pasteboard alone.
 * **The Marchetti twins**: two tables, one desk, thirty years of grievances,
   and a cousin who only comes for the sightlines.
 * **The Vellanis**: the diamond family from across the river: Sal (three gold
@@ -199,24 +212,27 @@ type** waiting under the cash tray.
 
 ## Chapter 5 The Envelope (special cards)
 
-Inside the envelope is the registered title deed transferring The Stacked Deck
-out of the thirty-year blind trust into your own name, and a fountain-pen
-note: *"You played my ghost better than I ever played myself. The room is
-yours."* Somebody in your card room knew all along that the upstairs office
-was empty. That morning a dray from the printers delivers a reserve crate
-ordered thirty winters ago and held until the trust closed: two jokers (`?`,
-`??`) and two advertising cards (`$`, `$$`). Only house shoes deal them.
+Behind locked doors you open the envelope: an unrecorded private transfer of
+the thirty-year blind trust, and a fountain-pen note revealing that your father
+faked his death thirty winters ago — and warning you never to drop the act:
+*"Keep typing the violet notes. Thirty winters ago I ran this house under my
+own name, and gave them everything I loved to aim at. Let this river keep
+losing its money to a ghost."* Nobody in the city ever learns the office
+upstairs is empty. That morning a dray from the printers delivers a reserve
+crate ordered thirty winters ago and held until the trust closed: two jokers
+(`?`, `??`) and two advertising cards (`$`, `$$`). Only house shoes deal them.
 Jokers are wild reference cards; advertising cards are worth nothing, marking
 and seeding without ever pairing. Tucked behind `$$` is one last fountain-pen
 slip: *"Every card comes round again. When your room can count and remember
-everything, ask at the cage for what we kept in trust."*
+everything, ask at the cage for what Dmitri kept in trust — and bring the deck
+I told you never to shuffle."*
 
 | Floor | Level | Beat |
 |---|---|---|
-| `?` | Mind the Gap | `"You played my ghost better than I ever played myself"`; the deed and monochrome joker |
-| `??` | One Card Short | the colour joker repairs straight-flush draws; keeping a poker face as the "new" Owner |
-| `$` | Red Carpet | the vintage front advertising card; both families roll out the red carpet |
-| `$$` | Déjà Vu | the back advertising card; the note pointing to what waits in trust at the cage |
+| `?` | Mind the Gap | your father faked his death; private transfer; `"Let this river keep losing its money to a ghost"`; monochrome joker |
+| `??` | One Card Short | the colour joker repairs straight-flush draws; keeping a poker face while the city still believes the Owner is upstairs |
+| `$` | Red Carpet | the vintage front advertising card; both families roll out a red carpet hoping to coax the unseen Owner downstairs |
+| `$$` | Déjà Vu | the back advertising card; the slip asking you to bring the unshuffled deck to the cage |
 
 ## The bonus deck, Epilogue, and Credits
 
@@ -225,34 +241,37 @@ floors (docs/campaign.md) and ordered by difficulty. Pre-`Déjà Vu` bonus floor
 can be played as soon as they open or much later (even after `Déjà Vu`), so
 their stories avoid assuming temporary campaign states that later end (such as
 The Golden Palms still being open, Pryce's top-card War regulation still being
-the law, the blind trust still holding the lease, or anonymous `"Owner"` notes
-still appearing under the tray); post-`Déjà Vu` bonus floors happen after the
-deed is in your name — you unlock the upstairs counting room that sat empty
-during your four-chapter bluff (`Dumbwaiter`), Old Thursday shows his true
-colours as a master card mechanic (`Counting Up` → `One Up` → `Twenty-One Card
-Trick`), and Dmitri reveals himself as the blind trust's retired actuary to
-prove your room of single-move croupiers is a universal pasteboard computer
-(`Casino Numbers` → `Times Tables` → `Carry the One` → `Turing Machine`).
+the law, or the blind trust still holding the lease); throughout the post-`Déjà
+Vu` bonus floors, the unseen Owner remains a secret from the whole city — late
+after hours you unlock the dusty upstairs room (`Dumbwaiter`), Old Thursday
+shows his true colours as a master card mechanic (`Counting Up` → `One Up` →
+`Twenty-One Card Trick`), and Dmitri privately introduces himself behind the
+locked cage as your father's trust actuary to prove your room of single-move
+croupiers is a universal pasteboard computer (`Casino Numbers` → `Times Tables`
+→ `Carry the One` → `Turing Machine`).
 
-All bonus chains converge on **`Solitaire`** (`$$`), where the cage clerk
-hands over the thirty-year trust packet: a 52-card key deck and three sealed
-messages in a 52-letter variant of Bruce Schneier's playing-card cipher
-(`A–M` clubs, `N–Z` diamonds, `a–m` hearts, `n–z` spades). Running your
-`Solitaire` machine decodes Arthur Bell's three revelations live:
+All bonus chains converge on **`Solitaire`** (`$$`), where Dmitri hands over
+three pages of scrambled letters sealed thirty winters ago — with no key, since
+your father left the only key with you on that rainy Thursday night (`"never
+shuffle it"`). Running your `Solitaire` machine in the 52-letter cipher (`A–M`
+clubs, `N–Z` diamonds, `a–m` hearts, `n–z` spades) decodes the three messages:
 
-1. `IAmOldThursdayTheFirstOwner`
-2. `DmitriKeptTheBooksIKeptTheKey`
-3. `LookBehindTheBarFromOpeningNight`
+1. `IPromisedIdComeBackThursday`
+2. `SafeUnderTheFloorboards`
+3. `LRLRRLRLLRRLRL`
 
-Clearing `Solitaire` opens the **Epilogue** (`#/epilogue`, *"Behind the Bar"*),
-where you pry open Floor 1's bolted mahogany bar — the one you only forbade
-moving on Opening Night because unbolting it would have cost money you didn't
-have — burn the thirty-year clearinghouse chits in the grate, retire your
-violet-ribbon typewriter under the counter, spread Arthur's early floor plans
-across the baize (unlocking **The floor** on the level select), and roll the
-**Credits** (`#/credits`), whose opening lines are decoded live by running
-your own `Solitaire` machine on screen while the rest of the roll — ending in
-`Thanks for playing` — deals and flips its own 52-letter cards into view.
+Clearing `Solitaire` does **not** jump straight to the epilogue: returning to
+**`Opening Night`** (`A♥`, where the 2-hex mahogany bar across `[0, 0]`–`[1, 0]`
+has been unbolted ever since Chapter 2), you slide the bar aside to uncover the
+sunken brass floor safe at `[0, 0]` and dial `LRLRRLRLLRRLRL`. The bolts draw
+back, opening the **Epilogue** (`#/epilogue`, *"Under the Bar"*): an oiled-silk
+packet with a childhood snapshot on the cash desk holding a `7♥`, the copper
+Ace-of-Spades plate, his Thursday-night letter, and his early pencilled floor
+plans (unlocking **The floor**), followed by a quiet deal of hearts across
+Table 4 where neither of you ever breaks cover, and the **Credits**
+(`#/credits`), whose opening lines decode live through your `Solitaire` machine
+while every remaining credit line — ending in `Thanks for playing` — deals and
+flips its own 52-letter cards into view.
 
 | Level | After | Beat |
 |---|---|---|

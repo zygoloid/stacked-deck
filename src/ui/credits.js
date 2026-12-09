@@ -193,7 +193,7 @@ export function creditsScreen(root, ctx) {
     h('div', { class: 'credits-stage-loading muted small' }, 'Setting the floor…'));
 
   const cast = [
-    ['Arthur “Old Thursday” Bell', 'First Owner, retired magician, thirty winters on hearts'],
+    ['Old Thursday', 'Table 4 regular, stage magician, thirty winters on hearts'],
     ['Dmitri', 'Trust actuary, base-thirteen enthusiast, 9 p.m. sharp'],
     ['Sal Vellani & His Uncle', 'Across the river, three gold watches and one royal flush'],
     ['The Kessler Crew', 'From the coal yards, Sunday and weekday bottom dealers'],

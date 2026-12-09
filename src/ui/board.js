@@ -186,10 +186,11 @@ function sidePos(d, nCards, frac = 0.58) {
 }
 
 export class Board {
-  constructor(svg, level) {
+  constructor(svg, level, { barMovable = false } = {}) {
     this.svg = svg;
     this.level = level;
-    const hexes = [...level.floor, ...level.fixed.map((c) => c.at)];
+    const extra = level.barSafe && barMovable ? [[2, 0], [0, -2], [-1, 2]] : [];
+    const hexes = [...level.floor, ...level.fixed.map((c) => c.at), ...extra];
     const xs = hexes.map((h) => center(h)[0]), ys = hexes.map((h) => center(h)[1]);
     const pad = R * 0.35;
     this.box = {
@@ -325,6 +326,19 @@ export class Board {
       const [x, y] = center(k.split(',').map(Number));
       gFloor.append(s('polygon', { class: 'hex floor', points: HEX, transform: `translate(${x},${y})`, 'data-at': k }));
     }
+    if (state.barSafe) {
+      // Recessed marks under the bar's original [0, 0]–[1, 0] span: the floor
+      // safe on the left ([0, 0]) and worn floorboard bolt-marks across the footprint.
+      const [bx, by] = center([0, 0]);
+      const nw = 4 * AP - 14, nh = 66;
+      const niche = s('g', { class: 'bar-niche', transform: `translate(${(bx + AP).toFixed(2)},${by.toFixed(2)})` },
+        s('rect', { class: 'bar-niche-rect', x: (-nw / 2).toFixed(1), y: -nh / 2, width: nw.toFixed(1), height: nh, rx: 11 }));
+      const mx = nw / 2 - 8.5, my = nh / 2 - 7.5;
+      for (const [cx, cy] of [[-mx, -my], [mx, -my], [-mx, my], [mx, my]]) {
+        niche.append(s('circle', { class: 'bolt-mark', cx: cx.toFixed(1), cy: cy.toFixed(1), r: 2 }));
+      }
+      gFloor.append(niche, this.floorSafeSvg(state.barSafe));
+    }
     const fixed = fixedOf(this.level, cells);
 
     const all = [...fixed, ...cells.filter((c) => !isMover(c))];
@@ -358,6 +372,9 @@ export class Board {
         if (state.lifted?.covers.get(k) !== cell) gArrow.append(arrows);
       }
       this.cardCells.push([k, t, [x, y]]);
+    }
+    if (state.barSafe) {
+      (state.barSafe.dragging ? gLift : gBody).append(this.mahoganyBarSvg(state.barSafe));
     }
     this.gCards = gCards;
 
@@ -424,6 +441,22 @@ export class Board {
         gOver.append(g);
       }
     }
+    if (state.barSafe?.selectedProp === 'bar') {
+      const [bx, by] = center(state.barSafe.barAt);
+      const w = 4 * AP - 6, h = 76;
+      gOver.append(s('g', { transform: `translate(${(bx + AP).toFixed(2)},${by.toFixed(2)})`, class: 'sel' },
+        s('rect', { class: 'sel-ring', x: (-w / 2).toFixed(1), y: -h / 2, width: w.toFixed(1), height: h, rx: 14.5 })));
+    } else if (state.barSafe?.selectedProp === 'safe') {
+      const [sx, sy] = center([0, 0]);
+      const g = s('g', { transform: `translate(${sx.toFixed(2)},${sy.toFixed(2)})`, class: 'sel safe-sel' },
+        s('rect', { class: 'sel-ring', x: -34, y: -33, width: 68, height: 66, rx: 10 }));
+      if (!state.barSafe.safeUnlocked) {
+        g.append(
+          s('text', { class: 'safe-turn-hint', x: -24.5, y: -22.5, 'text-anchor': 'middle' }, '⟲L'),
+          s('text', { class: 'safe-turn-hint', x: 24.5, y: -22.5, 'text-anchor': 'middle' }, 'R⟳'));
+      }
+      gOver.append(g);
+    }
     if (state.hover && !state.drag && this.isBuildable(state.hover.at) && state.tool &&
       !cells.some((c) => hexKey(c.at) === hexKey(state.hover.at))) {
       const [x, y] = center(state.hover.at);
@@ -465,7 +498,8 @@ export class Board {
     return keys.every((k) => (state[k] ?? null) === (d[k] ?? null)) && !state.preview && !state.ghost && !state.pickHint && !state.lifted
       // (The tutorial's ring is made afresh for each render too, but is shown
       // while playing: compared by where it is.)
-      && JSON.stringify(state.coach ?? null) === JSON.stringify(d.coach ?? null);
+      && JSON.stringify(state.coach ?? null) === JSON.stringify(d.coach ?? null)
+      && JSON.stringify(state.barSafe ?? null) === JSON.stringify(d.barSafe ?? null);
   }
 
   // A cell's table, chip and labels (bodySvg), with the alert ring.
@@ -939,6 +973,94 @@ export class Board {
         held(buf, `hand-buffer${buf.length >= n ? ' full' : ''}`, `held ${buf.length}/${n}`);
       }
     }
+    return g;
+  }
+
+  // Sunken brass floor safe set into [0, 0] under Opening Night's mahogany bar.
+  floorSafeSvg({ safeAngle = 0, safeUnlocked = false, selectedProp = null }) {
+    const [x, y] = center([0, 0]);
+    const g = s('g', {
+      class: `cell prop-safe${safeUnlocked ? ' open' : ''}${selectedProp === 'safe' ? ' selected' : ''}`,
+      transform: `translate(${x.toFixed(2)},${y.toFixed(2)})`, 'data-prop': 'safe', 'data-at': '0,0',
+    });
+    g.append(
+      s('rect', { class: 'safe-well', x: -31, y: -30, width: 62, height: 60, rx: 8 }),
+      s('rect', { class: 'safe-well-in', x: -28, y: -27, width: 56, height: 54, rx: 6 }),
+      s('circle', { class: 'safe-rim', cy: -2, r: 22.5 }));
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      g.append(s('circle', { class: 'safe-rivet', cx: (19.8 * Math.cos(a)).toFixed(1), cy: (-2 + 19.8 * Math.sin(a)).toFixed(1), r: 1.2 }));
+    }
+    if (safeUnlocked) {
+      const seven = cardSvg('7H', 0, false, 0);
+      g.append(
+        s('circle', { class: 'safe-interior', cy: -2, r: 17.5 }),
+        s('rect', { class: 'safe-packet', x: -9, y: -12, width: 16, height: 20, rx: 2, transform: 'translate(0,-2) rotate(-9)' }),
+        s('line', { class: 'safe-twine', x1: -9, y1: -2, x2: 7, y2: -2, transform: 'translate(0,-2) rotate(-9)' }),
+        s('g', { transform: 'translate(-2,-8) rotate(8) scale(0.62)' }, seven),
+        s('ellipse', { class: 'safe-door-ajar', cx: -18, cy: -2, rx: 4.5, ry: 17 }),
+        s('text', { class: 'fixed-label safe-label', y: 26.5, 'text-anchor': 'middle' }, 'SAFE'),
+        s('title', {}, 'Floor safe (unlocked): holds an oiled-silk packet sealed thirty winters ago.'));
+      return g;
+    }
+    g.append(s('circle', { class: 'safe-door', cy: -2, r: 17.5 }));
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      const r0 = i % 3 === 0 ? 12.2 : 13.4, r1 = 15.8;
+      g.append(s('line', {
+        class: `safe-tick${i === 0 ? ' top' : ''}`,
+        x1: (r0 * Math.sin(a)).toFixed(1), y1: (-2 - r0 * Math.cos(a)).toFixed(1),
+        x2: (r1 * Math.sin(a)).toFixed(1), y2: (-2 - r1 * Math.cos(a)).toFixed(1),
+      }));
+    }
+    const dial = s('g', { class: 'safe-dial', transform: `translate(0,-2) rotate(${safeAngle})` });
+    for (let i = 0; i < 3; i++) {
+      const a = (i * 2 * Math.PI) / 3 - Math.PI / 2;
+      dial.append(s('line', {
+        class: 'safe-spoke', x1: 0, y1: 0,
+        x2: (11.2 * Math.cos(a)).toFixed(1), y2: (11.2 * Math.sin(a)).toFixed(1),
+      }));
+    }
+    dial.append(
+      s('circle', { class: 'safe-knob', r: 7.8 }),
+      s('polygon', { class: 'safe-pointer', points: '0,-12.5 -2.2,-7 2.2,-7' }),
+      s('circle', { class: 'safe-cap', r: 2.7 }));
+    g.append(dial,
+      s('text', { class: 'fixed-label safe-label', y: 26.5, 'text-anchor': 'middle' }, 'SAFE'),
+      s('title', {}, 'Floor safe: select it to turn the brass dial left (L) and right (R).'));
+    return g;
+  }
+
+  // 2-hex mahogany bar counter spanning `barAt` and `[barAt[0] + 1, barAt[1]]`.
+  mahoganyBarSvg({ barAt = [0, 0], barMovable = false, selectedProp = null, dragging = false }) {
+    const [x0, y0] = center(barAt);
+    const w = 4 * AP - 10, h = 70;
+    const bolted = !barMovable;
+    const g = s('g', {
+      class: `cell prop-bar${bolted ? ' bolted' : ''}${selectedProp === 'bar' ? ' selected' : ''}${dragging ? ' lifted' : ''}`,
+      transform: `translate(${(x0 + AP).toFixed(2)},${y0.toFixed(2)})`,
+      'data-prop': 'bar', 'data-at': hexKey(barAt),
+    });
+    g.append(
+      s('rect', { class: 'bar-shadow', x: (-w / 2).toFixed(1), y: -h / 2 + 3.5, width: w.toFixed(1), height: h, rx: 13 }),
+      s('rect', { class: 'bar-outer', x: (-w / 2).toFixed(1), y: -h / 2, width: w.toFixed(1), height: h, rx: 13 }),
+      s('rect', { class: 'bar-top', x: (-w / 2 + 5).toFixed(1), y: -h / 2 + 5, width: (w - 10).toFixed(1), height: h - 10, rx: 9.5 }),
+      s('rect', { class: 'bar-inlay', x: (-w / 2 + 10.5).toFixed(1), y: -h / 2 + 10.5, width: (w - 21).toFixed(1), height: h - 21, rx: 6.5 }),
+      s('line', { class: 'bar-grain', x1: -56, y1: -15, x2: 56, y2: -15 }),
+      s('line', { class: 'bar-grain', x1: -52, y1: 15, x2: 52, y2: 15 }),
+      s('circle', { class: 'bar-coaster', cx: -46, cy: 0, r: 7.5 }),
+      s('circle', { class: 'bar-coaster', cx: 46, cy: 0, r: 7.5 }),
+      s('rect', { class: 'bar-plaque', x: -24, y: -8, width: 48, height: 16, rx: 3.5 }),
+      s('text', { class: 'fixed-label bar-label', y: 3, 'text-anchor': 'middle' }, 'THE BAR'));
+    if (bolted) {
+      const bx = w / 2 - 10.5, by = h / 2 - 9.5;
+      for (const [cx, cy] of [[-bx, -by], [bx, -by], [-bx, by], [bx, by]]) {
+        g.append(s('circle', { class: 'bolt', cx: cx.toFixed(1), cy: cy.toFixed(1), r: 2.3 }));
+      }
+    }
+    g.append(s('title', {}, bolted
+      ? 'Mahogany bar. Bolted to the floor here ("Do not move the bar").'
+      : 'Mahogany bar. Drag to slide it aside.'));
     return g;
   }
 }

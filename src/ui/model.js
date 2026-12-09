@@ -146,14 +146,22 @@ export function isOpen(save, level, now) {
   return BONUS.includes(level) && isBonusOpen(save, level);
 }
 
-// The epilogue and credits open once Solitaire is cleared; viewing them
-// unlocks every floor on "The floor" as a behind-the-scenes curtain call.
-export const isEpilogueOpen = (save) => unlockAll() || !!save?.levels?.solitaire?.solved;
-export const isFloorUnlocked = (save) => unlockAll() || !!(save?.levels?.solitaire?.solved && save?.epilogue);
-export function markEpilogueSeen(save) {
-  if (!save?.levels?.solitaire?.solved || save.epilogue) return false;
+// The floor safe under the mahogany bar on Opening Night: unbolted once
+// chapter 2 opens (`isBarMovable`), and unlocked by dialing `SAFE_COMBO`
+// (decoded in Solitaire's Test 4). Unlocking it sets `save.epilogue = true`,
+// opening #/epilogue, #/credits, and every floor on "The floor".
+export const SAFE_COMBO = 'LRLRRLRLLRRLRL';
+export const isBarMovable = (save) => unlockAll() || isUnlocked(save, 13);
+export const isEpilogueOpen = (save) => unlockAll() || !!save?.epilogue;
+export const isFloorUnlocked = (save) => unlockAll() || !!save?.epilogue;
+export function unlockFloorSafe(save) {
+  if (!save || save.epilogue) return false;
   save.epilogue = true;
   return true;
+}
+export function markEpilogueSeen(save) {
+  if (!save?.epilogue) return false;
+  return false;
 }
 
 // Special cards the player has reached in the campaign (allowed on some open
