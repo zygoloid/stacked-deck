@@ -2154,7 +2154,7 @@ export const LEVELS = [
     title: 'Every Twenty-One',
     difficulty: 7,
     story: [
-      'A fresh violet-ribbon notice under the tray announces that "the Owner" means to bring full blackjack to The Stacked Deck, and Dmitri has started drilling the floor. Tonight the players hand over one card at a time, of any suit, and he keeps the night\'s running total the blackjack way: number cards count their face value, and jacks, queens and kings ten. An ace counts one; Dmitri says he will think about elevens when the tables open.',
+      'Keeping up the upstairs act, you type a fresh violet-ribbon notice announcing that "the Owner" means to bring full blackjack to The Stacked Deck, and Dmitri has started drilling the floor. Tonight the players hand over one card at a time, of any suit, and he keeps the night\'s running total the blackjack way: number cards count their face value, and jacks, queens and kings ten. An ace counts one; Dmitri says he will think about elevens when the tables open.',
       'Each time the total reaches or passes another twenty-one (twenty-one, forty-two, sixty-three and so on), the house pays out the card that took it there. Nothing is ever taken off the total: a king that takes it from nineteen to twenty-nine is paid, and the next card counts on from twenty-nine.',
     ],
     brief: 'Single cards of any suit, counted as in blackjack: 2 to 10 their face value, J, Q and K 10, an ace 1. Keep the night\'s running total, and pay out each card that brings it to or past the next multiple of 21 (21, 42, 63, ...). The total is never reset.',

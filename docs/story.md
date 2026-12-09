@@ -232,7 +232,7 @@ trust — and bring the deck I told you never to shuffle."*
 | Floor | Level | Beat |
 |---|---|---|
 | `?` | Mind the Gap | your father faked his death; private transfer & upstairs brass key; `"Let this river keep losing its money to a ghost"`; monochrome joker |
-| `??` | One Card Short | the colour joker repairs straight-flush draws; Enzo Vellani at the rail while Old Thursday sorts penny hearts at Table 4 |
+| `??` | One Card Short | the colour joker repairs straight-flush draws; Enzo Vellani at the rail while you scan the room's older faces |
 | `$` | Red Carpet | the vintage front advertising card; both families roll out a red carpet hoping to coax the unseen Owner downstairs |
 | `$$` | Déjà Vu | the back advertising card; the slip asking you to bring the unshuffled deck to the cage |
 
