@@ -140,11 +140,13 @@ Conventions:
   is replaced by a **tombstone** `{invalid: '<reason>', rules, at}`, dropping
   its `cells`.
 
-A player's frontier in `scores` is their **best ever** under that rules
-version: the verified points not beaten on both axes by another of their
-verified solutions. Deleting a solution from the local list (and
-`saves/…/deleted`) hides it from the player's own plot but doesn't change
-`scores` or `stats`; only deleting the account does.
+A player's frontier in `scores` is the Pareto frontier of their verified,
+non-deleted solutions under that rules version (`solutions/$uid/$level` minus
+`saves/$uid/$level/deleted`). Deleting a solution (or finding a deleted
+machine again) updates `saves/…/deleted` and calls `syncFrontier(level)` to
+recompute the player's frontier and adjust `stats` and `best` (with no
+re-scoring); `rescore.js` also reconciles any `saves/…/deleted` entries on
+deploy.
 
 `stats/v$N/$level/points` counts, for each point, the players whose frontier
 contains it; `players` counts players with a non-empty frontier on that floor.
@@ -374,6 +376,10 @@ with a code the client shows):
   unexpired and isn't the caller's own; only after that commits, writes
   `friends/a/b` and `friends/b/a`.
 * **`removeFriend(uid)`**: deletes both directions.
+* **`syncFrontier({ level })`** (`reconcileFrontier` in
+  `functions/solutions.js`): recomputes the caller's frontier on `level` from
+  their already-scored `solutions/$uid/$level` minus `saves/$uid/$level/deleted`,
+  applies any change to `scores`, `stats` and `best`, and returns `{ ok, changed }`.
 * **`deleteMyData()`** (built; `functions/account.js`): for a caller signed
   in with Google, deletes their `solutions` first (so nothing new is scored),
   then for every rules version their frontiers and their points in each
@@ -621,8 +627,9 @@ floor (`planMerge` in `src/online.js`, applied by `runSync` in
   the last change (and at once when the page is hidden), with the server's
   time read back into `workAt` and `workSynced`. Emptying the floor syncs
   too. Clearing a floor writes `solved`; a machine deleted earlier and found
-  again is taken out of `deleted`. Deleting a solution writes its hash to
-  `deleted` (if the account has it).
+  again is taken out of `deleted` and calls `syncFrontier`. Deleting a
+  solution writes its hash to `deleted` (if the account has it) and calls
+  `syncFrontier`, refreshing the floor's cached stats and record.
 * Machines from the account go through `validateCells` before they reach the
   editor.
 * Rescoring stays local (`rescoreStale`); the plot shows local scores, which
@@ -634,8 +641,9 @@ floor (`planMerge` in `src/online.js`, applied by `runSync` in
 
 Built (step 4): when a floor's plot is shown to a signed-in player (the
 results after clearing it, and the solutions list), `/stats/v{RULES_VERSION}/{level}`
-is read when first needed, again after one of the player's uploads to that
-floor (open plots then redraw), and at most every five minutes otherwise; it
+is read when first needed, again after one of the player's uploads or
+deletions on that floor (open plots then redraw), and at most every five
+minutes otherwise; it
 is drawn behind the player's solutions: a kernel-density heatmap clipped to
 everyone's frontier, a dashed staircase for that frontier, and a note
 counting the players. Signed-out players see their own solutions only, with a

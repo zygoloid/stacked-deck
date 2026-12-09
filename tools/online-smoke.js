@@ -413,6 +413,10 @@ try {
   const hash = (await saveOf()).levels[LEVEL].deleted?.[0];
   check(!!hash && (await saveOf()).levels[LEVEL].solutions.length === 0, 'deleting a solution remembers its hash');
   await until(async () => (await owner(`saves/${alice}/${LEVEL}/deleted/${hash}`)) === true, 20000);
+  const removedFromStats = await until(async () => (await owner(`scores/v${RULES_VERSION}/${alice}/${LEVEL}`)) === null &&
+    (await owner(`stats/v${RULES_VERSION}/${LEVEL}`))?.players === 1, 20000);
+  check(!!removedFromStats && (await owner(`stats/v${RULES_VERSION}/${LEVEL}`))?.points?.[key] === 1,
+    'deleting a solution removes its point from the player\'s frontier and the floor\'s stats');
   await second.reload();
   await until(async () => (await saveOf(second))?.levels?.[LEVEL]?.solutions?.length === 0, 20000);
   const gone = (await saveOf(second)).levels[LEVEL];

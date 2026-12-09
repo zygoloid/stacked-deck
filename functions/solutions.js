@@ -194,6 +194,87 @@ export async function removePoint(db, version, uid, level, point) {
   return true;
 }
 
+// The Pareto frontier of `points` ([{ croupiers, rounds }]), as sorted score
+// keys ["<croupiers>_<rounds>", ...].
+export function frontierKeys(points) {
+  const byKey = new Map();
+  for (const p of points ?? []) {
+    if (Number.isInteger(p?.croupiers) && p.croupiers >= 0 && Number.isInteger(p?.rounds) && p.rounds >= 0) {
+      byKey.set(pointKey(p), { croupiers: p.croupiers, rounds: p.rounds });
+    }
+  }
+  const unique = [...byKey.values()];
+  return unique.filter((p) => !unique.some((q) => q !== p && beats(q, p))).map(pointKey).sort();
+}
+
+// Recompute a player's frontier on `level` for `version` from their scored
+// non-deleted solutions (`solutions/{uid}/{level}` minus
+// `saves/{uid}/{level}/deleted`), and apply any difference to `scores`,
+// `stats` and `best`. Safe to repeat and to run alongside submissions or
+// account deletion. Returns `{ added, removed }` if the frontier changed, or
+// null if nothing changed.
+export async function reconcileFrontier(db, version, uid, level) {
+  if (typeof level !== 'string' || !LEVEL_BY_ID.has(level)) {
+    throw Object.assign(new Error('Unknown floor.'), { code: 'invalid-argument' });
+  }
+  let [solsNode, delNode] = await Promise.all([
+    db.ref(`solutions/${uid}/${level}`).get().then((s) => s.val()),
+    db.ref(`saves/${uid}/${level}/deleted`).get().then((s) => s.val()),
+  ]);
+  // If a non-deleted submission for this rules version hasn't been scored yet,
+  // score it first so we never drop a point `processSolution` just added.
+  let scoredAny = false;
+  for (const [hash, sol] of Object.entries(solsNode ?? {})) {
+    if (sol && typeof sol === 'object' && !sol.invalid && sol.rules === version && !sol.score && delNode?.[hash] !== true) {
+      const r = await processSolution(db, { uid, level, hash });
+      if (r === 'paused') return null;
+      scoredAny = true;
+    }
+  }
+  if (scoredAny) {
+    [solsNode, delNode] = await Promise.all([
+      db.ref(`solutions/${uid}/${level}`).get().then((s) => s.val()),
+      db.ref(`saves/${uid}/${level}/deleted`).get().then((s) => s.val()),
+    ]);
+  }
+  const pts = [];
+  for (const [hash, sol] of Object.entries(solsNode ?? {})) {
+    if (!sol || typeof sol !== 'object' || sol.invalid || sol.rules !== version) continue;
+    if (delNode?.[hash] === true || !sol.score || sol.score.broken) continue;
+    pts.push(sol.score);
+  }
+  const wantKeys = frontierKeys(pts);
+  const wantSet = new Set(wantKeys);
+  const nextNode = wantKeys.length ? Object.fromEntries(wantKeys.map((k) => [k, true])) : null;
+  let diff = null;
+  const { committed } = await db.ref(`scores/v${version}/${uid}/${level}`).transaction((current) => {
+    const haveKeys = Object.keys(current ?? {});
+    const added = wantKeys.filter((k) => !current?.[k]);
+    const removed = haveKeys.filter((k) => !wantSet.has(k));
+    diff = null;
+    if (!added.length && !removed.length) return current === null ? null : undefined;
+    diff = {
+      added,
+      removed,
+      playersDelta: (!haveKeys.length ? 1 : 0) - (!wantKeys.length ? 1 : 0),
+    };
+    return nextNode;
+  });
+  if (!committed || !diff) return null;
+  const update = {};
+  for (const k of diff.added) update[`points/${k}`] = ServerValue.increment(1);
+  for (const k of diff.removed) update[`points/${k}`] = ServerValue.increment(-1);
+  if (diff.playersDelta) update.players = ServerValue.increment(diff.playersDelta);
+  await db.ref(`stats/v${version}/${level}`).update(update);
+  for (const k of diff.added) await lowerRecord(db, version, level, parseKey(k));
+  if (diff.removed.length) await recomputeRecord(db, version, level, diff.removed);
+  if (diff.added.length && !(await db.ref(`solutions/${uid}/${level}`).get()).exists()) {
+    await removeFrontier(db, version, uid, level);
+    return null;
+  }
+  return { added: diff.added, removed: diff.removed };
+}
+
 // Verify and score a solution as stored (`sol`, at solutions/{uid}/{level}/
 // {hash}), writing nothing: { invalid: reason } for a submission to replace
 // with a tombstone, or the score ({ ok, croupiers, rounds }).
@@ -233,16 +314,23 @@ export async function processSolution(db, { uid, level, hash }, { judge = judgeS
     await ref.transaction((current) => (current ? stone : null));
     return `invalid: ${res.invalid}`;
   }
+  const isDeleted = async () => (await db.ref(`saves/${uid}/${level}/deleted/${hash}`).get()).val() === true;
+  const deleted = await isDeleted();
   // The point goes in before `score` is written, so a retry after a crash
-  // redoes both (and adding the point again changes nothing).
-  if (res.ok) await addPoint(db, RULES_VERSION, uid, level, res);
+  // redoes both (and adding the point again changes nothing). Solutions the
+  // player deleted (saves/$uid/$level/deleted/$hash) keep their score on the
+  // solution node without entering scores, stats or best.
+  if (res.ok && !deleted) await addPoint(db, RULES_VERSION, uid, level, res);
   const score = res.ok ? { croupiers: res.croupiers, rounds: res.rounds } : { broken: true };
   // Only while the solution still exists: if the player deleted their data
   // meanwhile, write nothing back and take the point out again.
   const { snapshot } = await ref.transaction((current) => (current ? { ...current, score } : null));
   if (!snapshot.exists()) {
-    if (res.ok) await removePoint(db, RULES_VERSION, uid, level, res);
+    if (res.ok && !deleted) await removePoint(db, RULES_VERSION, uid, level, res);
     return 'deleted meanwhile';
+  }
+  if (res.ok && !deleted && await isDeleted()) {
+    await reconcileFrontier(db, RULES_VERSION, uid, level);
   }
   return res.ok ? 'scored' : 'broken';
 }

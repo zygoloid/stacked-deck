@@ -24,7 +24,7 @@
 import { pathToFileURL } from 'node:url';
 import { RULES_VERSION } from '../game/engine.js';
 import { readStats, readFrontier, recordOf, readRecord } from '../game/online.js';
-import { judgeSolution, processSolution, pointKey } from '../solutions.js';
+import { judgeSolution, processSolution, reconcileFrontier, frontierKeys, pointKey } from '../solutions.js';
 
 const CONCURRENCY = 4;
 
@@ -38,6 +38,23 @@ async function allSolutions(db) {
     }
   }
   return out;
+}
+
+// Deleted solution hashes in saves/$uid/$level/deleted: Set of
+// `${uid}/${level}/${hash}`, and the [{ uid, level }] floors that have any.
+async function readDeleted(db) {
+  const tree = (await db.ref('saves').get()).val() ?? {};
+  const hashes = new Set();
+  const floors = [];
+  for (const [uid, byLevel] of Object.entries(tree)) {
+    for (const [level, sv] of Object.entries(byLevel ?? {})) {
+      const hs = Object.keys(sv?.deleted ?? {}).filter((h) => sv.deleted[h] === true);
+      if (!hs.length) continue;
+      floors.push({ uid, level });
+      for (const h of hs) hashes.add(`${uid}/${level}/${h}`);
+    }
+  }
+  return { hashes, floors };
 }
 
 // What a solution's score says, for reports.
@@ -54,7 +71,9 @@ async function pool(items, fn) {
 // Re-score (or with dryRun, only judge) every solution that needs it; with
 // `all` (dry runs only), judge every solution that isn't a tombstone, its
 // stored score (under any version) the one compared: a floor changed
-// without a rules version change shows up here. Returns { version, items: [{ uid, level, hash, was, now, change }], counts }
+// without a rules version change shows up here. Also reconciles any floor
+// whose `saves/$uid/$level/deleted` points are still in `scores/v{version}`.
+// Returns { version, items: [{ uid, level, hash, was, now, change }], counts }
 // where `change` is one of: same, rounds, croupiers and rounds, newly broken,
 // fixed, scored (was unscored), still broken, invalid, deleted.
 export async function rescore(db, { dryRun = false, all = false, log = () => {} } = {}) {
@@ -65,7 +84,12 @@ export async function rescore(db, { dryRun = false, all = false, log = () => {} 
     if (server !== version) throw new Error(`config/rulesVersion is ${JSON.stringify(server)}, not ${version}: set it first (docs/online.md, "Rules versions")`);
     if ((await db.ref('config/scoringPaused').get()).val()) throw new Error('config/scoringPaused is set: nothing would be scored');
   }
-  const todo = (await allSolutions(db)).filter(({ sol }) => sol && typeof sol === 'object' && !sol.invalid &&
+  const [sols, deleted, preScores] = await Promise.all([
+    allSolutions(db),
+    all ? { hashes: new Set(), floors: [] } : readDeleted(db),
+    dryRun && !all ? db.ref(`scores/v${version}`).get().then((s) => s.val() ?? {}) : null,
+  ]);
+  const todo = sols.filter(({ sol }) => sol && typeof sol === 'object' && !sol.invalid &&
     Number.isInteger(sol.rules) && (all || sol.rules < version || (sol.rules === version && !sol.score)));
   const items = [];
   await pool(todo, async ({ uid, level, hash, sol }) => {
@@ -103,30 +127,59 @@ export async function rescore(db, { dryRun = false, all = false, log = () => {} 
   });
   const counts = {};
   for (const { change } of items) counts[change] = (counts[change] ?? 0) + 1;
+
+  if (!all && deleted.floors.length) {
+    if (dryRun) {
+      const itemMap = new Map(items.map((it) => [`${it.uid}/${it.level}/${it.hash}`, it]));
+      for (const { uid, level } of deleted.floors) {
+        const nonDeleted = [], addedByTodo = [];
+        for (const s of sols) {
+          if (s.uid !== uid || s.level !== level || deleted.hashes.has(`${uid}/${level}/${s.hash}`)) continue;
+          const it = itemMap.get(`${uid}/${level}/${s.hash}`);
+          if (it) {
+            if (it.now && !it.now.invalid && !it.now.broken) { nonDeleted.push(it.now); addedByTodo.push(it.now); }
+          } else if (s.sol && !s.sol.invalid && s.sol.rules === version && s.sol.score && !s.sol.score.broken) {
+            nonDeleted.push(s.sol.score);
+          }
+        }
+        const want = frontierKeys(nonDeleted);
+        const afterTodo = frontierKeys([...readFrontier(preScores[uid]?.[level]), ...addedByTodo]);
+        if (afterTodo.join() !== want.join()) {
+          counts.reconciled = (counts.reconciled ?? 0) + 1;
+          log(`${uid}/${level}: reconciled: ${afterTodo.join(' ') || 'none'} -> ${want.join(' ') || 'none'}`);
+        }
+      }
+    } else {
+      for (const { uid, level } of deleted.floors) {
+        const diff = await reconcileFrontier(db, version, uid, level);
+        if (diff) {
+          counts.reconciled = (counts.reconciled ?? 0) + 1;
+          log(`${uid}/${level}: reconciled: -${diff.removed.join(',') || 'none'} +${diff.added.join(',') || 'none'}`);
+        }
+      }
+    }
+  }
   return { version, items, counts };
 }
 
-// Compare scores, stats and best for `version` with what the solutions
-// scored under it say they should be. Returns a list of differences (empty
-// if they agree). Zero counts left in stats by increments are ignored.
+// Compare scores, stats and best for `version` with what the non-deleted
+// solutions scored under it say they should be. Returns a list of differences
+// (empty if they agree). Zero counts left in stats by increments are ignored.
 export async function check(db, version = RULES_VERSION) {
   const diffs = [];
-  // Each player's frontier on each floor, from their scored solutions.
+  // Each player's frontier on each floor, from their non-deleted scored solutions.
+  const [sols, deleted] = await Promise.all([allSolutions(db), readDeleted(db)]);
   const want = {};
-  for (const { uid, level, sol } of await allSolutions(db)) {
+  for (const { uid, level, hash, sol } of sols) {
     if (sol?.rules !== version || !sol.score || sol.score.broken) continue;
-    ((want[uid] ??= {})[level] ??= new Set()).add(pointKey(sol.score));
+    if (deleted.hashes.has(`${uid}/${level}/${hash}`)) continue;
+    ((want[uid] ??= {})[level] ??= []).push(sol.score);
   }
-  const beats = (a, b) => a.croupiers <= b.croupiers && a.rounds <= b.rounds;
-  const frontier = (keys) => {
-    const pts = readFrontier(Object.fromEntries([...keys].map((k) => [k, true])));
-    return pts.filter((p) => !pts.some((q) => q !== p && beats(q, p))).map(pointKey).sort();
-  };
   const scores = (await db.ref(`scores/v${version}`).get()).val() ?? {};
   const stats = {};
   for (const uid of new Set([...Object.keys(want), ...Object.keys(scores)])) {
     for (const level of new Set([...Object.keys(want[uid] ?? {}), ...Object.keys(scores[uid] ?? {})])) {
-      const should = frontier(want[uid]?.[level] ?? []);
+      const should = frontierKeys(want[uid]?.[level] ?? []);
       const have = readFrontier(scores[uid]?.[level]).map(pointKey).sort();
       if (should.join() !== have.join()) diffs.push(`scores/v${version}/${uid}/${level}: ${have.join(' ') || 'none'}, should be ${should.join(' ') || 'none'}`);
       if (!should.length) continue;

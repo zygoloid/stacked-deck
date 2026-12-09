@@ -17,7 +17,7 @@ import {
 } from '../firebase-config.js';
 import { validateCells, scoreMachine, countCroupiers } from '../score.js';
 import {
-  uploadCandidates, prepareUpload, submission, readStats, readFrontier, colourFriends, readRecord, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS,
+  uploadCandidates, prepareUpload, submission, readStats, readFrontier, colourFriends, recordOf, readRecord, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS,
 } from '../online.js';
 import { solutionsOf, recomputeBest, floorPrint } from './model.js';
 
@@ -57,6 +57,7 @@ export function createCloud({ save, persist, levels, ui }) {
   let syncing = null;            // cloud save's merge, while it runs
   let lastSync = 0;
   const pending = new Map();     // level id -> { timer, solved } waiting to be pushed
+  const frontierSyncs = new Set(); // in-flight syncFrontier calls
   let friendList = null;         // { at, list: promise of [{ uid, name }] }
   const friendLoads = new Map(); // level id -> { at, frontiers: promise of friendFrontiers' result }
   const friendsSeen = new Map(); // level id -> friendFrontiers' latest result, for the floors list
@@ -325,7 +326,7 @@ export function createCloud({ save, persist, levels, ui }) {
       dbM.get(dbM.ref(db, `solutions/${uid}`)).then((snap) => snap.val() ?? {}),
     ]));
     if (state !== 'signed-in' || user?.uid !== uid) return;
-    const changed = [], workToPush = [], push = {};
+    const changed = [], workToPush = [], deletedFloors = [], push = {};
     for (const level of levels) {
       const id = level.id;
       const remote = remoteSaves[id] ?? null, rsols = remoteSols[id] ?? null;
@@ -358,13 +359,35 @@ export function createCloud({ save, persist, levels, ui }) {
         touched = true;
       }
       if (plan.deleted.join() !== (l.deleted ?? []).join()) { l.deleted = plan.deleted; touched = true; }
-      for (const h of plan.pushDeleted) push[`saves/${uid}/${id}/deleted/${h}`] = true;
+      if (plan.pushDeleted.length) {
+        for (const h of plan.pushDeleted) push[`saves/${uid}/${id}/deleted/${h}`] = true;
+        deletedFloors.push(id);
+      }
       if (touched) { recomputeBest(l); changed.push(id); }
       else if (!Object.keys(l).length) delete save.levels[id];
     }
     if (changed.length) { persist(); notify(); ui.levelsUpdated?.(changed); }
     if (Object.keys(push).length) await withDb((dbM, db) => dbM.update(dbM.ref(db), push));
+    for (const id of deletedFloors) await refreshFloorFrontier(id);
     for (const id of workToPush) await pushWork(id);
+  }
+
+  // Recompute our online frontier on `id` after a solution was deleted (or a
+  // deleted solution was found again), and refresh cached stats and records.
+  async function refreshFloorFrontier(id) {
+    if (state !== 'signed-in' || deleting || !levelById.has(id)) return;
+    const p = call('syncFrontier', { level: id })
+      .then(() => {
+        if (stats.has(id)) stats.get(id).at = 0;
+        friendLoads.delete(id);
+        records?.delete(id);
+        overviewAt = 0;
+        notify();
+      })
+      .catch((e) => console.warn('cloud save:', e))
+      .finally(() => frontierSyncs.delete(p));
+    frontierSyncs.add(p);
+    await p;
   }
 
   // Send a floor's working machine (validated, as JSON) to the account.
@@ -388,7 +411,8 @@ export function createCloud({ save, persist, levels, ui }) {
   }
 
   // A floor changed in the editor: its working machine (`work`), or it was
-  // cleared with a new solution (`solved`). Pushed a few seconds later.
+  // cleared with a new solution (`solved`). Pushed a few seconds later (at
+  // once if clearing may un-delete an earlier solution).
   function levelChanged(id, { work = false, solved = false } = {}) {
     const ls = save.levels[id];
     if (!ls || !levelById.has(id)) return;
@@ -397,7 +421,8 @@ export function createCloud({ save, persist, levels, ui }) {
     const p = pending.get(id) ?? {};
     clearTimeout(p.timer);
     p.solved ||= solved;
-    p.timer = setTimeout(() => flush(id), PUSH_DELAY_MS);
+    const delay = p.solved && ls.deleted?.length ? 0 : PUSH_DELAY_MS;
+    p.timer = setTimeout(() => flush(id), delay);
     pending.set(id, p);
   }
   function flush(id) {
@@ -424,11 +449,13 @@ export function createCloud({ save, persist, levels, ui }) {
         for (const h of back) update[`saves/${uid}/${id}/deleted/${h}`] = null;
       }
       await withDb((dbM, db) => dbM.update(dbM.ref(db), update));
+      if (back.length) await refreshFloorFrontier(id);
     }
   }
 
   // The player deleted a saved solution: remember it (here and, if the
-  // account has that machine, in the account) so other devices drop it too.
+  // account has that machine, in the account) so other devices drop it too,
+  // and update our online frontier, the floor's stats and its record.
   async function solutionDeleted(level, sol) {
     const h = await hashOf(level, sol);
     const ls = save.levels[level.id];
@@ -436,7 +463,13 @@ export function createCloud({ save, persist, levels, ui }) {
     ls.deleted = [...new Set([...(ls.deleted ?? []), h])].sort();
     persist();
     if (state === 'signed-in' && sol.uploaded === user.uid && levelById.has(level.id)) {
-      await withDb((dbM, db) => dbM.set(dbM.ref(db, `saves/${user.uid}/${level.id}/deleted/${h}`), true)).catch((e) => console.warn('cloud save:', e));
+      try {
+        await withDb((dbM, db) => dbM.set(dbM.ref(db, `saves/${user.uid}/${level.id}/deleted/${h}`), true));
+      } catch (e) {
+        console.warn('cloud save:', e);
+        return;
+      }
+      await refreshFloorFrontier(level.id);
     }
   }
 
@@ -550,12 +583,18 @@ export function createCloud({ save, persist, levels, ui }) {
   // What was last read for a floor (even if due to be read again):
   // { everyone: its best known score ({} if nobody has one; null if not read
   // yet), stats: { points, players } | null, friends: [{ uid, name, points }] }.
-  // The floor's stats, if read too, may be newer than best/v{N}: the lower
-  // of the two counts.
+  // If the floor's stats were read since `overview()` last read `best/v{N}`,
+  // take the record straight from those stats (so a deleted record-holding
+  // point disappears); otherwise take the lower of the two on each count.
   function floorScores(levelId) {
-    const st = stats.get(levelId)?.st ?? null;
+    const entry = stats.get(levelId);
+    const st = entry?.st ?? null;
     let everyone = records ? records.get(levelId) ?? {} : null;
-    if (everyone && st?.points.length) {
+    if (everyone && st && entry.at >= overviewAt) {
+      everyone = st.points.length
+        ? { croupiers: Math.min(...st.points.map((p) => p.croupiers)), rounds: Math.min(...st.points.map((p) => p.rounds)) }
+        : {};
+    } else if (everyone && st?.points.length) {
       const low = (k) => Math.min(everyone[k] ?? Infinity, ...st.points.map((p) => p[k]));
       everyone = { croupiers: low('croupiers'), rounds: low('rounds') };
     }
@@ -627,8 +666,9 @@ export function createCloud({ save, persist, levels, ui }) {
       for (const p of pending.values()) clearTimeout(p.timer);
       pending.clear();
       try {
-        await uploading; // let an upload or merge under way finish first
+        await uploading; // let an upload, merge or frontier sync under way finish first
         await syncing;
+        await Promise.all([...frontierSyncs]);
         await call('deleteMyData');
         try {
           await fb.authM.deleteUser(fb.auth.currentUser);
@@ -650,15 +690,20 @@ export function createCloud({ save, persist, levels, ui }) {
       forgetAccount(pendingClear);
     },
     // A floor's stats for this rules version: { points, players }, fetched
-    // once per session (and again after one of our uploads to that floor).
+    // once per session (and again after one of our uploads or deletions on that floor).
     cachedStats: (levelId) => (fresh(stats.get(levelId)) ? stats.get(levelId).st : null),
     statsFor(levelId) {
       if (state !== 'signed-in') return Promise.resolve(null);
       if (fresh(stats.get(levelId))) return Promise.resolve(stats.get(levelId).st);
       if (!statsLoads.has(levelId)) {
         const at = Date.now();
-        statsLoads.set(levelId, withDb(async (dbM, db) => readStats((await dbM.get(dbM.ref(db, `stats/v${RULES_VERSION}/${levelId}`))).val()))
-          .then((st) => { stats.set(levelId, { at, st }); return st; })
+        statsLoads.set(levelId, withDb(async (dbM, db) => (await dbM.get(dbM.ref(db, `stats/v${RULES_VERSION}/${levelId}`))).val())
+          .then((raw) => {
+            const st = readStats(raw);
+            stats.set(levelId, { at, st });
+            if (records && at >= overviewAt) records.set(levelId, recordOf(raw));
+            return st;
+          })
           .finally(() => statsLoads.delete(levelId)));
       }
       return statsLoads.get(levelId);
