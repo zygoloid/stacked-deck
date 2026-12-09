@@ -2,7 +2,7 @@
 // 2026) set at The Winterfeldt Grand, arranged in order of increasing
 // difficulty.
 import {
-  fullDeck, shuffled, rankOf, suitOf, rankValue, newDeckIndex,
+  RANKS, SUITS, fullDeck, shuffled, rankOf, suitOf, rankValue, newDeckIndex,
   isStraight, rankCounts, largestSet,
 } from '../cards.js';
 import {
@@ -21,7 +21,7 @@ const seat = (at, out, n) => ({ at, kind: 'source', out, seat: n });
 const deskAt = (at, n) => ({ at, kind: 'payout', desk: n });
 
 // Custom deal generators for floors whose player hands come from specific
-// subsets of a deck.
+// subsets of a deck or need rare edge-case hands in check deals.
 function dealSpadesHearts(rand, n) {
   return Array.from({ length: n }, () => {
     const sp = shuffled(fullDeck().filter((c) => suitOf(c) === 'S'), rand);
@@ -40,6 +40,60 @@ function dealHeartsSpadesSeated(rand, n) {
       out.push(hs.slice(3 * i, 3 * i + 3), ss.slice(3 * i, 3 * i + 3));
     }
     return out;
+  });
+}
+
+function dealSpareMitten(rand, n) {
+  return Array.from({ length: n }, () => {
+    const pool = shuffled(fullDeck(), rand);
+    const take = (c) => pool.splice(pool.indexOf(c), 1)[0];
+    const hands = [];
+
+    // Trips with a 2-card straight-flush kicker (so Set.rest is a 2-card straight flush).
+    {
+      const s = SUITS[Math.floor(rand() * 4)];
+      const start = Math.floor(rand() * 13);
+      const sf2 = start === 12 ? ['K', 'A'] : RANKS.slice(start, start + 2);
+      const rt = shuffled(RANKS.filter((r) => !sf2.includes(r)), rand)[0];
+      const tripSuits = shuffled([...SUITS], rand).slice(0, 3);
+      hands.push(shuffled([...tripSuits.map((ts) => take(rt + ts)), ...sf2.map((r) => take(r + s))], rand));
+    }
+
+    // One pair with a 3-card straight-flush kicker (so Set.rest is a 3-card straight flush).
+    {
+      const avail3 = [];
+      for (const s of SUITS) {
+        for (let start = 0; start < 12; start++) {
+          const rs = start === 11 ? ['Q', 'K', 'A'] : RANKS.slice(start, start + 3);
+          if (rs.every((r) => pool.includes(r + s))) avail3.push([s, rs]);
+        }
+      }
+      const [s, sf3] = avail3[Math.floor(rand() * avail3.length)];
+      const kCards = sf3.map((r) => take(r + s));
+      const rp = shuffled(RANKS.filter((r) => !sf3.includes(r) && pool.filter((c) => rankOf(c) === r).length >= 2), rand)[0];
+      const pCards = shuffled(pool.filter((c) => rankOf(c) === rp), rand).slice(0, 2).map(take);
+      hands.push(shuffled([...pCards, ...kCards], rand));
+    }
+
+    // A guaranteed winner (two pair or four of a kind) from the remaining cards.
+    {
+      const quadsRanks = shuffled(RANKS.filter((r) => pool.filter((c) => rankOf(c) === r).length === 4), rand);
+      if (quadsRanks.length && rand() < 0.25) {
+        const rq = quadsRanks[0];
+        const qCards = pool.filter((c) => rankOf(c) === rq).map(take);
+        const odd = take(pool.find((c) => rankOf(c) !== rq));
+        hands.push(shuffled([...qCards, odd], rand));
+      } else {
+        const [r1, r2] = shuffled(RANKS.filter((r) => pool.filter((c) => rankOf(c) === r).length >= 2), rand);
+        const p1 = shuffled(pool.filter((c) => rankOf(c) === r1), rand).slice(0, 2).map(take);
+        const p2 = shuffled(pool.filter((c) => rankOf(c) === r2), rand).slice(0, 2).map(take);
+        const odd = take(pool.find((c) => rankOf(c) !== r1 && rankOf(c) !== r2));
+        hands.push(shuffled([...p1, ...p2, odd], rand));
+      }
+    }
+
+    while (hands.length < 10) hands.push(pool.splice(0, 5));
+    return shuffled(hands, rand);
   });
 }
 
@@ -351,13 +405,13 @@ const LEVELS = [
       const odd = [...rc.entries()].find(([, n]) => n === 1)[0];
       return [h.filter((c) => rankOf(c) === odd)];
     }),
-    tests: makeTests({
-      handSize: 5, handsPerTest: 10,
+    tests: dealtTests({
+      deal: dealSpareMitten,
       fixed: [
-        ['2S 2D 5H 5C 9S', '7S 7D 7H 7C KS', '3S 3D 3H 8C 8D', '4S 4D 6H 8C TS',
-          'AS 3D 5H 7C 9S', 'JS JD JC KS QH', 'AD AC KH KD 2C', '9S 9D 9H 9C AC'],
-        ['5S 5D 8H 8C 3D', 'TS TD TC TH 4H', 'KS KD QH QC JS', '2C 2H 2S 4D 6C',
-          '6S 6D 6H 9C 9D', 'AH KD QC JS 9H'],
+        ['2S 2D 5H 5C 9S', '7S 7D 7H 7C KS', '3S 3D 3H 8C 8D', 'JS JD JC QD KD',
+          '4S 4D JH QH KH', 'TS TD 8H TH 9H', 'AD AC KC 6D 6C', 'AS 3C 5D 4H QS'],
+        ['5S 5D 8H 8C 3D', '9S 9D 9H 9C AC', '2C 2H 2D KC QC', '6S 6D 6H AS 2S',
+          'QH QD 3C 4C 5C', 'KS KD 7S 7C JS', 'TH TC TD 4H 4S', 'AH JH 7H 5H 3H'],
       ],
       nRandom: 4, seed: 2609,
     }),
@@ -846,7 +900,7 @@ const PAR = {
   'advent-chiming-twelve': { croupiers: 6, rounds: 584 },
   'advent-two-courses': { croupiers: 7, rounds: 67 },
   'advent-wish-list': { croupiers: 7, rounds: 53 },
-  'advent-spare-mitten': { croupiers: 8, rounds: 72 },
+  'advent-spare-mitten': { croupiers: 8, rounds: 88 },
   'advent-quiet-couple': { croupiers: 10, rounds: 138 },
   'advent-fresh-powder': { croupiers: 10, rounds: 103 },
   'advent-goldilocks': { croupiers: 11, rounds: 137 },

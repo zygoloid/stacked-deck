@@ -203,6 +203,21 @@ export const MUTANTS = {
       return [h.filter((c) => rc.get(rankOf(c)) === 1)];
     }),
     'pay whole hand': (t) => t.filter((h) => ['1,2,2', '1,4'].includes(countsOf(h))),
+    'set rest straight flush': (t) => t.flatMap((h) => {
+      const s = setOf(h), r = h.filter((c) => !s.includes(c));
+      return r.length && isStraight(r) && isFlush(r) ? [r] : [];
+    }),
+    'no-trips set rest straight flush': (t) => t.flatMap((h) => {
+      if (largestSet(h) === 3) return [];
+      const s = setOf(h), r = h.filter((c) => !s.includes(c));
+      return r.length && isStraight(r) && isFlush(r) ? [r] : [];
+    }),
+    'no-trips set rest cut-bottom straight flush': (t) => t.flatMap((h) => {
+      if (largestSet(h) === 3) return [];
+      const s = setOf(h), r = h.filter((c) => !s.includes(c));
+      const b = r.slice(Math.floor(r.length / 2));
+      return b.length && isStraight(b) && isFlush(b) ? [b] : [];
+    }),
   },
 
   'advent-quiet-couple': {
