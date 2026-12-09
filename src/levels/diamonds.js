@@ -66,7 +66,7 @@ export const LEVELS = [
     title: 'High Card',
     difficulty: 2,
     story: [
-      'With the first week\'s takings safely banked, a spanner has come out before dawn to take the bolts out of the furniture, and the violet-ribbon card under the tray announces that the Owner is pleased. From tonight on, unless a note says otherwise, you may move the players and the cash desks wherever they suit you.',
+      'With the first week\'s takings safely banked, a spanner has come out before dawn to take the bolts out of the furniture, and the violet-ribbon card on the tray announces that the Owner is pleased: from tonight on, unless a note says otherwise, the floor may move the players and the cash desks wherever they suit the room.',
       'A new croupier joins too: she plays War. Your card against the dealer\'s card, high card wins, aces high, and ties go to the house. Both cards come out of her ports, so you choose where the winner and loser go.',
       'Single cards for her first night. The dealer always plays a 9.',
     ],
@@ -94,8 +94,8 @@ export const LEVELS = [
     title: 'Small Stakes',
     difficulty: 3,
     story: [
-      'Old Thursday\'s pension has run thin before the end of the month again, though he never misses a night at Table 4 and waves away any drink on the house. That evening a small-stakes note turns up under the tray with his corner of the room in mind: any card from the ace to the 4 wins.',
-      'At his table the ace counts low. The War croupier, as ever, counts it high.',
+      'Old Thursday\'s pension has run thin before the end of the month again, though he never misses a night at Table 4 and waves away any drink on the house. That evening a violet-ribbon note brings Table 4\'s low-card game onto the main floor: any card from the ace to the 4 wins.',
+      'At Thursday\'s corner of the room the ace counts low. Your new War croupier, as ever, counts it high.',
     ],
     brief: 'Pay out every ace, 2, 3 and 4.',
     handSize: 1,
@@ -141,8 +141,8 @@ export const LEVELS = [
     title: 'Red Flush',
     difficulty: 3,
     story: [
-      'Sal\'s uncle crosses the river with two overcoats behind him and a polite offer to buy out the Owner upstairs. You produce the morning\'s note declining the sale and offering his favourite game instead: three-card hands, paying any hand that is all hearts or all diamonds.',
-      'Your new croupier checks for a flush: every card in the hand the same suit. "A heart and two diamonds is not a flush," you remind the uncle. He smiles like a man pleased to be told no properly.',
+      'Enzo Vellani sends word across the river at noon offering to buy out the Owner upstairs, and arrives at opening with two overcoats behind him for his answer. You hand over a violet-ribbon card declining the sale and offering his favourite game instead: three-card hands, paying any hand that is all hearts or all diamonds.',
+      'Your new croupier checks for a flush: every card in the hand the same suit. "A heart and two diamonds is not a flush," you remind him. Enzo smiles like a man pleased to be told no properly.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts or diamonds.',
     // A note (a one-step tutorial, src/ui/coach.js): its first bonus floor.
@@ -165,7 +165,7 @@ export const LEVELS = [
     title: 'Small Change',
     difficulty: 2,
     story: [
-      'Impressed that the unseen Owner turned down his uncle\'s cheque, Sal Vellani has started collecting the house\'s calling card as a souvenir. Tonight, for every king played, the house hands over an ace of spades from its own stock and keeps the king.',
+      'Impressed that the unseen Owner turned down Uncle Enzo\'s cheque, Sal Vellani has started collecting the house\'s calling card as a souvenir. Tonight, for every king played, the house hands over an ace of spades from its own stock and keeps the king.',
       'Queens, aces and everything else are just pasteboard tonight, and pay nothing.',
     ],
     brief: 'Single cards. For every king played, pay out the ace of spades (a house card). Nothing else is paid.',
@@ -185,8 +185,8 @@ export const LEVELS = [
     title: 'High Suit',
     difficulty: 4,
     story: [
-      'Sal\'s uncle comes back without the overcoats, more curious now about how your floor runs without a single argument at the tables. Two-card hands: when both cards share a suit, the house pays the higher of the two on its own and keeps the other. Aces high.',
-      'A hand of two suits pays nothing at all. The uncle calls that discipline.',
+      'Enzo Vellani comes back without the overcoats, more curious now about how your floor runs without a single argument at the tables. Two-card hands: when both cards share a suit, the house pays the higher of the two on its own and keeps the other. Aces high.',
+      'A hand of two suits pays nothing at all. Enzo calls that discipline.',
     ],
     brief: 'Two-card hands. For every hand whose two cards are the same suit, pay out its higher card (aces high), on its own.',
     handSize: 2,
@@ -318,7 +318,7 @@ export const LEVELS = [
     title: 'Royal Flush',
     difficulty: 7,
     story: [
-      'Over a late espresso, Sal\'s uncle admits he has waited forty years to see a royal flush dealt at an honest table: ten, jack, queen, king and ace, all one suit. Neither the ace-to-five straight flush nor nine-to-king is royal.',
+      'Over a late espresso, Enzo Vellani admits he has waited forty years to see a royal flush dealt at an honest table: ten, jack, queen, king and ace, all one suit. Neither the ace-to-five straight flush nor nine-to-king is royal.',
       'From Table 4, Old Thursday remarks quietly that forty years is not so long to wait for a clean house. The two old men look at each other for a moment before turning back to their cards.',
     ],
     brief: 'Five-card hands. Pay out every royal flush: 10, J, Q, K and A of one suit.',

@@ -61,7 +61,7 @@ export const LEVELS = [
     title: 'Mind the Gap',
     difficulty: 6,
     story: [
-      'Behind locked doors you slit the envelope open. Inside is an unrecorded transfer of the thirty-year blind trust, and a brief note in steady fountain-pen ink: "Keep typing the violet notes. Thirty winters ago I ran this house under my own name, and gave them everything I loved to aim at. Let this river keep losing its money to a ghost." He faked his death thirty winters ago — he is alive, and he was inside your room tonight. That morning a dray from the printers delivers a dusty reserve crate paid for thirty winters ago and held until the trust closed.',
+      'Behind locked doors you slit the envelope open. Inside is an unrecorded transfer of the thirty-year blind trust, a small brass key to the upstairs office, and a brief note in steady fountain-pen ink: "Keep typing the violet notes. Thirty winters ago I ran this house under my own name, and gave them everything I loved to aim at. Let this river keep losing its money to a ghost." He faked his death thirty winters ago — he is alive, and he was inside your room tonight. Come morning, a dray from the printers delivers a dusty reserve crate paid for thirty winters ago and held until the trust closed.',
       'First out of the crate is a joker, printed in plain black. It never reaches a player, but a shoe can deal it. A joker is wild: in a set or a run it stands in for whatever card is wanted, and at War it beats everything, even an ace.',
       'Tonight\'s game is in its honour: two-card hands whose ranks are exactly two apart, like 5 and 7. Aces play high or low, so Q-A and A-3 both count, but nothing wraps past the ace: K-2 is no good.',
     ],
@@ -86,7 +86,7 @@ export const LEVELS = [
     difficulty: 8,
     story: [
       'Beneath the black joker in the crate lies a second one, printed in every colour at once. It is just as wild, and it counts as every suit, so it never spoils a flush. The plain joker has no suit at all and spoils any flush it joins.',
-      'Sal\'s uncle leans on the rail to ask what the old man upstairs thought of last night\'s House Record, and you keep a poker face while quietly scanning every face in the room. Nobody on the riverfront suspects the upstairs office is still empty — or who slipped behind your counter after closing. Tonight, when replacing one of a five-card hand\'s cards with a colour joker makes a five-card straight flush, swap that card out and pay the repaired straight flush — four of the player\'s cards and the house\'s colour joker. (Every hand tonight has at most one card that will do.)',
+      'Enzo Vellani leans on the rail to ask what the old man upstairs thought of last night\'s House Record, and you keep a poker face while quietly scanning the room — past the politicians and syndicates to Table 4, where Old Thursday is placidly sorting penny hearts without looking up. Nobody on the riverfront suspects the upstairs office is still empty, or who slipped behind your counter after closing. Tonight, when replacing one of a five-card hand\'s cards with a colour joker makes a five-card straight flush, swap that card out and pay the repaired straight flush — four of the player\'s cards and the house\'s colour joker. (Every hand tonight has at most one card that will do.)',
     ],
     brief: 'Five-card hands. Whenever replacing one card of a hand with a colour joker (??) makes a five-card straight flush, pay out that straight flush (the other four cards plus ??).',
     handSize: 5,

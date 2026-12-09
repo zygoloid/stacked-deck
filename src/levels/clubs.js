@@ -106,7 +106,7 @@ export const LEVELS = [
     title: 'High Spade',
     difficulty: 6,
     story: [
-      'It is the Owner\'s birthday, apparently, though nobody on the staff knows the date. An Ace-of-Spades proclamation goes up over the cash desk: tonight any five-card hand whose best card is a spade wins.',
+      'It is the Owner\'s birthday, apparently, though nobody on the staff knows the date. You pin the morning\'s Ace-of-Spades proclamation over the cash desk: tonight any five-card hand whose best card is a spade wins.',
       'If the best rank is shared, a spade holding it is enough. From Table 4, Old Thursday lifts his glass straight at you across the room, and by ten o\'clock the shrimp-hunters are drifting home.',
     ],
     brief: 'Five-card hands. Pay out every hand where no card outranks its best spade.',
@@ -185,7 +185,7 @@ export const LEVELS = [
     title: 'Bottom Dealer',
     difficulty: 4,
     story: [
-      'City Gaming Commissioner Pryce drops by expecting a thick brown envelope from the mysterious Owner, and leaves stone-faced with only a fruit basket after you blame upstairs accounting. By five o\'clock his clerk nails a new regulation to your door: until further notice, War is played by the top card only — your War croupiers look only at the first card of each hand.',
+      'Fresh from lunch at The Golden Palms, City Gaming Commissioner Pryce drops by expecting a matching brown envelope from your mysterious Owner — and leaves stone-faced with only a fruit basket after you blame upstairs accounting. By five o\'clock his clerk nails a new regulation to your door: until further notice, War is played by the top card only — your War croupiers look only at the first card of each hand.',
       'Across the room, Old Thursday eyes Pryce\'s signature on the notice with thirty-year-old distaste. Rather than appeal, the evening\'s note under the tray thumbs its nose at the rule: four-card hands, paying every hand whose bottom card beats a 10.',
     ],
     brief: 'Four-card hands. Pay out every hand whose bottom card beats a 10. (Top-card War only.)',

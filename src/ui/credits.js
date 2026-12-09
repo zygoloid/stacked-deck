@@ -195,7 +195,7 @@ export function creditsScreen(root, ctx) {
   const cast = [
     ['Old Thursday', 'Table 4 regular, stage magician, thirty winters on hearts'],
     ['Dmitri', 'Trust actuary, base-thirteen enthusiast, 9 p.m. sharp'],
-    ['Sal Vellani & His Uncle', 'Across the river, three gold watches and one royal flush'],
+    ['Sal & Enzo Vellani', 'Across the river, three gold watches and one royal flush'],
     ['The Kessler Crew', 'From the coal yards, Sunday and weekday bottom dealers'],
     ['The Marchetti Twins', 'Two tables, one cousin, zero patience'],
     ['Commissioner Pryce', 'City Gaming Commission (Tuesdays retired)'],

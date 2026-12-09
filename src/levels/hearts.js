@@ -117,7 +117,7 @@ export const LEVELS = [
     boltDesks: true,
     barSafe: true,
     story: [
-      'Blacklisted across the river for refusing to shave a shoe, you have taken over the floor at The Stacked Deck, a dusty card room shuttered for thirty winters under a blind bank trust. Scouts from both river syndicates are already watching the door, and nobody in the room has ever seen the Owner upstairs.',
+      'Blacklisted across the river for refusing to stack a deck, you have taken over the floor at — of all places — The Stacked Deck, a dusty room shuttered for thirty winters under a blind bank trust. Scouts from both river syndicates are already watching the door, and nobody in the room has ever seen the Owner upstairs.',
       'A heavy mahogany bar stands bolted right across the middle of the floor. Under the cash tray waits a card typed in faded violet ribbon and sealed with an ace of spades — "Do not move the bar" — and every croupier on the payroll knows one simple move, so nobody can be bribed or give the house away. Tonight, every card wins at either cashier\'s desk.',
     ],
     brief: 'Pay out every card from both tables, at either desk.',
@@ -230,7 +230,7 @@ export const LEVELS = [
     boltDesks: true,
     story: [
       'Old Thursday, a threadbare retired stage magician who was already waiting on the step on Opening Night, bets on hearts out of habit and pulls sevens out of mayors\' ears for beer money. Whenever you read out the Owner\'s latest rule, he listens gravely, though the corner of his mouth twitches as if he knows the joke.',
-      'Tonight is his game: a two-card hand wins if its ranks are next to each other, or if both cards share a suit. A hand that is both, like the 7 and 8 of hearts, is paid once. Runs work as before: aces high or low, no wrapping, and a pair is not a run.',
+      'Tonight is his game: a two-card hand wins if its ranks are next to each other, or if both cards share a suit. A hand that is both, like the 7 and 8 of hearts, is paid once. Runs work as before (aces high or low, no K-2).',
     ],
     brief: 'Two-card hands. Pay out every hand that is a run (ranks next to each other) or whose two cards are the same suit.',
     handSize: 2,
@@ -387,8 +387,8 @@ export const LEVELS = [
     difficulty: 5,
     boltDesks: true,
     story: [
-      'Sal has brought his uncle over from across the river to size up the management. Tonight is Seven Up: two-card hands, and any hand holding a seven wins — a pair of sevens too, though only once.',
-      'The uncle eyes the bolted mahogany bar, remarks that the house deals from a very large shoe, and asks how long the Owner has held this address. You tell him you only keep the floor running.',
+      'Sal has brought his uncle, Enzo Vellani, over from across the river to size up the management. Tonight is Seven Up: two-card hands, and any hand holding a seven wins — a pair of sevens too, though only once.',
+      'Enzo eyes the bolted mahogany bar, remarks that the house deals from a very large shoe, and asks how long the Owner has held this address. You tell him you only keep the floor running.',
     ],
     brief: 'Two-card hands. Pay out every hand that holds at least one 7.',
     handSize: 2,

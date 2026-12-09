@@ -936,8 +936,8 @@ export const LEVELS = [
     title: 'Two Apart',
     difficulty: 3,
     story: [
-      'The doormen are back on their break, playing two-card hands of their own: a hand wins if its cards are exactly two ranks apart, a 5 with a 7 or a 10 with a queen.',
-      'The ace plays high or low, so an ace with a 3 wins, and so does a queen with an ace. A king with a 2 is not two apart, however you count it.',
+      'The doormen took a liking to the house\'s Mind the Gap night and have adopted it on their break: two-card hands, and a hand wins if its cards are exactly two ranks apart, a 5 with a 7 or a 10 with a queen.',
+      'The ace still plays high or low, so an ace with a 3 wins, and so does a queen with an ace. A king with a 2 is not two apart, however you count it.',
     ],
     brief: 'Two-card hands. Pay out every hand whose cards are exactly two ranks apart (ace high or low).',
     handSize: 2,
@@ -1042,8 +1042,8 @@ export const LEVELS = [
     title: 'Off Suit',
     difficulty: 4,
     story: [
-      'The croupier who splits hands by suit has gone to a cousin\'s wedding, and Sal Vellani\'s uncle has come back for his red flushes: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
-      'The uncle says he would have gone to the wedding himself, if anyone had thought to invite him.',
+      'The croupier who splits hands by suit has gone to a cousin\'s wedding, and Enzo Vellani has come back for his red flushes: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
+      'Enzo says he would have gone to the wedding himself, if anyone had thought to invite him.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts or diamonds, with no Suits croupier.',
     handSize: 3,
@@ -1184,8 +1184,8 @@ export const LEVELS = [
     title: 'Penny Ante',
     difficulty: 5,
     story: [
-      'At the quiet end of the room around Table 4, Old Thursday and the late-shift regulars keep a copper-chip game going after the high tables wind down: single cards, and any card from the ace to the 4 wins.',
-      'At Table 4 the ace counts low, right below the 2, and nobody bets more than bus fare.',
+      'Long after the main floor winds down and the high-table croupiers hang up their aprons for the night, Old Thursday and the night-owl regulars keep Table 4\'s copper-chip game going on their own: single cards, and any card from the ace to the 4 wins.',
+      'Only the early-shift floor hands are still on duty, the ace counts low right below the 2, and nobody bets more than bus fare.',
     ],
     brief: 'Pay out every ace, 2, 3 and 4.',
     handSize: 1,
@@ -1332,7 +1332,7 @@ export const LEVELS = [
     // The player and the desk may move within their own rooms, never across the wall.
     stayInRoom: true,
     story: [
-      'Late after closing, you take the private brass key from the envelope up to the counting room where the whole city still imagines "the Owner" brooding while you type his notes downstairs. Nobody has sat up there in thirty winters — there is only a dry inkwell, an empty ledger rack, and the old dumbwaiter bolted into the wall between the upstairs tables and the downstairs cash desk.',
+      'Late after closing, you take the small brass key from the envelope up to the dusty office where the whole city still imagines "the Owner" brooding while you type his notes downstairs. Nobody has sat up there in thirty winters — beneath dust sheets stand a dry inkwell, a private card table from the room\'s first life, and the old dumbwaiter bolted into the wall above the downstairs cash desk.',
       'It takes cards from any side and sends them down one card at a time, and its bolts have rusted solid. Every hand is still to be paid downstairs exactly as it was played upstairs, card for card, top card first.',
     ],
     brief: 'Hands of 1 to 5 cards. Pay out every hand as it was played (card order counts, top card first). The players and the desk are in two rooms joined only by a bolted Hand(1) that hands cards on one at a time, into the desk\'s room.',
@@ -1452,8 +1452,8 @@ export const LEVELS = [
     title: 'In-Between',
     difficulty: 6,
     story: [
-      'Sal Vellani\'s uncle likes to bet the middle, and tonight he has brought In-Between from the casinos down the coast. Three players, one card each per deal: player B\'s card is always lower than player C\'s (the deal sees to it), and player A\'s card wins if it ranks strictly between them. A card that ties either of them loses, and aces are high.',
-      'The house carpenter has wheeled the War croupier\'s table into the side office to plane a warped leg, so tonight there is no War croupier at all. The uncle says it is the quietest evening the room has had all month.',
+      'Enzo Vellani likes to bet the middle, and tonight he has brought In-Between from the casinos down the coast. Three players, one card each per deal: player B\'s card is always lower than player C\'s (the deal sees to it), and player A\'s card wins if it ranks strictly between them. A card that ties either of them loses, and aces are high.',
+      'The house carpenter has wheeled the War croupier\'s table into the side office to plane a warped leg, so tonight there is no War croupier at all. Enzo says it is the quietest evening the room has had all month.',
     ],
     brief: 'Three players, one card each per deal; B\'s card is always lower than C\'s. Pay out A\'s card when it ranks strictly between B\'s and C\'s (a tie with either loses; aces high). No War croupier.',
     handSize: 1,
@@ -1758,7 +1758,7 @@ export const LEVELS = [
     title: 'Night Off',
     difficulty: 6,
     story: [
-      'The suits croupier is back from the wedding, and now the croupier who checks for flushes has the night off. Sal Vellani\'s uncle has come back for his red flushes anyway: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
+      'The suits croupier is back from the wedding, and now the croupier who checks for flushes has the night off. Enzo Vellani has come back for his red flushes anyway: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
       'He has brought a slice of the wedding cake for the croupier who missed it, and is in no hurry.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts or diamonds, with no Flush croupier.',
@@ -1783,7 +1783,7 @@ export const LEVELS = [
     title: 'Skeleton Crew',
     difficulty: 6,
     story: [
-      'The croupiers who split hands by suit and check for flushes have both taken the night off, together, and the rest of the floor is covering for them. Sal Vellani\'s uncle has heard, and has come in with a simpler request: three-card hands, and the house pays any hand that is all hearts.',
+      'The croupiers who split hands by suit and check for flushes have both taken the night off, together, and the rest of the floor is covering for them. Enzo Vellani has heard, and has come in with a simpler request: three-card hands, and the house pays any hand that is all hearts.',
       'He has brought a get-well card for the absent croupiers, and everyone on the floor has signed it, twice.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts, with neither a Flush nor a Suits croupier.',
@@ -1809,8 +1809,8 @@ export const LEVELS = [
     title: 'No Kings',
     difficulty: 7,
     story: [
-      'The suits croupier and the flush croupier are off at a No Kings rally, and Sal Vellani\'s uncle is back for his red flushes, hearts and diamonds both: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
-      'In solidarity, the players have taken the kings out of their decks for the night. The uncle says it is the least he can do.',
+      'A minor royal from somewhere small and mountainous is addressing a riverfront banquet tonight, and the suits croupier and the flush croupier have gone down to picket the hotel with a "No Kings" banner. Enzo Vellani is back for his red flushes anyway, hearts and diamonds both: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
+      'In solidarity with the picket line, the players have taken the kings out of their decks for the night. Enzo says his grandfather left the old country over a king, and it is the least he can do.',
     ],
     brief: 'Three-card hands, from decks with no kings. Pay out every flush in hearts or diamonds, with neither a Flush nor a Suits croupier.',
     handSize: 3,
@@ -2125,7 +2125,7 @@ export const LEVELS = [
     title: 'Casino Numbers',
     difficulty: 8,
     story: [
-      'Behind the locked cage after hours, Dmitri finally introduces himself properly: retired actuary to the blind bank trust that held your father\'s room, and the one man in the city who knows the office upstairs is empty. The house\'s original way of counting has no zero in it — nobody at The Stacked Deck was ever paid nothing. The digits are the cards, ace to king, so a jack is eleven and a king thirteen; fourteen is an ace and an ace, twenty-six an ace and a king, and twenty-seven a two and an ace.',
+      'Behind the locked cage after hours, Dmitri finally introduces himself properly: retired actuary to the blind bank trust that held your father\'s room, and the one man at the bank who ever knew the office upstairs was empty. The house\'s original way of counting has no zero in it — nobody at The Stacked Deck was ever paid nothing. The digits are the cards, ace to king, so a jack is eleven and a king thirteen; fourteen is an ace and an ace, twenty-six an ace and a king, and twenty-seven a two and an ace.',
       'Tonight two players each play one spade, ace to king, per deal, and the house pays the total in casino numbers, in its own spades, the leading digit on top. Dmitri watches your floor add without an abacus or wire in sight, and opens a fresh ledger.',
     ],
     brief: 'Two players, one spade each per deal, ace (1) to king (13). Pay the sum in casino numbers, house spades with the leading digit on top: 2 to 13 as one card (13 is the king), 14 to 26 as the ace on top of the card for the rest (14 is A♠ A♠, 26 is A♠ K♠).',
@@ -2403,7 +2403,7 @@ export const LEVELS = [
     title: 'Follow Suit',
     difficulty: 9,
     story: [
-      'Sal Vellani\'s uncle has brought the family\'s Sunday trick-taking game across the river. Four players, one card each per trick, and player A leads every trick. The trick goes to the highest card of the suit A led. A card of any other suit never wins it, however high it is: the uncle\'s king of spades on a heart lead has cost him forty years of tricks, and he is still not ready to talk about it.',
+      'Enzo Vellani has brought the family\'s Sunday trick-taking game across the river. Four players, one card each per trick, and player A leads every trick. The trick goes to the highest card of the suit A led. A card of any other suit never wins it, however high it is: Enzo\'s king of spades on a heart lead has cost him forty years of tricks, and he is still not ready to talk about it.',
       'The family has played without aces since a wedding where nobody could agree whether they were high or low, so the decks have none: the 2 is low and the king high. Each player has a desk of their own: A at X, B at Y, C at Z and D at W. The house pays the trick\'s four cards, as one hand, at its winner\'s desk. A night is one deck, twelve tricks at most.',
     ],
     brief: 'Four players, one card each per trick, from decks with no aces; A leads every trick. Pay the trick\'s four cards as one hand at the desk of its winner (A\'s at X, B\'s at Y, C\'s at Z, D\'s at W): the highest card of the suit A led (2 low, king high). Cards of other suits never win.',
