@@ -465,7 +465,7 @@ available.
 | 6 | advent-chiming-twelve | Chiming Twelve | 3 | 6/584 | 3 |
 | 7 | advent-two-courses | Two Courses | 2, three players | 7/67 | 3 |
 | 8 | advent-wish-list | Wish List | 3, two players | 7/53 | 4 |
-| 9 | advent-spare-mitten | Spare Mitten | 5 | 8/72 | 4 |
+| 9 | advent-spare-mitten | Spare Mitten | 5 | 8/88 | 4 |
 | 10 | advent-quiet-couple | Quiet Couple | 5 | 10/138 | 4 |
 | 11 | advent-fresh-powder | Fresh Powder | 4 | 10/103 | 5 |
 | 12 | advent-goldilocks | Middle Bough | 3 | 11/137 | 5 |
