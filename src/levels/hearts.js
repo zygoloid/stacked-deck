@@ -408,7 +408,7 @@ export const LEVELS = [
     difficulty: 6,
     boltDesks: true,
     story: [
-      'At nine o\'clock sharp a quiet man in a grey coat takes the corner stool, opens a ruled ledger, and asks for five-card hands with exactly one seven — two or more is overdoing it, and none at all is merely Tuesday.',
+      'At nine o\'clock sharp a quiet man in a grey coat takes the corner stool, opens a ruled ledger, and asks for five-card hands with exactly one seven, which he says is lucky. Two or more is overdoing it, he explains, and none at all is merely Tuesday.',
       'His name is Dmitri, from the bank that has held this building\'s blind trust since the doors were shuttered. Across the river, the Vellanis have started asking who he audits for; at the cage he checks only that every payout balances to the card, initials the margin, and says nothing at all.',
     ],
     brief: 'Five-card hands. Pay out every hand with exactly one 7.',
@@ -430,8 +430,8 @@ export const LEVELS = [
     difficulty: 7,
     boltDesks: true,
     story: [
-      'Dmitri is back at nine sharp. He glances once at the dark stairs to the upstairs office, makes no comment, and opens a fresh column in his ledger: even cards — 2, 4, 6, 8, 10 and Q.',
-      'At ten o\'clock he blotters his ink, exchanges a quiet nod with Old Thursday by the door, and leaves into the rain.',
+      'Dmitri is back at nine sharp. He glances once at the dark stairs to the upstairs office, makes no comment, and opens a fresh column in his ledger. Tonight, he wants even cards: 2, 4, 6, 8, 10 and Q.',
+      'At ten o\'clock he blots his ink, exchanges a quiet nod with Old Thursday by the door, and leaves into the rain.',
     ],
     brief: 'Pay out every even card (2 4 6 8 10 Q).',
     handSize: 1,
