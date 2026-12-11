@@ -799,7 +799,7 @@ const SOL_FIXED = [
   solTest(UNKEYED, 'AAAAAAAAAA'),
   solTest(shuffled(fullDeck(), rng(13)), 'IPromisedIdComeBackThursday'),
   solTest(shuffled(fullDeck(), rng(37)), 'SafeUnderTheFloorboards'),
-  solTest(shuffled(fullDeck(), rng(125)), 'LRLRRLRLLRRLRL'),
+  solTest(shuffled(fullDeck(), rng(125)), 'RRLLLRRRRLLRLLLRRRLR'),
 ];
 // Solitaire's player and desk, where the reference machine has them.
 const SOL = [source([16, 4], SE), desk([17, 13])];
@@ -2627,7 +2627,7 @@ const PAR = {
   'first-sighting': { croupiers: 29, rounds: 6042 },
   'carry-the-one': { croupiers: 75, rounds: 2046 },
   'turing-machine': { croupiers: 159, rounds: 19727 },
-  'solitaire': { croupiers: 705, rounds: 29797 },
+  'solitaire': { croupiers: 705, rounds: 31538 },
 };
 // END PAR
 finishBonus(LEVELS, PAR);
