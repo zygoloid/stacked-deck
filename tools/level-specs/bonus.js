@@ -2,6 +2,8 @@
 // `node tools/write-solutions.js bonus [--par]`.
 import { E, SE, SW, W, NW, NE, c, pass, war, twar, shoe } from './shared.js';
 import { RANKS } from '../../src/cards.js';
+import { solitaireCells } from './solitaire.js';
+import { turingCells } from './turing.js';
 
 const SUITED = ['S', 'D', 'C', 'H'];
 
@@ -1044,6 +1046,15 @@ export const SPECS = {
   'split-the-difference': casinoDiffs(),
   'times-tables': casinoProducts(),
   'carry-the-one': casinoLongSums(),
+  // The Turing Machine: placed croupiers, links routed by Solitaire's router
+  // (tools/level-specs/turing.js).
+  'turing-machine': { get cells() { return turingCells(); } },
+  // Solitaire: a machine of modules routed by a congestion router; the
+  // design and the router are in tools/level-specs/solitaire.js (built on
+  // first use: it takes a few seconds). The floor's sealed messages (tests
+  // 2-4): WELCOMEHOMETHEHOUSEISYOURS, THEFIRSTOWNERNEVERLEFTTHEBUILDING,
+  // LOOKBEHINDTHEMIRRORINTHECOUNTINGROOM.
+  solitaire: { get cells() { return solitaireCells(); } },
   'off-suit': offSuit(),
   'night-off': nightOff(),
   'skeleton-crew': skeletonCrew(),
@@ -1382,6 +1393,27 @@ export const SPECS = {
       c([1, 2], 'gather', { under: W, out: { out: NE } }), shoe([1, 3], '8S', { out: NW }),
       twar([2, 1], { dealer: NE, out: { lose: E } }),
       c([3, 1], 'cut', { out: { bottom: SE } }),
+    ],
+  },
+  'odd-money': {
+    // Two stages, each gathering three even ranks underneath the card so
+    // Kind(2) says "no" only when the card is none of them, then two cuts
+    // strip the three reference cards: [X, 2, 4, 6] -> [X, 2] -> [X], then
+    // [X, 8, 10, Q] -> [X, 8] -> [X]. (Beat par with an odd/even Kind(2)
+    // loop sharing one stripping cut on [X, odd, even] in 8, or with one
+    // Kind(2) loop against a doubled 6-even shoe [2,2,4,4,6,6,8,8,10,10,Q,Q]
+    // plus a backup 2 shoe and three cuts, taking floor(n / 8), in 7.)
+    cells: [
+      shoe([-1, -2], '2C', { out: SE }), c([-1, -1], 'gather', { under: NW, out: { out: E } }),
+      shoe([1, -2], '4C', { out: SW }), c([0, -1], 'gather', { under: NE, out: { out: E } }),
+      shoe([2, -2], '6C', { out: SW }), c([1, -1], 'gather', { under: NE, out: { out: SE } }),
+      c([1, 0], 'kind', { n: 2, out: { no: SE } }),
+      c([1, 1], 'cut', { out: { top: SW } }), c([0, 2], 'cut', { out: { top: W } }),
+      shoe([-1, 3], '8C', { out: NW }), c([-1, 2], 'gather', { under: SE, out: { out: W } }),
+      shoe([-3, 3], 'TC', { out: NE }), c([-2, 2], 'gather', { under: SW, out: { out: NW } }),
+      shoe([-3, 2], 'QC', { out: NE }), c([-2, 1], 'gather', { under: SW, out: { out: E } }),
+      c([-1, 1], 'kind', { n: 2, out: { no: E } }),
+      c([0, 1], 'cut', { out: { top: NW } }), c([0, 0], 'cut', { out: { top: W } }),
     ],
   },
   'round-the-clock': {

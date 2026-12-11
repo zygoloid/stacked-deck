@@ -80,7 +80,7 @@ export const LEVELS = [
     title: 'Upper Hand',
     difficulty: 4,
     story: [
-      'The rival casino two blocks away opened last night with a brass band and free shrimp, and half the regulars went to have a look. The note under the cash tray says only: "Be generous."',
+      'Two blocks down the street, The Golden Palms opened last night with brass bands, blinking cabinets and free shrimp, and half your regulars wandered over for a look. Under the cash tray, in that same faded violet ribbon, the morning\'s card says only: "Be generous."',
       'Tonight\'s house game: a five-card hand wins if its highest card is one of its top two cards. If the highest rank turns up twice, one of them in the top two is enough. A new croupier makes perfect copies of a hand.',
     ],
     brief: 'Five-card hands. Pay out every hand whose highest card is one of its top two cards (ties count).',
@@ -106,8 +106,8 @@ export const LEVELS = [
     title: 'High Spade',
     difficulty: 6,
     story: [
-      'It is the Owner\'s birthday, apparently, though nobody knows which one. The Owner\'s calling card is the ace of spades, so tonight any hand whose best card is a spade wins.',
-      'If the best rank is shared, a spade holding it is enough. The regulars who went to look at the shrimp are drifting back.',
+      'Today\'s proclamation names it the Owner\'s birthday, though nobody on the staff knows the date. You pin the morning\'s Ace-of-Spades card over the cash desk: tonight any five-card hand whose best card is a spade wins.',
+      'If the best rank is shared, a spade holding it is enough. From Table 4, Old Thursday lifts his glass straight at you across the room, and by ten o\'clock the shrimp-hunters are drifting home.',
     ],
     brief: 'Five-card hands. Pay out every hand where no card outranks its best spade.',
     handSize: 5,
@@ -132,7 +132,7 @@ export const LEVELS = [
     title: 'Top Pair',
     difficulty: 6,
     story: [
-      'The rival has started paying pairs. The Owner\'s answer is Top Pair: a hand wins if it holds a pair or better and its highest card is part of its biggest set.',
+      'The Golden Palms has started paying pairs at noisy electronic tables. The Owner\'s typed reply on the tray is Top Pair: a five-card hand wins if it holds a pair or better and its highest card is part of its biggest set.',
       'Two pair counts both pairs as the set; a full house counts only the three of a kind. A new croupier pulls out exactly that set: every card of the most common rank, or ranks, one way, and the rest the other.',
     ],
     brief: 'Five-card hands. Pay out every hand with a pair or better whose highest card is part of its largest set.',
@@ -162,8 +162,8 @@ export const LEVELS = [
     title: 'Upside Down',
     difficulty: 4,
     story: [
-      'The Kessler crew have brought their own dealer, who deals from the bottom of the deck on Sundays. Today is Sunday, and he would like every five-card hand handed to him upside down, so that the card he deals first is the one that came last.',
-      'Tonight the chip desk pays every five-card hand, but upside down: bottom card on top, top card at the bottom, and the cashier checks the order of every card.',
+      'The Kessler crew still prefer human hands they can watch, and on Sundays they bring an old coal-yard mechanic who deals off the bottom of the pack. He asks for every five-card hand to reach him upside down, so the card he deals first is the one that came last.',
+      'Tonight the chip desk pays every five-card hand in reverse order: bottom card on top, top card at the bottom, and the cashier checks the order of every card.',
       'Two new croupiers riffle a hand: they split it in half and interleave the halves perfectly. The out-shuffle keeps the top card on top; the in-shuffle does not.',
     ],
     brief: 'Five-card hands. Pay out every hand upside down: its cards in reverse order, the bottom card on top. (Order counts.)',
@@ -185,8 +185,8 @@ export const LEVELS = [
     title: 'Bottom Dealer',
     difficulty: 4,
     story: [
-      'The city Gaming Commission has visited. Commissioner Pryce left with a fruit basket, an envelope, and a new regulation: until further notice, War is played by the top card only — your War croupiers look only at the first card of each hand.',
-      'The Kesslers\' bottom dealer has a cousin who deals weekday nights and sees nothing wrong with the new rule. Rather than argue, the Owner pays the bottom card: a four-card hand wins if its bottom card beats a 10.',
+      'Fresh from lunch at The Golden Palms, City Gaming Commissioner Pryce drops by expecting a matching brown envelope from your mysterious Owner — and leaves stone-faced with only a fruit basket after you blame upstairs accounting. By five o\'clock his clerk nails a new regulation to your door: until further notice, War is played by the top card only — your War croupiers look only at the first card of each hand.',
+      'Across the room, Old Thursday eyes Pryce\'s signature on the notice with old distaste. Rather than appeal, the evening\'s note under the tray thumbs its nose at the rule: four-card hands, paying every hand whose bottom card beats a 10.',
     ],
     brief: 'Four-card hands. Pay out every hand whose bottom card beats a 10. (Top-card War only.)',
     handSize: 4,
@@ -207,8 +207,8 @@ export const LEVELS = [
     title: 'Second Fiddle',
     difficulty: 5,
     story: [
-      'The string quartet is back, and the second violin has a grievance. To keep the peace, tonight\'s house game is his: a five-card hand wins if its top card beats the card just below it.',
-      'Aces high, and a tie goes to the house, as always. The first violin thinks the whole thing is very funny.',
+      'Word spreads fast that the house didn\'t fold under Pryce\'s notice, and even the string quartet comes back from The Golden Palms — though the second violin still nurses a grievance. To keep harmony on the bandstand, tonight\'s game is his: a five-card hand wins if its top card beats the card just below it.',
+      'Aces high, and a tie goes to the house, as always. The first violin finds the whole evening hilarious.',
     ],
     brief: 'Five-card hands. Pay out every hand whose top card beats its second card. (Top-card War only.)',
     handSize: 5,
@@ -234,7 +234,7 @@ export const LEVELS = [
     title: 'Knockout',
     difficulty: 6,
     story: [
-      'The Kesslers are still sure the house is hiding aces. Under the regulation an ace in the middle of a hand is invisible, so the Owner pays any hand with an ace in it, wherever it hides.',
+      'The Kesslers grumble that Pryce\'s top-card rule lets a crooked house bury aces in the middle of a hand. The note on the tray answers briskly: tonight any five-card hand holding an ace wins, wherever that ace is hiding.',
       'A new croupier deals a hand out one card at a time, round the table, to whichever sides you list.',
     ],
     brief: 'Five-card hands. Pay out every hand containing an ace. (Top-card War only.)',
@@ -261,8 +261,8 @@ export const LEVELS = [
     title: 'Low Ball',
     difficulty: 7,
     story: [
-      'Commissioner Pryce plays a quiet game every Tuesday, and he prefers it when he wins. His game: a hand wins only if every one of its cards beats a 5. Aces are high.',
-      'Nobody has told him that the house always wins. Tonight somebody will.',
+      'Every Tuesday night Commissioner Pryce plays a private vanity game at clubs that want his favour — and are diplomatic enough to miscount when he trails. Thirty winters ago, when your father ran this room and refused to wash syndicate money through his tables, the Commission looked the other way while two crime families drove him into the river.',
+      'Tonight a polite invitation goes over in the Owner\'s name offering Pryce\'s exact game at your high table: a five-card hand wins only if every one of its cards beats a 5, aces high. You came back under another name to take their money across clean baize, and as Pryce sits down smiling — certain your floor is still crippled by his top-card rule — your croupiers do not miscount.',
     ],
     brief: 'Five-card hands. Pay out every hand in which every card beats a 5. (Top-card War only.)',
     handSize: 5,
@@ -288,8 +288,8 @@ export const LEVELS = [
     title: 'Four Sevens',
     difficulty: 6,
     story: [
-      'Commissioner Pryce lost his own game on Tuesday. On Wednesday his regulation was withdrawn "pending review", and nobody expects the review. War croupiers may play by the high card or by the top card again, whichever you ask for.',
-      'To celebrate, the house has shuffled two decks together for a high-stakes table and dealt itself a hand of four 7s and a 9. Any hand that beats it, with a better four or five of a kind, wins. Aces are high.',
+      'Commissioner Pryce walked out at midnight lighter by his pocket-watch, and by nine on Wednesday his top-card regulation was withdrawn "pending administrative review". War croupiers may play by the high card or by the top card again, whichever you ask for.',
+      'To celebrate, the house has shuffled two decks together for a high-stakes table and dealt itself four 7s and a 9. Any hand that beats it, with a better four or five of a kind, wins. Aces are high, and Old Thursday applauds quietly from Table 4.',
     ],
     brief: 'Five-card hands from two decks (after the house\'s four 7s and a 9). Pay out every four or five of a kind that beats four 7s with a 9: five of a kind, four 8s or better, or the other four 7s with a kicker above 9.',
     handSize: 5,
@@ -320,8 +320,8 @@ export const LEVELS = [
     title: 'Ace Count',
     difficulty: 5,
     story: [
-      'The Kesslers have stopped asking whether the house hides aces and started counting them. Tonight the house pays by the ace: a three-card hand is paid out once for every ace in it.',
-      'Two aces, two payouts of the same hand; no aces, nothing. With the regulation gone, nobody asks which card you looked at.',
+      'After watching Pryce get fleeced on an honest count, the Kesslers have stopped asking whether the house hides aces and started betting on how many turn up. Tonight a three-card hand is paid out once for every ace in it.',
+      'Two aces mean two payouts of the same hand; no aces mean nothing. With the regulation gone, nobody asks which card you looked at.',
     ],
     brief: 'Three-card hands. Pay out every hand once for each ace it holds (a hand with two aces is paid out twice).',
     handSize: 3,
@@ -347,8 +347,8 @@ export const LEVELS = [
     title: 'Bottom Pair',
     difficulty: 6,
     story: [
-      'The bottom dealer has been practising. Now he wants a five-card hand paid if its bottom two cards are a pair: two cards of the same rank, one on top of the other at the very bottom.',
-      'A third card of that rank elsewhere in the hand is no trouble. The Owner\'s note says the house can afford to be fair, as long as it is exactly fair.',
+      'The Kesslers\' Sunday bottom dealer has been practising all week to prove he can still stump your room. Tonight he wants a five-card hand paid whenever its bottom two cards are a pair: two cards of the same rank, one on top of the other at the very bottom.',
+      'A third card of that rank higher up in the hand is no trouble. The note on the cash tray reminds him that the house is always happy to oblige, provided the count is exact.',
     ],
     brief: 'Five-card hands. Pay out every hand whose bottom two cards are of the same rank.',
     handSize: 5,
@@ -377,7 +377,7 @@ export const LEVELS = [
     title: 'Small Pairs',
     difficulty: 7,
     story: [
-      'Old Thursday is back from the rival casino, which he says had no soul and very small shrimp. He plays Small Pairs: a five-card hand wins if its biggest set is a pair, one pair or two, and every paired card is a 6 or lower.',
+      'Old Thursday took an evening stroll down to scout The Golden Palms and came back shaking his head: noisy cabinets, nervous dealers, and very small shrimp. Settling back into Table 4, he asks for Small Pairs: a five-card hand wins if its biggest set is a pair — one pair or two — and every paired card is a 6 or lower.',
       'Aces are high, so a pair of aces is not small. Three of a kind is not a pair, and neither is a full house.',
     ],
     brief: 'Five-card hands. Pay out every hand whose largest set is a pair (one pair or two pair) with every paired card 6 or lower (aces high).',
@@ -407,7 +407,7 @@ export const LEVELS = [
     title: 'Two Pair',
     difficulty: 7,
     story: [
-      'The rival casino is throwing one last big night: fireworks, an orchestra, and a rumour about free cars. The Owner\'s answer is Two Pair, and the whole floor is open for it.',
+      'Running low on credit, The Golden Palms is throwing its last bankroll at one desperate Saturday night: fireworks over the river, a hired orchestra, and a rumour about free cars. The Owner\'s answer is Two Pair, and the whole floor is open for it.',
       'A five-card hand wins if it holds exactly two pairs. Three of a kind, a full house and four of a kind are all too much of a good thing, and pay nothing.',
     ],
     brief: 'Five-card hands. Pay out every hand with exactly two pair (not three of a kind, a full house or four of a kind).',

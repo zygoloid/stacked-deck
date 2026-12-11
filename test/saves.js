@@ -298,21 +298,80 @@ console.log('special cards ok');
 }
 console.log('unlocking ok');
 
-// Advent Calendar unlocking: one door per day from 1 to 25 December 2026.
+// Advent Calendar unlocking: timeless — doors open on 1..25 December of the
+// current year, or if already attempted/solved.
 {
   globalThis.location = { search: '' };
   const empty = { levels: {} };
   const d = (y, m, day) => new Date(y, m - 1, day, 12, 0, 0);
-  assert.strictEqual(adventUnlockedDays(d(2026, 11, 30)), 0, 'closed before 1 Dec 2026');
-  assert.strictEqual(adventUnlockedDays(d(2026, 12, 1)), 1, 'day 1 opens on 1 Dec 2026');
-  assert.strictEqual(adventUnlockedDays(d(2026, 12, 2)), 2, 'days 1-2 open on 2 Dec 2026');
-  assert.strictEqual(adventUnlockedDays(d(2026, 12, 25)), 25, 'all 25 open on 25 Dec 2026');
+  assert.strictEqual(adventUnlockedDays(d(2026, 11, 30)), 0, 'closed before 1 Dec');
+  assert.strictEqual(adventUnlockedDays(d(2026, 12, 1)), 1, 'day 1 opens on 1 Dec');
+  assert.strictEqual(adventUnlockedDays(d(2026, 12, 2)), 2, 'days 1-2 open on 2 Dec');
+  assert.strictEqual(adventUnlockedDays(d(2026, 12, 25)), 25, 'all 25 open on 25 Dec');
   assert.strictEqual(adventUnlockedDays(d(2026, 12, 31)), 25, 'stays at 25 after Christmas');
-  assert.strictEqual(adventUnlockedDays(d(2027, 1, 1)), 25, 'stays open in 2027+');
+  assert.strictEqual(adventUnlockedDays(d(2027, 1, 1)), 0, 'resets in January of a new year');
+  assert.strictEqual(adventUnlockedDays(d(2027, 12, 5)), 5, 'opens again in December 2027');
   assert.strictEqual(ADVENT.filter((l) => isOpen(empty, l, d(2026, 12, 2))).length, 2);
   assert.ok(isAdventOpen(empty, ADVENT[0], d(2026, 12, 2)) && isAdventOpen(empty, ADVENT[1], d(2026, 12, 2)));
   assert.ok(!isAdventOpen(empty, ADVENT[2], d(2026, 12, 2)));
+  const attempted = { levels: { [ADVENT[2].id]: { cells: [{ at: [0, 0], kind: 'croupier', fn: 'pass', out: { out: 0 } }] } } };
+  assert.ok(isAdventOpen(attempted, ADVENT[2], d(2027, 5, 1)), 'attempted advent door stays open in any month');
+  assert.ok(!isAdventOpen(attempted, ADVENT[0], d(2027, 5, 1)), 'unattempted advent door stays closed outside December');
   assert.deepStrictEqual(specialCardsFor(empty, ADVENT[0]), ['?', '??', '$', '$$'], 'advent floors offer all special cards on a fresh save');
   delete globalThis.location;
 }
 console.log('advent unlocking ok');
+
+// Floor safe unlock, epilogue, post-credits floor unlock, and Solitaire-decoded credits deal.
+{
+  const { SAFE_COMBO, isBarMovable, unlockFloorSafe, isEpilogueOpen, isFloorUnlocked } = await import('../src/ui/model.js');
+  const { DECODED_ROWS, solitaireCreditsDeal } = await import('../src/ui/credits.js');
+  const { cardLetter, sealedMessagesOf, letterCard } = await import('../src/ui/dom.js');
+  const { runTest } = await import('../src/engine.js');
+
+  globalThis.location = { search: '' };
+  const s = { levels: {} };
+  assert.ok(!isBarMovable(s), 'Opening Night bar is bolted in chapter 1');
+  s.levels[LEVELS[12].id] = { solved: true }; // clearing K♥ opens A♦ High Card (chapter 2)
+  assert.ok(isBarMovable(s), 'reaching chapter 2 unbolts Opening Night\'s bar');
+  assert.ok(!isEpilogueOpen(s) && !isFloorUnlocked(s), 'epilogue and floor locked before cracking the safe');
+  s.levels.solitaire = { solved: true };
+  assert.ok(!isEpilogueOpen(s) && !isFloorUnlocked(s), 'clearing Solitaire alone keeps epilogue and floor locked until the safe is opened');
+  assert.ok(unlockFloorSafe(s) && !unlockFloorSafe(s), 'cracking the floor safe sets epilogue flag once');
+  assert.ok(isEpilogueOpen(s) && isFloorUnlocked(s), 'cracking the floor safe opens epilogue and unlocks the floor');
+
+  // Save file round-trip keeps epilogue: true.
+  const text = saveFileText(s);
+  const read = await readSaveFile(text, BONUS);
+  assert.strictEqual(read.save.epilogue, true, 'save file preserves epilogue flag');
+  const into = { levels: { solitaire: { solved: true } } };
+  loadSaveFile(into, read.save);
+  assert.ok(isEpilogueOpen(into) && isFloorUnlocked(into), 'loading a save file restores the floor-safe unlock');
+  delete globalThis.location;
+
+  // Sealed fixed-test messages extract cleanly for Solitaire (52-letter) and Christmas Post (26-letter).
+  const alpha52 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  assert.strictEqual([...alpha52].map((ch) => cardLetter(letterCard(ch), 52)).join(''), alpha52,
+    '52-letter card mapping round-trips every uppercase and lowercase ASCII letter');
+  assert.strictEqual(letterCard('&'), null, 'non-letters have no playing card');
+  const solLv = BONUS.find((l) => l.id === 'solitaire');
+  const solMsgs = sealedMessagesOf(solLv);
+  assert.deepStrictEqual(solMsgs.map((m) => m.plain), [
+    'IPromisedIdComeBackThursday',
+    'SafeUnderTheFloorboards',
+    SAFE_COMBO,
+  ], 'Solitaire exposes its three sealed story messages, ending with the safe combination');
+  assert.ok(/^[LR]{12,}$/.test(SAFE_COMBO), 'safe combination is a non-trivial L/R sequence');
+  assert.ok(solMsgs.every((m) => m.cipher.length === m.plain.length && m.cipher !== m.plain), 'ciphertexts match plaintext lengths');
+  const xmas = ADVENT.find((l) => l.id === 'advent-christmas-post');
+  assert.deepStrictEqual(sealedMessagesOf(xmas).map((m) => m.plain), ['HAPPYCHRISTMAS'], 'Christmas Post exposes its sealed message');
+
+  // The credits deal actually decodes to DECODED_ROWS on the real Solitaire machine.
+  const solRef = (await import('../solutions/levels/solitaire.js')).default.cells;
+  const wantText = DECODED_ROWS.flatMap((r) => r.words).join('');
+  const { inputs, expected } = solitaireCreditsDeal(wantText);
+  assert.strictEqual(expected.map((c) => cardLetter(c, 52)).join(''), wantText);
+  const res = runTest({ cells: [...solLv.fixed, ...solRef] }, inputs, solLv);
+  assert.ok(res.ok, `Solitaire reference decodes the credits deal (stop: ${res.stop})`);
+}
+console.log('epilogue and credits deal ok');

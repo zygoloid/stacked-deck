@@ -1,5 +1,5 @@
 // Level select, story and help screens.
-import { h, s, handEl, SPECIAL_FACE, SUIT_GLYPH, SUIT_NAME, uiScale } from './dom.js';
+import { h, s, handEl, SPECIAL_FACE, SUIT_GLYPH, SUIT_NAME, uiScale, sealedMessagesOf } from './dom.js';
 import { CROUPIERS, PORT_STYLE, chipLabel, sampleCell } from './croupiers.js';
 import { BONUS_SUITS } from '../levels.js';
 import { SPECIALS } from '../cards.js';
@@ -7,7 +7,10 @@ import { CAMPAIGN as LEVELS, BONUS, FLOOR, ADVENT, ALL_LEVELS, findLevel, isAdve
 import { RULES_VERSION } from '../engine.js';
 import { CHANNEL } from '../build.js';
 import { devMode, devShowAll, devBar, channelBadge } from './dev.js';
-import { isUnlocked, isBonusOpen, unlockIds, adventUnlockedDays, isAdventOpen, specialCardsUnlocked } from './model.js';
+import {
+  isUnlocked, isBonusOpen, unlockIds, adventUnlockedDays, isAdventOpen, hasAdventAttempt, specialCardsUnlocked,
+  isFloorUnlocked, markEpilogueSeen,
+} from './model.js';
 import { floorLabel, chapterInfo, floorBadge } from './floors.js';
 import { accountButton } from './account.js';
 import { tutorialDone, forgetTutorial } from './coach.js';
@@ -33,6 +36,11 @@ function loadUi() {
 function saveUi(ui) {
   try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch { /* storage full or blocked */ }
 }
+export function showFloorDeck() {
+  const ui = loadUi();
+  ui.deck = 'floor';
+  saveUi(ui);
+}
 
 // The bonus deck's groups, by the suit of their cards (BONUS_SUITS), then
 // special cards, then floors without a playing card.
@@ -53,11 +61,14 @@ export function levelSelect(root, ctx, focus = null) {
   const signedIn = cloud?.state() === 'signed-in';
   const ui = loadUi();
   // The decks this player sees: the bonus deck once any of it is open; the
-  // floor only with the floors on it that they have played (it's not worth
-  // offering to everyone). Dev mode's "Show all levels" shows everything.
+  // floor with any floors they have played before, or all of them once
+  // Solitaire and the epilogue are cleared. Dev mode's "Show all levels"
+  // shows everything.
   const showAll = devShowAll();
-  const floorShown = showAll ? FLOOR : FLOOR.filter((l) => played(save.levels[l.id]));
+  const floorUnlocked = showAll || isFloorUnlocked(save);
+  const floorShown = floorUnlocked ? FLOOR : FLOOR.filter((l) => played(save.levels[l.id]));
   const bonusShown = BONUS.length > 0 && (showAll || BONUS.some((l) => isBonusOpen(save, l)));
+  const epilogueReady = showAll || !!save.epilogue;
   const decks = ['campaign', bonusShown ? 'bonus' : null, floorShown.length ? 'floor' : null].filter(Boolean);
   if (focus) ui.deck = BONUS.some((l) => l.id === focus) ? 'bonus' : FLOOR.some((l) => l.id === focus) ? 'floor' : 'campaign';
   if (!decks.includes(ui.deck)) ui.deck = 'campaign';
@@ -93,6 +104,12 @@ export function levelSelect(root, ctx, focus = null) {
   const recordWidth = () => { lastDeckW = page.querySelector('.deck')?.clientWidth ?? 0; lastScale = uiScale(); };
   const draw = () => {
     hidePop();
+    const now = new Date();
+    const isDec = now.getMonth() === 11;
+    const attempted = hasAdventAttempt(save);
+    const endgameReached = LEVELS.length > 0 && isUnlocked(save, LEVELS.length - 1);
+    const showAdvent = ADVENT.length > 0 && (isDec || attempted || showAll);
+    const adventOnTop = isDec && (attempted || endgameReached);
     page.replaceChildren(...[
       h('header', { class: 'marquee' },
         h('div', { class: 'marquee-suits' }, '♠ ♦ ♣ ♥'),
@@ -104,13 +121,17 @@ export function levelSelect(root, ctx, focus = null) {
           h('button', { class: 'btn ghost small', onclick: () => ctx.help() }, '? How to play'),
           cloud ? accountButton(cloud) : null,
           h('button', { class: 'btn ghost small', title: 'Download your progress, or load a save file', onclick: () => saveFileDialog(ctx, ALL_LEVELS) }, 'Save file'),
+          epilogueReady ? h('button', {
+            class: `btn small ${save.epilogue ? 'ghost' : 'gold'}`, onclick: () => ctx.go('#/epilogue'),
+          }, '★ Epilogue & credits') : null,
           h('span', { class: 'rules-version', title: 'Version of the game rules this page is running' }, `rules v${RULES_VERSION}`),
           channelBadge()),
         solvedCount + bonusSolved + floorSolved ? legend() : null,
         devBar(() => (ctx.rerender ?? draw)(), () => ctx.rescoreAll())),
-      ADVENT.length ? adventBanner() : null,
+      showAdvent && adventOnTop ? adventBanner(now) : null,
       decks.length > 1 ? deckTabs() : null,
       ui.deck === 'bonus' ? bonusDeck() : ui.deck === 'floor' ? floorDeck() : campaignDeck(),
+      showAdvent && !adventOnTop ? adventBanner(now) : null,
       pop].flat().filter(Boolean));
     layHands();
     pinFoil();
@@ -118,13 +139,12 @@ export function levelSelect(root, ctx, focus = null) {
     recordWidth();
   };
 
-  function adventBanner() {
-    const now = new Date();
+  function adventBanner(now = new Date()) {
     const openDoors = ADVENT.filter((l) => showAll || isAdventOpen(save, l, now)).length;
     const cleared = ADVENT.filter((l) => save.levels[l.id]?.solved).length;
-    const badgeDay = now.getFullYear() === 2026 && now.getMonth() === 11 ? Math.min(25, now.getDate()) : 25;
+    const badgeDay = now.getMonth() === 11 ? Math.min(25, now.getDate()) : 25;
     const status = openDoors === 0
-      ? 'Opens 1 December 2026 · 25 seasonal floors'
+      ? 'Opens 1 December · 25 seasonal floors'
       : openDoors < ADVENT.length
         ? `${cleared} / ${openDoors} open cleared · ${openDoors} of 25 doors unlocked`
         : `${cleared} / ${ADVENT.length} doors cleared`;
@@ -134,7 +154,7 @@ export function levelSelect(root, ctx, focus = null) {
           h('small', {}, 'DEC'),
           h('b', {}, String(badgeDay))),
         h('span', { class: 'advent-link-text' },
-          h('b', {}, '❄ Advent Calendar 2026'),
+          h('b', {}, '❄ Advent Calendar'),
           h('span', { class: 'advent-link-sub' }, 'The Winterfeldt Grand · one parlour door a day, 1–25 December'),
           h('span', { class: 'advent-link-count' }, status)),
         h('span', { class: 'advent-link-cta' }, 'Open calendar →')));
@@ -177,7 +197,7 @@ export function levelSelect(root, ctx, focus = null) {
     return h('nav', { class: 'decks', role: 'tablist', 'aria-label': 'Decks' },
       tab('campaign', 'Campaign', 'Red deck · the story', solvedCount, LEVELS.length),
       decks.includes('bonus') ? tab('bonus', 'Bonus deck', 'Blue deck · off the books', bonusSolved, BONUS.length) : null,
-      decks.includes('floor') ? tab('floor', 'The floor', 'Dropped cards · old floors', floorSolved, floorShown.length) : null);
+      decks.includes('floor') ? tab('floor', 'The floor', floorUnlocked ? 'Behind the bar · early floors' : 'Dropped cards · old floors', floorSolved, floorShown.length) : null);
   }
 
   function campaignDeck() {
@@ -200,9 +220,9 @@ export function levelSelect(root, ctx, focus = null) {
   }
 
   // The floor: floors that have left the campaign, lying where they were
-  // dropped (only those the player has played). No suits and no order: each
-  // card's place and tilt come from its id, so they stay put from one visit
-  // to the next.
+  // dropped (those the player has played, or all of them after the epilogue).
+  // No suits and no order: each card's place and tilt come from its id, so
+  // they stay put from one visit to the next.
   function floorDeck() {
     const hash = (id) => [...id].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 2166136261);
     const floors = [...floorShown].sort((a, b) => hash(a.id) - hash(b.id) || (a.id < b.id ? -1 : 1));
@@ -215,8 +235,11 @@ export function levelSelect(root, ctx, focus = null) {
       return card;
     }));
     const done = floors.filter((lv) => save.levels[lv.id]?.solved).length;
+    const note = floorUnlocked
+      ? 'Early floor plans from the floor safe under the bar — floors from before Opening Night, swept off the table and still playable.'
+      : 'Floors that used to be in the campaign, swept off the table but still playable.';
     return h('div', { class: 'deck floor' },
-      h('p', { class: 'bonus-note' }, 'Floors that used to be in the campaign, swept off the table but still playable.'),
+      h('p', { class: 'bonus-note' }, note),
       h('section', { class: 'chapter floor', 'data-suit': 'floor' },
         h('h2', {}, h('span', { class: 'ch-toggle static' }, h('span', { class: 'ch-suit' }, '✦'), 'The floor',
           h('span', { class: 'ch-rule', 'aria-hidden': 'true' }),
@@ -1053,18 +1076,17 @@ export function adventSelect(root, ctx) {
   pop.addEventListener('pointerenter', () => { if (!popPinned) { clearTimeout(popTimer); popTimer = 0; } });
   pop.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leavePop(); });
 
-  function doorCell(lv, now, showAll) {
+  function doorCell(lv, now, showAll, dec1Dow) {
     const day = lv.day;
-    // 1 Dec 2026 is Tuesday (index 1 in Mon..Sun).
-    const dow = WEEKDAYS[day % 7];
+    const dow = WEEKDAYS[(dec1Dow + day - 1) % 7];
     const st = save.levels[lv.id] ?? {};
     const open = showAll || isAdventOpen(save, lv, now);
-    const isToday = now.getFullYear() === 2026 && now.getMonth() === 11 && now.getDate() === day;
+    const isToday = now.getMonth() === 11 && now.getDate() === day;
     if (!open) {
       return devEnter(lv, h('div', {
         class: `cal-cell cal-door locked${day === 25 ? ' day-25' : ''}`,
         'data-day': String(day), 'data-dow': dow,
-        title: `Opens ${day} December 2026`,
+        title: `Opens ${day} December`,
       },
       h('div', { class: 'cal-door-head' },
         h('span', { class: 'cal-dow-chip' }, dow),
@@ -1127,12 +1149,24 @@ export function adventSelect(root, ctx) {
     hidePop();
     const now = new Date();
     const showAll = devShowAll();
+    const dec1Dow = (new Date(now.getFullYear(), 11, 1).getDay() + 6) % 7; // Mon = 0 .. Sun = 6
     const openCount = ADVENT.filter((l) => showAll || isAdventOpen(save, l, now)).length;
     const solvedCount = ADVENT.filter((l) => save.levels[l.id]?.solved).length;
     const unlockedByDate = adventUnlockedDays(now);
     const note = unlockedByDate === 0 && !showAll
-      ? 'Doors unlock one per day from 1 to 25 December 2026.'
+      ? (openCount ? `${solvedCount} / ${openCount} open doors cleared · next doors open 1 December` : 'Doors unlock one per day from 1 to 25 December.')
       : `${solvedCount} / ${openCount} open doors cleared · ${openCount} / ${ADVENT.length} unlocked`;
+
+    const leadPads = Array.from({ length: dec1Dow }, (_, i) => {
+      const d = 30 - (dec1Dow - 1 - i);
+      return padCell(`${d} Nov`, d === 30 ? 'Pass snows shut' : '');
+    });
+    const tailCount = 6 - ((dec1Dow + 24) % 7);
+    const tailNotes = { 26: 'Boxing Day', 27: 'Sleigh departs' };
+    const tailPads = Array.from({ length: tailCount }, (_, i) => {
+      const d = 26 + i;
+      return padCell(`${d} Dec`, tailNotes[d] ?? '');
+    });
 
     page.replaceChildren(...[
       h('header', { class: 'marquee advent-marquee' },
@@ -1144,27 +1178,26 @@ export function adventSelect(root, ctx) {
           channelBadge()),
         h('div', { class: 'marquee-suits advent-garland' }, '❄ ♠ ♦ ★ ♣ ♥ ❄'),
         h('h1', {}, 'Advent Calendar'),
-        h('p', { class: 'tagline' }, 'The Winterfeldt Grand · twenty-five winter parlour puzzles, 1–25 December 2026.'),
+        h('p', { class: 'tagline' }, 'The Winterfeldt Grand · twenty-five winter parlour puzzles, 1–25 December.'),
         h('div', { class: 'marquee-meta' }, h('span', { class: 'meta-count' }, note)),
         solvedCount ? h('div', { class: 'select-legend' },
           h('span', {}, h('b', { class: 'ts-at' }, '✓'), ' par'),
           h('span', {}, h('b', { class: 'ts-under' }, '−1'), ' under par'),
           h('span', {}, h('b', { class: 'ts-over' }, '+1'), ' over par')) : null,
         devBar(() => (ctx.rerender ?? draw)(), () => ctx.rescoreAll())),
-      h('section', { class: 'advent-cal', 'aria-label': 'December 2026 Advent Calendar' },
+      h('section', { class: 'advent-cal', 'aria-label': 'December Advent Calendar' },
         h('div', { class: 'cal-banner' },
           h('span', { class: 'cal-ring', 'aria-hidden': 'true' }),
           h('div', { class: 'cal-month' },
             h('span', { class: 'cal-month-kicker' }, 'THE WINTERFELDT GRAND'),
-            h('h2', {}, 'December 2026')),
+            h('h2', {}, 'December')),
           h('span', { class: 'cal-ring', 'aria-hidden': 'true' })),
         h('div', { class: 'cal-weekdays', 'aria-hidden': 'true' },
           WEEKDAYS.map((d) => h('div', { class: 'cal-wd' }, d))),
         h('div', { class: 'cal-grid' },
-          padCell('30 Nov', 'Pass snows shut'),
-          ADVENT.map((lv) => doorCell(lv, now, showAll)),
-          padCell('26 Dec', 'Boxing Day'),
-          padCell('27 Dec', 'Sleigh departs'))),
+          ...leadPads,
+          ADVENT.map((lv) => doorCell(lv, now, showAll, dec1Dow)),
+          ...tailPads)),
       pop].filter(Boolean));
 
     // Pin foil coordinates for any foil/holo doors.
@@ -1224,6 +1257,8 @@ const chartIcon = () => s('svg', { class: 'chart-icon', viewBox: '0 0 16 16', wi
 export function storyScreen(root, ctx, level) {
   const backHash = isAdvent(level) ? '#/advent' : '#/';
   const backText = isAdvent(level) ? '← Advent calendar' : '← All floors';
+  const ls = ctx.save.levels[level.id];
+  const decoded = ls?.solved ? sealedMessagesOf(level) : [];
   const go = () => ctx.go(`#/level/${level.id}`);
   const onKey = (e) => {
     if (ctx.helpOpen() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1238,7 +1273,13 @@ export function storyScreen(root, ctx, level) {
       h('h1', {}, level.title),
       (level.story ?? []).map((p) => h('p', {}, p)),
       h('div', { class: 'story-brief' }, h('span', { class: 'stat-k' }, 'Tonight'), h('div', {}, level.brief ?? '')),
-      storyScore(ctx.save.levels[level.id], level.par),
+      decoded.length ? h('div', { class: 'story-brief story-decoded' },
+        h('span', { class: 'stat-k' }, decoded.length === 1 ? 'Decoded message' : 'Decoded messages'),
+        h('div', { class: 'decoded-list' }, decoded.map((m) =>
+          h('div', { class: 'decoded-row' },
+            h('span', { class: 'decoded-tag' }, `Test ${m.testNumber}`),
+            h('span', { class: 'decoded-text' }, h('span', { class: 'dec-ch got' }, m.plain)))))) : null,
+      storyScore(ls, level.par),
       h('div', { class: 'story-actions' },
         h('div', { class: 'story-back' },
           h('button', { class: 'btn ghost', onclick: () => ctx.go(backHash) }, backText),
@@ -1257,8 +1298,51 @@ export function storyScreen(root, ctx, level) {
               }
               go();
             },
-          }, 'Replay tutorial') : null),
+          }, 'Replay tutorial') : null,
+          level.id === 'solitaire' && ctx.save.epilogue
+            ? h('button', { class: 'btn ghost', onclick: () => ctx.go('#/epilogue') }, 'Epilogue →') : null),
         h('button', { class: 'btn gold', onclick: go, autofocus: true }, 'Open the floor →')))));
+  return () => document.removeEventListener('keydown', onKey);
+}
+
+// Final story panel opened by cracking the floor safe under the mahogany bar
+// on Opening Night (#/epilogue), leading into the credits roll and unlocking
+// "The floor".
+export const EPILOGUE = {
+  kicker: 'Epilogue · Under the Floorboards',
+  title: 'Under the Bar',
+  paragraphs: [
+    'The brass bolts draw back with a soft click that nobody has heard in thirty winters. Inside the floor safe lies an oiled-silk packet packed in haste on a rainy Tuesday night by a man who expected to be at the bottom of the river before dawn — and knew that even if he lived, he could never come home or speak his own name again without leading two crime families straight to your door.',
+    'Wrapped inside is a faded snapshot of a small child perched on the original cash desk in an oversized waistcoat, holding up a seven of hearts; the brass-mounted copper printing plate for the house’s Ace of Spades; a bundle of pencilled early floor plans from the room’s first life; and a folded letter written in steady fountain pen that Tuesday night, telling you how proud he already was of your hands, asking you to forgive a promise he did not know how to keep, and leaving you everything he built if you ever found your way back.',
+    'You lock the photograph and the letter safely away again and slide the mahogany bar back into its marks. Just before opening time the next evening, rain taps the front glass and the street door chimes. Old Thursday steps in, shakes out his threadbare coat, and takes his usual chair at Table 4, waving away a drink on the house. This river has long ears: to the families and the Commission, the unseen Owner must stay upstairs forever, and the regular at Table 4 can never be more than an old stage magician playing penny hearts by the door. You take a fresh pack of hearts from the counter, pull a seven quietly to the top, walk over to Table 4, and ask if he’d care for a hand before the tables fill. Across the worn green baize, his eyes crinkle, and he says he has all evening.',
+  ],
+  noteTitle: 'In the floor safe',
+  note: 'Unlocked: The floor — early floor plans from before Opening Night, now open on the floors list.',
+};
+
+export function epilogueScreen(root, ctx) {
+  if (markEpilogueSeen(ctx.save)) ctx.persist();
+  const goCredits = () => ctx.go('#/credits');
+  const onKey = (e) => {
+    if (ctx.helpOpen() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { e.preventDefault(); ctx.go('#/'); return; }
+    if (e.target.closest?.('button, a, input, textarea, select, summary, [role="button"]')) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goCredits(); }
+  };
+  document.addEventListener('keydown', onKey);
+  root.replaceChildren(h('div', { class: 'story epilogue-story' },
+    h('article', { class: 'story-card epilogue-card' },
+      h('div', { class: 'story-head' },
+        h('span', { class: 'floor-badge black big', title: 'Ace of Spades' }, h('b', {}, 'A'), h('i', {}, '♠')),
+        h('div', { class: 'story-no' }, h('span', {}, '♠'), ` ${EPILOGUE.kicker}`)),
+      h('h1', {}, EPILOGUE.title),
+      EPILOGUE.paragraphs.map((p) => h('p', {}, p)),
+      h('div', { class: 'story-brief' }, h('span', { class: 'stat-k' }, EPILOGUE.noteTitle), h('div', {}, EPILOGUE.note)),
+      h('div', { class: 'story-actions' },
+        h('div', { class: 'story-back' },
+          h('button', { class: 'btn ghost', onclick: () => ctx.go('#/') }, '← All floors'),
+          ctx.openFloor ? h('button', { class: 'btn ghost', onclick: () => ctx.openFloor() }, 'Visit the floor →') : null),
+        h('button', { class: 'btn gold', onclick: goCredits, autofocus: true }, 'Roll credits →')))));
   return () => document.removeEventListener('keydown', onKey);
 }
 
@@ -1287,6 +1371,12 @@ function storyHead(level) {
     return h('div', { class: 'story-head' },
       floorBadge(level, 'big'),
       h('div', { class: 'story-no' }, h('span', { class: 'bonus-star' }, '★'), ' Bonus deck',
+        h('span', { class: 'story-floor' }, ` · Floor ${f.text}`)));
+  }
+  if (f.floor) {
+    return h('div', { class: 'story-head' },
+      floorBadge(level, 'big'),
+      h('div', { class: 'story-no' }, h('span', {}, '✦'), ' The floor',
         h('span', { class: 'story-floor' }, ` · Floor ${f.text}`)));
   }
   const c = chapterInfo(level.chapter ?? 1);

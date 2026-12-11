@@ -1,7 +1,7 @@
 // Cards are strings: rank + suit, e.g. "AS", "TD", "9C", "QH".
 // Ranks: A 2 3 4 5 6 7 8 9 T J Q K. Suits: S D C H.
 //
-// Special cards (late game, only ever dealt by shoes):
+// Special cards (late game; normally only dealt by shoes):
 //   '?'   monochrome joker: wild for value, no suit
 //   '??'  colour joker: wild for value, every suit
 //   '$'   front advertising card: no value, no suit; first in new deck order

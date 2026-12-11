@@ -2,7 +2,7 @@
 import {
   runTest, expectedPayouts, payoutHand, payoutDesk, MAX_FLOOR_CARDS, DIRS,
 } from '../engine.js';
-import { h, s, handEl, cardEl, fmtCards, uiScale, arrowEl, handLetters } from './dom.js';
+import { h, s, handEl, cardEl, fmtCards, uiScale, arrowEl, handLetters, sealedMessagesOf } from './dom.js';
 import { listField } from './listfield.js';
 import { stepper } from './stepper.js';
 import { formatList, SIDE_TEXT } from './listtext.js';
@@ -12,12 +12,13 @@ import {
   rotateCell, rotateAt, mirrorCell, mirrorAt, flipCell, flipAt,
 } from './croupiers.js';
 import { floorBadge } from './floors.js';
-import { isAdvent } from './catalog.js';
+import { BONUS, isAdvent } from './catalog.js';
 import {
   hexKey, sanitizeCells, toSpec, countCroupiers, levelSave, warRules, specialCardsFor,
-  solutionsOf, recordSolution, deleteSolution, findSolution,
+  unlockIds, solutionsOf, recordSolution, deleteSolution, findSolution,
+  SAFE_COMBO, isBarMovable, unlockFloorSafe,
 } from './model.js';
-import { checkDeals, CHECK_DEALS, totalRounds, withMovers, isMover, desksMove, moverFloor } from '../score.js';
+import { checkDeals, CHECK_DEALS, totalRounds, withMovers, isMover, desksMove, moverFloor, addDir } from '../score.js';
 import { signInDialog, dialogOpen } from './account.js';
 import { Sim, DESK_NAMES, placesText } from './sim.js';
 import { devMode, devPanel, parMachine, measureTest, channelBadge } from './dev.js';
@@ -46,11 +47,12 @@ export function openEditor(root, ctx, level) {
   let cells = working(ls.cells ?? (ls.solved || ls.solutions?.length ? [] : level.startCells));
   let selected = null;            // hex key of the selected player cell
   let lastSelected = null;        // hex key of the most recently selected cell
+  let selectedProp = null;        // 'bar' | 'safe' | null on Opening Night
   let activePort = null;
   let tool = null;                // palette tool
   const toolCells = new Map();    // palette tool -> the cell it places (params set before placing)
   let hover = null;
-  let drag = null;                // { kind: 'move'|'new'|'pan'|'pinch', key|tool, x0, y0, active, over, overPalette, id }
+  let drag = null;                // { kind: 'move'|'new'|'pan'|'pinch'|'bar', key|tool, x0, y0, active, over, overPalette, id }
   const pointers = new Map();     // pointers down on the board: id -> [x, y] (two pinch-zoom)
   let peekAt = null;              // { x, y, tap } where a stack or cut-short label is being looked at
   let anim = null, animRaf = 0;   // cards moving after a step: { from, start, dur, back }
@@ -76,6 +78,87 @@ export function openEditor(root, ctx, level) {
   const cellAt = (key) => cells.find((c) => hexKey(c.at) === key);
   const machine = () => sanitizeCells(level, cells);
   const selCell = () => (selected ? cellAt(selected) : null);
+
+  // ---------- Opening Night's mahogany bar and floor safe ----------
+  const hasBarSafe = !!level.barSafe;
+  const barMovable = hasBarSafe && isBarMovable(save);
+  // Strictly the 9 interior hexes of Opening Night (its 7 floor hexes plus [0, 0] and [1, 0]):
+  // never out of bounds and never on a bolted player or chip desk.
+  const barRoomKeys = new Set(hasBarSafe ? [...level.floor.map(hexKey), '0,0', '1,0'] : []);
+  const barHexes = (at = barAt, dir = barDir) => [at, addDir(at, dir)];
+  const canBarStand = (at, dir = barDir) => hasBarSafe && Array.isArray(at) && at.length === 2
+    && (dir === 0 || dir === 1 || dir === 2)
+    && barHexes(at, dir).every((h) => barRoomKeys.has(hexKey(h)));
+  let barDir = hasBarSafe && barMovable && (ls.barDir === 1 || ls.barDir === 2) ? ls.barDir : 0;
+  let barAt = hasBarSafe && barMovable && canBarStand(ls.barAt, barDir)
+    && !barHexes(ls.barAt, barDir).some((h) => cells.some((c) => hexKey(c.at) === hexKey(h)))
+    ? [...ls.barAt] : [0, 0];
+  if (barAt[0] === 0 && barAt[1] === 0 && !canBarStand(barAt, barDir)) barDir = 0;
+  let safeAngle = 0;
+  let safeTurns = '';
+  let safeOpen = false;
+  let safeOpenTimer = 0;
+  const barCovers = (at) => hasBarSafe && barHexes().some((h) => hexKey(h) === hexKey(at));
+  const safeCovered = () => barCovers([0, 0]);
+  const saveBarState = () => {
+    if (!hasBarSafe || !barMovable) return;
+    if (barAt[0] === 0 && barAt[1] === 0 && barDir === 0) {
+      delete ls.barAt;
+      delete ls.barDir;
+    } else {
+      ls.barAt = [...barAt];
+      if (barDir) ls.barDir = barDir; else delete ls.barDir;
+    }
+  };
+  function moveBar(nextAt, nextDir = barDir) {
+    if (!hasBarSafe || !barMovable || !canBarStand(nextAt, nextDir)) return;
+    if (nextAt[0] === barAt[0] && nextAt[1] === barAt[1] && nextDir === barDir) return;
+    commit(() => {
+      barAt = [...nextAt];
+      barDir = nextDir;
+      cells = cells.filter((c) => !barCovers(c.at));
+      saveBarState();
+      selected = null;
+      activePort = null;
+      selectedProp = 'bar';
+    });
+  }
+  function rotateBar(delta) {
+    if (!hasBarSafe || !barMovable) return;
+    const nextDir = (barDir + (delta > 0 ? 1 : 2)) % 3;
+    const [x0, y0] = center(barAt), [x1, y1] = center(addDir(barAt, barDir));
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    const curSet = new Set(barHexes().map(hexKey));
+    let best = null, bestScore = [Infinity, Infinity];
+    for (const k of barRoomKeys) {
+      const cand = k.split(',').map(Number);
+      if (!canBarStand(cand, nextDir)) continue;
+      const hs = barHexes(cand, nextDir);
+      const shared = hs.some((h) => curSet.has(hexKey(h))) ? 0 : 1;
+      const [cx0, cy0] = center(hs[0]), [cx1, cy1] = center(hs[1]);
+      const d = ((cx0 + cx1) / 2 - mx) ** 2 + ((cy0 + cy1) / 2 - my) ** 2;
+      if (shared < bestScore[0] || (shared === bestScore[0] && d < bestScore[1] - 1e-6)) {
+        best = cand;
+        bestScore = [shared, d];
+      }
+    }
+    if (best) moveBar(best, nextDir);
+  }
+  function turnSafe(dir) {
+    if (!hasBarSafe || safeCovered() || running || safeOpen) return;
+    safeAngle += dir === 'R' ? 60 : -60;
+    safeTurns = (safeTurns + dir).slice(-32);
+    if (safeTurns.endsWith(SAFE_COMBO)) {
+      safeOpen = true;
+      unlockFloorSafe(save);
+      ctx.persist();
+      ctx.cloud?.epilogueUnlocked?.();
+      clearTimeout(safeOpenTimer);
+      safeOpenTimer = setTimeout(() => { safeOpenTimer = 0; ctx.go('#/epilogue'); }, 750);
+    }
+    renderBoard();
+    renderInspector();
+  }
 
   // ---------- DOM skeleton ----------
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -153,7 +236,10 @@ export function openEditor(root, ctx, level) {
   // ---------- editing ----------
   // Undo and redo restore the selection and its active port too, so undoing
   // a port's side goes back to that port.
-  const editState = () => ({ cells: JSON.stringify(cells), selected, activePort, texts: JSON.stringify([...listTexts]) });
+  const editState = () => ({
+    cells: JSON.stringify(cells), selected, selectedProp, activePort,
+    barAt: [...barAt], barDir, texts: JSON.stringify([...listTexts]),
+  });
   // keepInspector: the change came from the inspector's list field, which
   // shows it already (and redrawing the panel would take the field out from
   // under the typing).
@@ -199,9 +285,17 @@ export function openEditor(root, ctx, level) {
     lift = null;
     closePicker();
     cells = JSON.parse(st.cells);
+    if (hasBarSafe && Array.isArray(st.barAt)) {
+      barAt = [...st.barAt];
+      barDir = st.barDir ?? 0;
+      saveBarState();
+    }
     selected = st.selected && cellAt(st.selected) ? st.selected : null;
-    if (selected) lastSelected = selected;
-    else if (lastSelected && !cellAt(lastSelected)) lastSelected = null;
+    if (selected) { lastSelected = selected; selectedProp = null; }
+    else {
+      if (lastSelected && !cellAt(lastSelected)) lastSelected = null;
+      selectedProp = st.selectedProp ?? null;
+    }
     activePort = selected ? st.activePort : null;
     listTexts.clear();
     for (const [k, t] of JSON.parse(st.texts ?? '[]')) listTexts.set(k, t);
@@ -269,7 +363,7 @@ export function openEditor(root, ctx, level) {
   // one's place, as a croupier moved there does.
   function place(toolName, at, side) {
     placeLift();
-    if (!board.canDrop(null, at, cells)) return;
+    if (!board.canDrop(null, at, cells) || barCovers(at)) return;
     const under = cellAt(hexKey(at));
     commit(() => {
       if (under) cells = cells.filter((x) => x !== under);
@@ -279,6 +373,7 @@ export function openEditor(root, ctx, level) {
       // Placing one is the usual end of it: the new croupier is selected,
       // ready to point its ports, and the palette tool is put down.
       tool = null;
+      selectedProp = null;
       selected = lastSelected = hexKey(at);
       activePort = active;
     });
@@ -304,13 +399,14 @@ export function openEditor(root, ctx, level) {
   function setTool(name) {
     if (name) { leavePlay(); placeLift(); closePicker(); }
     tool = name;
-    if (name) { selected = null; activePort = null; dropDrafts(); }
+    if (name) { selected = null; selectedProp = null; activePort = null; dropDrafts(); }
     renderPalette(); renderBoard(); renderInspector();
   }
   // Drop the palette tool and the selection (tapping the bare floor).
   function dropSelection() {
-    if (!tool && !selected) return;
+    if (!tool && !selected && !selectedProp) return;
     tool = null;
+    selectedProp = null;
     select(null);
     renderPalette();
   }
@@ -319,11 +415,12 @@ export function openEditor(root, ctx, level) {
   // A player or desk goes only where nothing else is.
   function move(key, at) {
     const c = cellAt(key);
-    if (!c || hexKey(at) === key || !board.canDrop(c, at, cells)) return;
+    if (!c || hexKey(at) === key || !board.canDrop(c, at, cells) || barCovers(at)) return;
     const under = isMover(c) ? null : cellAt(hexKey(at));
     commit(() => {
       if (under) cells = cells.filter((x) => x !== under);
       c.at = [...at];
+      selectedProp = null;
       selected = lastSelected = hexKey(at);
     });
   }
@@ -338,7 +435,7 @@ export function openEditor(root, ctx, level) {
   }
   // Selecting a croupier starts at its first port.
   function select(key) {
-    if (key) placeLift();
+    if (key) { placeLift(); selectedProp = null; }
     if (selected !== key) {
       closeRadial();
       selected = key;
@@ -348,6 +445,14 @@ export function openEditor(root, ctx, level) {
       activePort = c ? portsOf(c)[0] ?? null : null;
     }
     renderBoard(); renderInspector();
+  }
+  function selectProp(prop) {
+    if (prop) { leavePlay(); placeLift(); closePicker(); closeRadial(); tool = null; }
+    selected = null;
+    activePort = null;
+    dropDrafts();
+    selectedProp = prop;
+    renderPalette(); renderBoard(); renderInspector();
   }
   // Point a port of the selected cell at a side (undefined: the floor, which
   // required ports don't have), then move on to the next port, so pressing
@@ -426,7 +531,7 @@ export function openEditor(root, ctx, level) {
     if (watching) return;
     placeLift();
     watching = true;
-    tool = null; selected = null; activePort = null; dropDrafts();
+    tool = null; selected = null; selectedProp = null; activePort = null; dropDrafts();
     closePicker();
     side.classList.add('watching');
     editorEl.classList.add('watching');
@@ -631,6 +736,36 @@ export function openEditor(root, ctx, level) {
   function showResults({ croupiers, rounds, prev, wasSolved, found, isNew }) {
     const next = ctx.nextLevel(level);
     const tinker = coach.active();
+    const unlockedBonus = BONUS.filter((b) => unlockIds(b).includes(level.id) &&
+      unlockIds(b).every((id) => !!save.levels[id]?.solved) && !save.levels[b.id]?.solved);
+    const decoded = sealedMessagesOf(level);
+    const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let decodeTimer = 0;
+    const decodeSpans = [];
+    const finishDecode = () => {
+      clearTimeout(decodeTimer);
+      decodeTimer = 0;
+      for (const s of decodeSpans) {
+        if (s.done) continue;
+        s.done = true;
+        s.el.textContent = s.plain;
+        s.el.classList.add('got');
+      }
+    };
+    const decodedBlock = decoded.length ? h('div', {
+      class: 'res-decoded',
+      onclick: () => finishDecode(),
+    },
+    h('div', { class: 'res-bonus-head' },
+      h('span', { class: 'res-bonus-k' }, '★ ', decoded.length === 1 ? 'Sealed message decoded' : 'Sealed messages decoded')),
+    h('div', { class: 'decoded-list' }, decoded.map((m, rowIdx) =>
+      h('div', { class: 'decoded-row' },
+        h('span', { class: 'decoded-tag' }, `Test ${m.testNumber}`),
+        h('span', { class: 'decoded-text', 'aria-label': m.plain }, [...m.plain].map((ch, j) => {
+          const el = h('span', { class: `dec-ch${still ? ' got' : ''}` }, still ? ch : m.cipher[j]);
+          if (!still) decodeSpans.push({ el, plain: ch, rowIdx, done: false });
+          return el;
+        })))))) : null;
     // This run's score, marked against par (✓, −1, +1).
     const row = (label, v, best, parV, prevV) => {
       const m = parMark(v, parV);
@@ -640,7 +775,7 @@ export function openEditor(root, ctx, level) {
           prevV !== undefined && v < prevV ? h('span', { class: 'res-new' }, 'new best') : null),
         h('div', { class: 'res-sub' }, `best ${best}`, parV != null ? ` · par ${parV}` : ''));
     };
-    const close = () => { modal.replaceChildren(); coach.relight(); };
+    const close = () => { clearTimeout(decodeTimer); modal.replaceChildren(); coach.relight(); };
     modal.replaceChildren(h('div', { class: 'modal-back', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
       h('div', { class: 'modal results' },
         h('div', { class: 'res-suits' }, '♠ ♦ ♣ ♥'),
@@ -657,12 +792,40 @@ export function openEditor(root, ctx, level) {
               : 'You had already saved this machine. Click a point to load it.')),
           comparePlot({
             solutions: ls.solutions, par, current: findSolution(ls, machine()), fresh: found, freshIsNew: isNew,
-            onPick: (i) => { close(); loadSolution(i); }, height: 250,
+            onPick: (i) => { close(); loadSolution(i); }, height: decoded.length ? 185 : 250,
           })),
+        unlockedBonus.length ? h('div', { class: 'res-bonus' },
+          h('div', { class: 'res-bonus-head' },
+            h('span', { class: 'res-bonus-k' },
+              '★ ', unlockedBonus.length === 1 ? 'Bonus floor unlocked' : 'Bonus floors unlocked')),
+          h('div', { class: `res-bonus-list${unlockedBonus.length === 1 ? ' single' : ''}` }, unlockedBonus.map((b) =>
+            h('button', {
+              class: 'btn bonus-go',
+              onclick: () => ctx.go(`#/level/${b.id}/story`),
+            },
+            floorBadge(b),
+            h('span', { class: 'res-bonus-title' }, b.title),
+            h('span', { class: 'res-bonus-arrow', 'aria-hidden': 'true' }, '→'))))) : null,
+        decodedBlock,
         h('div', { class: 'modal-actions' },
           h('button', { class: `btn${tinker ? ' gold' : ''}`, autofocus: tinker, onclick: () => { close(); leavePlay(); } }, 'Keep tinkering'),
           h('button', { class: 'btn', onclick: () => ctx.go(isAdvent(level) ? '#/advent' : '#/') }, isAdvent(level) ? 'Advent calendar' : 'All floors'),
-          next ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go(`#/level/${next.id}/story`) }, `Next: ${next.title} →`) : null))));
+          level.id === 'solitaire'
+            ? (save.epilogue ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go('#/epilogue') }, 'Epilogue →') : null)
+            : next ? h('button', { class: `btn${tinker ? '' : ' gold'}`, autofocus: !tinker, onclick: () => ctx.go(`#/level/${next.id}/story`) }, `Next: ${next.title} →`) : null))));
+    if (decodeSpans.length) {
+      let idx = 0;
+      const step = () => {
+        if (!decodedBlock?.isConnected || idx >= decodeSpans.length) { decodeTimer = 0; return; }
+        const cur = decodeSpans[idx++];
+        cur.done = true;
+        cur.el.textContent = cur.plain;
+        cur.el.classList.add('got');
+        const nextRow = idx < decodeSpans.length && decodeSpans[idx].rowIdx !== cur.rowIdx;
+        decodeTimer = setTimeout(step, nextRow ? 140 : 22);
+      };
+      decodeTimer = setTimeout(step, 200);
+    }
     coach.relight();
     (modal.querySelector('.modal-actions .btn.gold') ?? modal.querySelector('.modal-actions .btn'))?.focus();
   }
@@ -677,7 +840,9 @@ export function openEditor(root, ctx, level) {
     if (!par) { showToast('There is no reference solution for this floor here.', 'bad'); return; }
     commit(() => {
       cells = working(par);
+      if (hasBarSafe && cells.some((c) => barCovers(c.at))) { barAt = [0, 0]; barDir = 0; saveBarState(); }
       selected = lastSelected = null;
+      selectedProp = null;
       activePort = null;
       dropDrafts();
     });
@@ -704,7 +869,9 @@ export function openEditor(root, ctx, level) {
     if (!sol || running) return;
     commit(() => {
       cells = working(sol.cells);
+      if (hasBarSafe && cells.some((c) => barCovers(c.at))) { barAt = [0, 0]; barDir = 0; saveBarState(); }
       selected = lastSelected = null;
+      selectedProp = null;
       activePort = null;
       dropDrafts();
     });
@@ -829,7 +996,16 @@ export function openEditor(root, ctx, level) {
     board.render({
       cells: lift ? [...staying(), ...lifted] : cells,
       lifted: lift ? { cells: new Set(lifted), bad: liftOff(), covers: liftCovers(), nudged: liftNudged() } : null, pick,
-      coach: coach.mark(), selected, activePort, hover, live, tool, drag: drag?.active && drag.kind !== 'box' && drag.kind !== 'group' ? drag : null,
+      coach: coach.mark(), selected, activePort, hover, live, tool,
+      drag: drag?.active && !['box', 'group', 'bar'].includes(drag.kind) ? drag : null,
+      barSafe: hasBarSafe ? {
+        barAt, barDir, barMovable, safeAngle, safeOpen,
+        safeCovered: safeCovered(),
+        coveredKeys: new Set(barHexes().map(hexKey)),
+        selectedProp,
+        dragOver: drag?.active && drag.kind === 'bar' ? drag.over : null,
+        dragValid: !!(drag?.active && drag.kind === 'bar' && drag.over && canBarStand(drag.over, barDir)),
+      } : null,
       preview: clickPreview(), ghost: placePreview(), pickHint: pickPreview(),
       paidNow: live ? sim.paidNow : null, paidNowHex: sim?.paidNowHex, paidWrong: sim?.paidWrong,
       // The desk to flag on a wrong payout: the one it was paid at.
@@ -865,7 +1041,7 @@ export function openEditor(root, ctx, level) {
     if (drag?.kind === 'new' && drag.active && drag.over) [name, at, side] = [drag.tool, drag.over, drag.overSide];
     else if (tool && !drag && hover?.mouse) [name, at, side] = [tool, hover.at, hover.edge ? hover.side : undefined];
     else return null;
-    if (!board.isBuildable(at) || cellAt(hexKey(at))) return null;
+    if (!board.isBuildable(at) || barCovers(at) || cellAt(hexKey(at))) return null;
     return placing(name, at, side).c;
   }
 
@@ -874,7 +1050,7 @@ export function openEditor(root, ctx, level) {
   function pickPreview() {
     if (tool || drag || running || lift || !hover?.mouse || !hover.edge) return null;
     const k = hexKey(hover.at);
-    if (!board.isBuildable(hover.at) || cellAt(k) || (pick && hexKey(pick.at) === k)) return null;
+    if (!board.isBuildable(hover.at) || barCovers(hover.at) || cellAt(k) || (pick && hexKey(pick.at) === k)) return null;
     return { at: hover.at, side: hover.side };
   }
 
@@ -1041,7 +1217,7 @@ export function openEditor(root, ctx, level) {
     listUi = null;
     // On a phone, a selected croupier's panel goes right under the floor:
     // the palette and the play controls step aside (style.css).
-    editorEl.classList.toggle('cell-selected', !!selCell());
+    editorEl.classList.toggle('cell-selected', !!(selCell() || selectedProp));
     if (lift) {
       const hasMover = liftHasMover();
       inspector.replaceChildren(
@@ -1056,6 +1232,35 @@ export function openEditor(root, ctx, level) {
         h('p', { class: 'keys kbd-only' }, h('kbd', {}, 'Q'), h('kbd', {}, 'E'), h('kbd', {}, 'A'), h('kbd', {}, 'D'), h('kbd', {}, 'Z'), h('kbd', {}, 'C'), ' move  ',
           h('kbd', {}, '['), h('kbd', {}, ']'), ' turn  ', h('kbd', {}, 'M'), ' ', h('kbd', {}, 'Shift+M'), ' mirror  ', h('kbd', {}, 'Enter'), ' ', h('kbd', {}, 'Esc'), ' put down',
           ...(hasMover ? [] : ['  ', h('kbd', {}, 'Del'), ' delete'])));
+      return;
+    }
+    if (selectedProp === 'bar') {
+      const [h0, h1] = barHexes();
+      const moved = barAt[0] !== 0 || barAt[1] !== 0 || barDir !== 0;
+      inspector.replaceChildren(
+        h('div', { class: 'insp-head' },
+          h('span', { class: 'pal-chip big', style: { background: '#6a351d' } }, h('span', {}, 'BAR')),
+          h('div', {}, h('h3', {}, 'Mahogany bar'), h('div', { class: 'insp-at' }, `hex ${h0[0]}, ${h0[1]} – ${h1[0]}, ${h1[1]}`)),
+          h('button', { class: 'btn small', title: 'Deselect (Esc)', onclick: () => dropSelection() }, 'Done')),
+        h('p', { class: 'insp-desc' }, 'Heavy mahogany counter across the middle of the floor. With its bolts out, drag it onto other floor hexes to move it aside.'),
+        h('p', { class: 'keys kbd-only' }, 'Keys: ', h('kbd', {}, '['), ' / ', h('kbd', {}, ']'), ' turn, ',
+          h('kbd', {}, 'Q'), h('kbd', {}, 'E'), h('kbd', {}, 'A'), h('kbd', {}, 'D'), h('kbd', {}, 'Z'), h('kbd', {}, 'C'), ' move.'),
+        ...(moved ? [h('button', {
+          class: 'btn small ghost',
+          onclick: () => moveBar([0, 0], 0),
+        }, 'Slide back into its marks')] : []));
+      return;
+    }
+    if (selectedProp === 'safe') {
+      inspector.replaceChildren(
+        h('div', { class: 'insp-head' },
+          h('span', { class: 'pal-chip big', style: { background: '#8a6420' } }, h('span', {}, 'SAFE')),
+          h('div', {}, h('h3', {}, 'Floor safe'), h('div', { class: 'insp-at' }, 'hex 0, 0')),
+          h('button', { class: 'btn small', title: 'Deselect (Esc)', onclick: () => dropSelection() }, 'Done')),
+        h('p', { class: 'insp-desc' }, safeOpen
+          ? 'The brass bolts have drawn back. Inside lies an oiled-silk packet sealed thirty winters ago.'
+          : 'Set flush into the floorboards under the bar.'),
+        ...(safeOpen ? [] : [h('p', { class: 'keys kbd-only' }, 'Keys: ', h('kbd', {}, '['), ' / ', h('kbd', {}, ']'), ' turn.')]));
       return;
     }
     let c = selCell();
@@ -1200,15 +1405,15 @@ export function openEditor(root, ctx, level) {
 
   // On a floor with `letters`, a short hand's letters (the Solitaire cipher's).
   const letterTag = (hand) => {
-    const t = level.letters && hand.length <= 3 ? handLetters(hand) : null;
+    const t = level.letters && hand.length <= 3 ? handLetters(hand, level.letters) : null;
     return t ? h('span', { class: 'letter-tag', title: 'This hand as letters' }, t) : null;
   };
   // A payout's desk, on a floor with labelled desks.
   const deskTag = (d) => (d === undefined ? null : h('span', { class: 'desk-tag', title: `At desk ${DESK_NAMES[d]}` }, `→ ${DESK_NAMES[d]}`));
   // A payout ({ desk, hand } on a floor with labelled desks), with its desk.
-  // A floor with `sealed` shows only the first test's expected payouts; the
-  // other tests' (and the check deals') stay face down until paid.
-  const isSealed = (i) => !!level.sealed && i > 0;
+  // A floor with `sealed` shows only the first test's expected payouts before
+  // it is cleared; once cleared (or passed in this run), tests unseal.
+  const isSealed = (i) => !!level.sealed && i > 0 && !ls.solved && !runResults?.[i]?.ok;
   const sealedEl = (p) => h('span', { class: 'hand', title: 'Sealed: shown once paid' }, payoutHand(p).map(() => h('span', { class: 'card down' })));
   // An expected payout; on a floor that checks only some card places, the
   // cards in those places are marked.
@@ -1294,7 +1499,7 @@ export function openEditor(root, ctx, level) {
     const paidRows = t ? t.paid : [];
     const seats = level.fixed.filter((c) => c.kind === 'source' && c.seat !== undefined).length;
     const dealt = (i) => (f ? f.dealt(i) : false);
-    const shown = JSON.stringify([testIndex, st?.kind, st?.kind === 'wrong' ? [st.hand, st.desk] : null, st?.missing?.length,
+    const shown = JSON.stringify([testIndex, isSealed(testIndex), st?.kind, st?.kind === 'wrong' ? [st.hand, st.desk] : null, st?.missing?.length,
       inputs.map((_, i) => (dealt(i) ? 1 : 0)).join(''), pos, paidRows.map((p) => (p.ok ? 1 : 0)).join(''), t?.matched, t?.missing.length, playing]);
     if (shown === bodyKey && inputs === bodyInputs && sim === bodySim) return;
     bodyKey = shown;
@@ -1343,7 +1548,7 @@ export function openEditor(root, ctx, level) {
       }
       // The expected payouts read as a message, letter by letter as they are
       // paid (a sealed test's unpaid letters are blanks).
-      const message = level.letters ? expected.map((p) => handLetters(payoutHand(p))) : [];
+      const message = level.letters ? expected.map((p) => handLetters(payoutHand(p), level.letters)) : [];
       if (message.length && message.every(Boolean)) {
         parts.push(h('div', { class: 'message', title: sealed ? 'The payouts so far as letters' : 'The expected payouts as letters' },
           message.map((t, i) => h('span', { class: matched[i] ? 'got' : '' }, sealed && !matched[i] ? '·'.repeat(t.length) : t))));
@@ -1541,10 +1746,27 @@ export function openEditor(root, ctx, level) {
       holdBox(key);
       return;
     }
+    // Opening Night's mahogany bar and floor safe (under [0, 0]–[1, 0]).
+    if (hasBarSafe && barCovers(loc.at)) {
+      if (!barMovable) {
+        drag = { kind: 'pan', ...base, active: false };
+        holdBox();
+        return;
+      }
+      selectProp('bar');
+      const which = hexKey(loc.at) === hexKey(barAt) ? 0 : 1;
+      drag = { kind: 'bar', ...base, active: false, which, over: null };
+      return;
+    }
+    if (hasBarSafe && !safeCovered() && key === '0,0') {
+      selectProp('safe');
+      drag = { kind: 'pan', ...base, active: false, quiet: true };
+      return;
+    }
     // Empty space: a tap places the tool's croupier, or opens the picker, on
     // a free hex (off the hexes it deselects); a drag pans; a long press
     // starts a box.
-    const free = board.isBuildable(loc.at);
+    const free = board.isBuildable(loc.at) && !barCovers(loc.at);
     const side = loc.dist > 0.45 ? loc.side : undefined;
     drag = {
       kind: 'pan', ...base, active: false, side,
@@ -1600,7 +1822,7 @@ export function openEditor(root, ctx, level) {
   function startPinch() {
     clearTimeout(drag?.hold);
     boxSel.className = 'box-select hidden';
-    if (drag?.kind === 'move' || drag?.kind === 'new') ghost.className = 'drag-ghost hidden';
+    if (drag?.kind === 'move' || drag?.kind === 'new' || drag?.kind === 'bar') ghost.className = 'drag-ghost hidden';
     svg.classList.remove('panning');
     drag = { kind: 'pinch', ...pinchState() };
     hover = null;
@@ -1643,6 +1865,18 @@ export function openEditor(root, ctx, level) {
       if (!loc) return;
       const dq = loc.at[0] - drag.from[0], dr = loc.at[1] - drag.from[1];
       lift.items.forEach((i, n) => { i.cell.at = [drag.start[n][0] + dq, drag.start[n][1] + dr]; });
+      renderBoard();
+      return;
+    }
+    if (drag.kind === 'bar') {
+      const loc = dragLocate(drag, e);
+      const overBoard = !!document.elementFromPoint(e.clientX, e.clientY)?.closest('svg.board');
+      drag.over = overBoard && loc
+        ? (drag.which === 1 ? [loc.at[0] - DIRS[barDir][0], loc.at[1] - DIRS[barDir][1]] : [...loc.at])
+        : null;
+      ghost.className = 'drag-ghost';
+      ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+      ghost.replaceChildren(h('span', { class: 'pal-chip', style: { background: '#6a351d' } }, h('span', {}, 'BAR')));
       renderBoard();
       return;
     }
@@ -1703,6 +1937,11 @@ export function openEditor(root, ctx, level) {
     if (d.kind === 'group') {
       if (!d.active) dropMember(d.item);
       else renderAll();
+      return;
+    }
+    if (d.kind === 'bar') {
+      if (d.active && d.over && canBarStand(d.over, barDir)) moveBar(d.over, barDir);
+      else renderBoard();
       return;
     }
     if (d.kind === 'pan') {
@@ -2009,11 +2248,11 @@ export function openEditor(root, ctx, level) {
   const liftHexes = () => new Set(lift.items.map((i) => hexKey(i.cell.at)));
   const stayMoverAt = (at) => staying().some((c) => isMover(c) && hexKey(c.at) === hexKey(at));
   // Picked-up croupiers' hexes that are off the floor (or on a stationary
-  // player or desk): they are deleted when put down. Movers are never deleted.
+  // player, desk, or the mahogany bar): they are deleted when put down. Movers are never deleted.
   const liftOff = () => new Set(
     lift.items.filter((i) => !isMover(i.cell))
       .map((i) => i.cell.at)
-      .filter((at) => !board.isBuildable(at) || stayMoverAt(at))
+      .filter((at) => !board.isBuildable(at) || barCovers(at) || stayMoverAt(at))
       .map(hexKey),
   );
   // The croupiers the group would replace if put down: hex key -> croupier.
@@ -2046,7 +2285,7 @@ export function openEditor(root, ctx, level) {
     if (!items.length) return;
     leavePlay(); resetSim(); closePicker(); closeRadial();
     lift = { items };
-    tool = null; selected = null; activePort = null; dropDrafts();
+    tool = null; selected = null; selectedProp = null; activePort = null; dropDrafts();
     renderAll();
   }
   // Nearest hex in `allowed` not in `taken` to `targetAt` (Euclidean board
@@ -2097,7 +2336,7 @@ export function openEditor(root, ctx, level) {
       }
     }
     const placedCroupiers = croupierItems.map((i) => i.cell)
-      .filter((c) => board.isBuildable(c.at) && !stayMoverHexes.has(hexKey(c.at)) && !directMoverHexes.has(hexKey(c.at)));
+      .filter((c) => board.isBuildable(c.at) && !barCovers(c.at) && !stayMoverHexes.has(hexKey(c.at)) && !directMoverHexes.has(hexKey(c.at)));
     const overwritten = new Set([...directMoverHexes, ...placedCroupiers.map((c) => hexKey(c.at))]);
     const keptStayCroupiers = stayCroupiers.filter((c) => !overwritten.has(hexKey(c.at)));
     // Guarantee every displaced or still-floating mover has a free hex where it may stand.
@@ -2191,7 +2430,7 @@ export function openEditor(root, ctx, level) {
     lift = { items: copies.map((cell) => ({ src: null, cell })) };
     const fits = () => {
       const taken = new Set(cells.map((c) => hexKey(c.at)));
-      return lift.items.every((i) => board.isBuildable(i.cell.at) && !taken.has(hexKey(i.cell.at)));
+      return lift.items.every((i) => board.isBuildable(i.cell.at) && !barCovers(i.cell.at) && !taken.has(hexKey(i.cell.at)));
     };
     nudge: for (let dist = 1; dist <= 6; dist++) {
       for (const [dq, dr] of DIRS) {
@@ -2238,8 +2477,16 @@ export function openEditor(root, ctx, level) {
     barButton({ class: 'ok', title: 'Put them down here (Enter)', 'aria-label': 'Put down', 'data-act': 'place' }, '✓', () => placeLift()));
   selBar.append(
     h('span', { class: 'lift-n' }),
-    barButton({ title: 'Turn anticlockwise, ports and all ([)', 'aria-label': 'Turn anticlockwise', 'data-act': 'ccw' }, '⟲', () => changeSel((c) => rotateCell(c, -1))),
-    barButton({ title: 'Turn clockwise, ports and all (])', 'aria-label': 'Turn clockwise', 'data-act': 'cw' }, '⟳', () => changeSel((c) => rotateCell(c, 1))),
+    barButton({ title: 'Turn anticlockwise ([)', 'aria-label': 'Turn anticlockwise', 'data-act': 'ccw' }, '⟲', () => {
+      if (selectedProp === 'safe') turnSafe('L');
+      else if (selectedProp === 'bar') rotateBar(-1);
+      else changeSel((c) => rotateCell(c, -1));
+    }),
+    barButton({ title: 'Turn clockwise (])', 'aria-label': 'Turn clockwise', 'data-act': 'cw' }, '⟳', () => {
+      if (selectedProp === 'safe') turnSafe('R');
+      else if (selectedProp === 'bar') rotateBar(1);
+      else changeSel((c) => rotateCell(c, 1));
+    }),
     barButton({ title: 'Mirror left to right, ports and all (M)', 'aria-label': 'Mirror left to right', 'data-act': 'mirror' }, '⇋', () => changeSel(mirrorCell)),
     barButton({ title: 'Mirror top to bottom, ports and all (Shift+M)', 'aria-label': 'Mirror top to bottom', 'data-act': 'flip' }, flipIcon(), () => changeSel(flipCell)),
     barButton({ title: 'Pick up a copy of it', 'aria-label': 'Copy', 'data-act': 'copy' }, '⧉', () => copySel()),
@@ -2247,11 +2494,15 @@ export function openEditor(root, ctx, level) {
     barButton({ class: 'ok', title: 'Done: deselect it (Esc)', 'aria-label': 'Done', 'data-act': 'done' }, '✓', () => dropSelection()));
   function renderLiftBar() {
     const c = lift ? null : selCell();
-    selBar.classList.toggle('hidden', !c);
+    const prop = lift || c ? null : selectedProp;
+    selBar.classList.toggle('hidden', !c && !prop);
     if (c) selBar.querySelector('.lift-n').textContent = infoFor(c).name;
+    else if (prop) selBar.querySelector('.lift-n').textContent = prop === 'safe' ? 'Floor safe' : 'Mahogany bar';
     // A player or desk can't be copied or removed; a desk has no sides to turn.
-    for (const act of ['copy', 'delete']) selBar.querySelector(`[data-act="${act}"]`).classList.toggle('hidden', !!c && isMover(c));
-    for (const act of ['ccw', 'cw', 'mirror', 'flip']) selBar.querySelector(`[data-act="${act}"]`).classList.toggle('hidden', c?.kind === 'payout');
+    for (const act of ['copy', 'delete']) selBar.querySelector(`[data-act="${act}"]`).classList.toggle('hidden', !!prop || (!!c && isMover(c)));
+    for (const act of ['mirror', 'flip']) selBar.querySelector(`[data-act="${act}"]`).classList.toggle('hidden', !!prop || c?.kind === 'payout');
+    const canTurn = (prop === 'bar' && barMovable) || (prop === 'safe' && !safeOpen) || (!!c && c.kind !== 'payout');
+    for (const act of ['ccw', 'cw']) selBar.querySelector(`[data-act="${act}"]`).classList.toggle('hidden', !canTurn);
     liftBar.classList.toggle('hidden', !lift);
     if (!lift) return;
     const covers = liftCovers().size, hasMover = liftHasMover();
@@ -2365,8 +2616,21 @@ export function openEditor(root, ctx, level) {
       return;
     }
     if (k === 'Escape') {
-      if (pick) { closePicker(); renderBoard(); } else if (radialOpen()) closeRadial(); else if (tool) setTool(null); else select(null);
+      if (pick) { closePicker(); renderBoard(); } else if (radialOpen()) closeRadial(); else if (tool) setTool(null); else dropSelection();
       return;
+    }
+    if (selectedProp === 'safe' && !safeOpen) {
+      if (k === '[' || k === ']') { e.preventDefault(); turnSafe(k === ']' ? 'R' : 'L'); return; }
+    }
+    if (selectedProp === 'bar' && barMovable) {
+      if (k === '[' || k === ']') { e.preventDefault(); rotateBar(k === ']' ? 1 : -1); return; }
+      if (lower in SIDE_KEYS || k === 'ArrowLeft' || k === 'ArrowRight') {
+        e.preventDefault();
+        const [dq, dr] = k === 'ArrowLeft' ? [-1, 0] : k === 'ArrowRight' ? [1, 0] : DIRS[SIDE_KEYS[lower]];
+        const next = [barAt[0] + dq, barAt[1] + dr];
+        if (canBarStand(next, barDir)) moveBar(next, barDir);
+        return;
+      }
     }
     if (k === 'Delete' || k === 'Backspace') { if (selected) { e.preventDefault(); remove(selected); } return; }
     // A number: with the picker open, place that croupier there; with the
@@ -2376,7 +2640,7 @@ export function openEditor(root, ctx, level) {
       const name = level.croupiers[Number(k) - 1];
       if (!name) return;
       if (pick) pickPlace(name);
-      else if (hover && board.isBuildable(hover.at) && !cellAt(hexKey(hover.at))) place(name, hover.at, hover.edge ? hover.side : undefined);
+      else if (hover && board.isBuildable(hover.at) && !barCovers(hover.at) && !cellAt(hexKey(hover.at))) place(name, hover.at, hover.edge ? hover.side : undefined);
       else setTool(tool === name ? null : name);
       return;
     }
@@ -2408,6 +2672,7 @@ export function openEditor(root, ctx, level) {
 
   return () => {
     stop();
+    clearTimeout(safeOpenTimer);
     coach.destroy();
     perf?.destroy();
     ghost.remove();

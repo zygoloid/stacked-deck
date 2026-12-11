@@ -17,7 +17,7 @@ import {
 } from '../firebase-config.js';
 import { validateCells, scoreMachine, countCroupiers } from '../score.js';
 import {
-  uploadCandidates, prepareUpload, submission, readStats, readFrontier, colourFriends, recordOf, readRecord, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS,
+  uploadCandidates, prepareUpload, submission, readStats, readFrontier, colourFriends, recordOf, readRecord, cleanName, planMerge, withTimeout, maxWorkChars,
 } from '../online.js';
 import { solutionsOf, recomputeBest, floorPrint } from './model.js';
 
@@ -208,7 +208,7 @@ export function createCloud({ save, persist, levels, ui }) {
     if (save.account?.uid && save.account.uid !== u.uid) {
       const choice = await ui.confirmOtherAccount();
       if (choice === 'cancel') { await fb.authM.signOut(fb.auth); return; }
-      if (choice === 'clear') { save.levels = {}; persist(); ui.cleared?.(); }
+      if (choice === 'clear') { save.levels = {}; delete save.epilogue; persist(); ui.cleared?.(); }
     }
     save.account = { uid: u.uid, signedIn: true };
     persist();
@@ -366,7 +366,14 @@ export function createCloud({ save, persist, levels, ui }) {
       if (touched) { recomputeBest(l); changed.push(id); }
       else if (!Object.keys(l).length) delete save.levels[id];
     }
-    if (changed.length) { persist(); notify(); ui.levelsUpdated?.(changed); }
+    let epilogueChanged = false;
+    if (remoteSaves.epilogue === true && !save.epilogue) {
+      save.epilogue = true;
+      epilogueChanged = true;
+    } else if (save.epilogue && remoteSaves.epilogue !== true) {
+      push[`saves/${uid}/epilogue`] = true;
+    }
+    if (changed.length || epilogueChanged) { persist(); notify(); ui.levelsUpdated?.(changed); }
     if (Object.keys(push).length) await withDb((dbM, db) => dbM.update(dbM.ref(db), push));
     for (const id of deletedFloors) await refreshFloorFrontier(id);
     for (const id of workToPush) await pushWork(id);
@@ -390,6 +397,12 @@ export function createCloud({ save, persist, levels, ui }) {
     await p;
   }
 
+  function epilogueUnlocked() {
+    if (state !== 'signed-in' || deleting || !save.epilogue) return;
+    withDb((dbM, db) => dbM.set(dbM.ref(db, `saves/${user.uid}/epilogue`), true))
+      .catch((e) => console.warn('cloud save:', e));
+  }
+
   // Send a floor's working machine (validated, as JSON) to the account.
   async function pushWork(id) {
     const level = levelById.get(id), ls = save.levels[id];
@@ -397,7 +410,7 @@ export function createCloud({ save, persist, levels, ui }) {
     const v = validateCells(level, ls.cells);
     if (v.error) return;
     const json = JSON.stringify(v.cells);
-    if (json.length > MAX_MACHINE_CHARS) return;
+    if (json.length > maxWorkChars(id)) return;
     const uid = user.uid, editedAt = ls.workAt;
     const at = await withDb(async (dbM, db) => {
       const ref = dbM.ref(db, `saves/${uid}/${id}/work`);
@@ -605,7 +618,7 @@ export function createCloud({ save, persist, levels, ui }) {
   // this browser's progress too if asked.
   function forgetAccount(clearLocal) {
     delete save.account;
-    if (clearLocal) save.levels = {};
+    if (clearLocal) { save.levels = {}; delete save.epilogue; }
     persist();
     forgetScores();
     deleting = false;
@@ -631,7 +644,7 @@ export function createCloud({ save, persist, levels, ui }) {
     },
     async signOut({ clear = false } = {}) {
       if (fb) await fb.authM.signOut(fb.auth);
-      if (clear) { save.levels = {}; delete save.account; }
+      if (clear) { save.levels = {}; delete save.epilogue; delete save.account; }
       else if (save.account) save.account.signedIn = false;
       persist();
       setState('signed-out', null);
@@ -642,6 +655,7 @@ export function createCloud({ save, persist, levels, ui }) {
     syncAll,
     levelChanged,
     solutionDeleted,
+    epilogueUnlocked,
     // Resolves once it is known whether a player who was signed in last time
     // still is (at once if they weren't).
     settled: () => (save.account?.signedIn ? settled : Promise.resolve()),

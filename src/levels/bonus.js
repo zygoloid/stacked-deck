@@ -13,7 +13,7 @@
 // croupier and special card open in lines from Déjà Vu. docs/campaign.md
 // ("The bonus deck: Opening") lists the lines. Some floors take something
 // away: Off Suit, Night Off, Skeleton Crew and No Kings a croupier (or two),
-// Ceasefire and In-Between the War; One Deck and Dumbwaiter bolt a shoe or
+// Odd Money the Straight, Ceasefire and In-Between the War; One Deck and Dumbwaiter bolt a shoe or
 // croupier to the floor (fixed cells). Crossed Wires and Uneven Tables seat
 // three players with labelled desks, In-Between three with one desk, Follow
 // Suit four; Mirror Image, Showdown, Twice Shy, Pot Luck, Twenty-One Card
@@ -72,6 +72,8 @@ const ranks = (r) => (h) => r.split(' ').includes(rankOf(h[0]));
 const PA = [source([-3, 0], E), desk([1, 1])];
 const RY = [source([-4, 0], E), desk([-1, 1])];
 const TH = [source([-3, 0], E), desk([1, 0])];
+// Even Money's player and desk on a radius-4 floor.
+const OM = [source([-2, -1], E), desk([-1, 0])];
 
 const ALL = ['high', 'top'];
 const last = (before) => before[before.length - 1];
@@ -730,6 +732,152 @@ function sightingDeals(rand, nTests, per) {
   });
 }
 
+// Solitaire (Bruce Schneier's cipher, extended to 52 letters across all four
+// suits): clubs A-K are 1-13 (A-M), diamonds 14-26 (N-Z), hearts 27-39 (a-m),
+// spades 40-52 (n-z), either joker 53; joker A is '?', joker B '??'.
+const solValue = (c) => (c === '?' || c === '??' ? 53 : 'CDHS'.indexOf(c[1]) * 13 + RANKS.indexOf(c[0]) + 1);
+const cardOfLetter = (n) => RANKS[(n - 1) % 13] + 'CDHS'[Math.floor((n - 1) / 13)];
+function moveDown(deck, card, n) {
+  const i = deck.indexOf(card);
+  deck.splice(i, 1);
+  let j = i + n;
+  while (j > deck.length) j -= deck.length;
+  deck.splice(j, 0, card);
+}
+// One keystream value (1..52), and the steps it took (a joker output takes
+// another); `deck` (54 cards, top first) is changed.
+function solNext(deck) {
+  for (let steps = 1; ; steps++) {
+    moveDown(deck, '?', 1);
+    moveDown(deck, '??', 2);
+    const [a, b] = [deck.indexOf('?'), deck.indexOf('??')].sort((x, y) => x - y);
+    deck.splice(0, deck.length, ...deck.slice(b + 1), ...deck.slice(a, b + 1), ...deck.slice(0, a));
+    const v = solValue(deck[53]);
+    if (v !== 53) deck.splice(0, deck.length, ...deck.slice(v, 53), ...deck.slice(0, v), deck[53]);
+    const out = deck[solValue(deck[0])];
+    if (out !== '?' && out !== '??') return { k: solValue(out), steps };
+  }
+}
+function solDecrypt(key, cipher) {
+  const deck = [...key, '?', '??'];
+  return cipher.map((c) => cardOfLetter(((solValue(c) - solNext(deck).k - 1 + 104) % 52) + 1));
+}
+function solEncrypt(key, plain) {
+  const deck = [...key, '?', '??'];
+  return plain.map((c) => cardOfLetter(((solValue(c) + solNext(deck).k - 1) % 52) + 1));
+}
+// The steps each of a message's first n letters takes.
+const solSteps = (key, n) => { const deck = [...key, '?', '??']; return Array.from({ length: n }, () => solNext(deck).steps); };
+const letterNumOf = (ch) => { const c = ch.charCodeAt(0); return c <= 90 ? c - 64 : c - 70; };
+const fromText = (t) => [...t].map((ch) => cardOfLetter(letterNumOf(ch)));
+// A test: the key, then the message enciphered, a card per hand.
+const solTest = (key, text) => [key.join(' '), ...solEncrypt(key, fromText(text))];
+// Random tests: a shuffled key and a phrase from the list.
+const SOL_PHRASES = ['PlaceYourBets', 'NoMoreBets', 'TheHousePays', 'AcesHigh', 'DealMeIn', 'LadyLuck',
+  'CashingOut', 'HitMe', 'DoubleDown', 'Jackpot', 'RoyalFlush', 'Blackjack', 'HighRoller', 'SnakeEyes',
+  'LetItRide', 'FullHouse', 'CutTheDeck', 'StackedDeck', 'TheBankWins', 'TwentyOne'];
+function solitaireDeals(rand, nTests) {
+  return Array.from({ length: nTests }, () => {
+    const text = SOL_PHRASES[Math.floor(rand() * SOL_PHRASES.length)];
+    let key;
+    // Joker outputs are allowed (stallRounds leaves room); a letter that
+    // waits for four in a row (too rare to matter) is dealt again.
+    do key = shuffled(fullDeck(), rand); while (solSteps(key, text.length).some((s) => s > 4));
+    return solTest(key, text).map((h) => h.split(' '));
+  });
+}
+// The fixed tests (the floor is sealed: only test 1's payouts show before
+// they are paid). Test 1 is the unkeyed deck (clubs, diamonds, hearts,
+// spades, each ace to king) turning ExKyIzsgEh into AAAAAAAAAA (the 52-letter
+// counterpart of Schneier's EXKYIZSGEH). Tests 2-4 are messages for the
+// player (docs/campaign.md has them), each with its own key, a shuffle from
+// the seeded generator. Each key steps past a joker output once, and has a
+// step with a joker at the bottom after the triple cut (no count cut) and
+// one with a joker on top after it (the output is the bottom card).
+const UNKEYED = ['C', 'D', 'H', 'S'].flatMap((s) => RANKS.map((r) => r + s));
+const SOL_FIXED = [
+  solTest(UNKEYED, 'AAAAAAAAAA'),
+  solTest(shuffled(fullDeck(), rng(13)), 'IPromisedIdComeBackThursday'),
+  solTest(shuffled(fullDeck(), rng(37)), 'SafeUnderTheFloorboards'),
+  solTest(shuffled(fullDeck(), rng(125)), 'LRLRRLRLLRRLRL'),
+];
+// Solitaire's player and desk, where the reference machine has them.
+const SOL = [source([16, 4], SE), desk([17, 13])];
+
+// The Turing Machine. A program is rules of three cards [read, write, move]:
+// read's rank is a state (A to K) and its suit what the head reads (♣, ♦, ♥ or
+// ♠); write is an ace (A♣, A♦, A♥ or A♠) written into that cell; move is A to
+// K (♣ or ♠ move right, ♦ or ♥ left, rank is the next state) or ? (halt).
+// The tape is aces of the four suits, the top card leftmost, head on it in
+// state A; cells beyond either end start at A♣. Returns the final tape (every
+// cell given or visited), with steps, moves, outside reads and rules used.
+function runTM(program, tape, maxSteps = 1000) {
+  const rules = new Map();
+  for (let i = 0; i + 2 < program.length; i += 3) rules.set(program[i], [program[i + 1], program[i + 2]]);
+  const cells = new Map(tape.map((c, i) => [i, c]));
+  let lo = 0, hi = tape.length - 1, head = 0, state = 'A', steps = 0, L = 0, R = 0, outside = 0;
+  const used = new Set();
+  for (;;) {
+    if (++steps > maxSteps) return null;
+    if (!cells.has(head)) outside++;
+    const key = state + suitOf(cells.get(head) ?? 'AC');
+    const rule = rules.get(key);
+    if (!rule) return null;
+    used.add(key);
+    const [write, move] = rule;
+    cells.set(head, write);
+    lo = Math.min(lo, head); hi = Math.max(hi, head);
+    if (move === '?') break;
+    if (suitOf(move) === 'C' || suitOf(move) === 'S') { head++; R++; } else { head--; L++; }
+    state = rankOf(move);
+  }
+  const out = [];
+  for (let i = lo; i <= hi; i++) out.push(cells.get(i) ?? 'AC');
+  return { tape: out, steps, L, R, outside, used };
+}
+
+// Each test is a random machine of 2 to 4 states over the four ace symbols
+// (its rules in random order) and a tape of 1 to 6 cells, kept if it halts in
+// 8 to 40 steps, moves both ways, steps beyond the initial tape and uses at
+// least four rules and all but at most four (unused rules are dropped).
+function turingDeals(rand, nTests) {
+  const any = (xs) => xs[Math.floor(rand() * xs.length)];
+  const ACES = ['AC', 'AD', 'AH', 'AS'];
+  const one = () => {
+    for (;;) {
+      const k = 2 + Math.floor(rand() * 3);
+      const states = ['A', ...Array.from({ length: k - 1 }, () => RANKS[1 + Math.floor(rand() * 12)])];
+      if (new Set(states).size < k) continue;
+      const rules = [];
+      for (const st of states) for (const sym of 'CDHS') {
+        rules.push([st + sym, any(ACES), rand() < 0.2 ? '?' : any(states) + any('CDHS')]);
+      }
+      for (let i = rules.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [rules[i], rules[j]] = [rules[j], rules[i]]; }
+      const tape = Array.from({ length: 1 + Math.floor(rand() * 6) }, () => any(ACES));
+      const r = runTM(rules.flat(), tape, 40);
+      if (!r || r.steps < 8 || !r.L || !r.R || !r.outside || r.used.size < Math.max(4, rules.length - 4)) continue;
+      const program = rules.filter(([m]) => r.used.has(m)).flat();
+      const most = (h) => Math.max(...h.map((c) => h.filter((x) => x === c).length));
+      if (most(program) > 8 || most(tape) > 8) continue;
+      return [program, tape];
+    }
+  };
+  return Array.from({ length: nTests }, one);
+}
+
+// Programs for the fixed tests: binary increment (least significant bit first:
+// carries run right in state A, past the end); base-4 increment across all
+// four ace suits; a sweep left past the start through states 2, K, Q, J and
+// 10; the 3-state busy beaver; and unary addition (two runs of A♠ split by A♣).
+const TM_INC = 'AS AC AC AC AS ?';
+const TM_FOUR = 'AC AD ? AD AH ? AH AS ? AS AC AC';
+const TM_SWEEP = 'AH AS 2D 2C AH KH KC AD QS QH AC JC JS AH TS TD AS ?';
+const TM_BB3 = 'AC AS 2C AS AS ? 2C AC 3S 2S AS 2S 3C AS 3D 3S AS AH';
+const TM_ADD = 'AS AS AC AC AS 2S 2S AS 2C 2C AC 3D 3S AC ?';
+// The Turing Machine's players (program, then tape) and desk, where the
+// reference machine has them.
+const TM = [seated([1, -7], E, 0), seated([-11, 6], NE, 1), desk([-3, 5])];
+
 export const LEVELS = [
   {
     id: 'split-pot',
@@ -737,7 +885,7 @@ export const LEVELS = [
     title: 'Split Pot',
     difficulty: 2,
     story: [
-      'The rival casino has started splitting its pots, and the Owner will not be outdone. Any five-card hand with a pair or better is paid out in two parts: first its biggest set, then everything else, each part as a hand of its own.',
+      'After Top Pair, the regulars at the pair tables want the rest of their cards back too — a winning hand, they argue, ought to show both halves of its luck. Tonight any five-card hand with a pair or better is paid out in two parts: first its biggest set, then everything else, each part as a hand of its own.',
       'Two pair is one set of four cards; in a full house the set is the three of a kind and the pair goes with the rest. Hands without a pair pay nothing.',
     ],
     brief: 'Five-card hands. For every hand with a pair or better, pay out its largest set and the rest of the hand as two separate hands.',
@@ -759,8 +907,8 @@ export const LEVELS = [
     title: 'Checkerboard',
     difficulty: 3,
     story: [
-      'The Vellanis like red and the Kesslers like black, and tonight, by some accident of the seating plan, they are at one table. Each six-card hand holds three red cards and three black, and the Owner\'s note says the desk will pay every hand as a checkerboard: red, black, red, black, red, black, a red card on top.',
-      'Neither family will have its own cards rearranged: the red cards must stay in the order they were dealt, and so must the black. The cashier checks the order of every card. Top-card War is still the law.',
+      'The Vellanis back red and the Kesslers back black, and tonight both crews have pulled their chairs up to one table. Each six-card hand holds three red cards and three black, and to keep the peace the house pays every hand as a checkerboard: red, black, red, black, red, black, a red card on top.',
+      'Neither family will have its own cards rearranged: the red cards must stay in the order they were dealt, and so must the black. The cashier checks the order of every card, and both crews insist that War look only at the top card, out in plain sight.',
     ],
     brief: 'Six-card hands, three red and three black. Pay out every hand with its colours alternating, a red card on top, the red cards in the order they were dealt and the black cards likewise (card order checked). (Top-card War only.)',
     handSize: 6,
@@ -788,8 +936,8 @@ export const LEVELS = [
     title: 'Two Apart',
     difficulty: 3,
     story: [
-      'The doormen are back on their break, and they have a new game for it. A two-card hand wins if its cards are exactly two ranks apart: a 5 with a 7, a 10 with a queen.',
-      'The ace plays high or low, so an ace with a 3 wins, and so does a queen with an ace. A king with a 2 is not two apart, however you count it.',
+      'The doormen took a liking to the house\'s Mind the Gap night and have adopted it on their break: two-card hands, and a hand wins if its cards are exactly two ranks apart, a 5 with a 7 or a 10 with a queen.',
+      'The ace still plays high or low, so an ace with a 3 wins, and so does a queen with an ace. A king with a 2 is not two apart, however you count it.',
     ],
     brief: 'Two-card hands. Pay out every hand whose cards are exactly two ranks apart (ace high or low).',
     handSize: 2,
@@ -817,7 +965,7 @@ export const LEVELS = [
     difficulty: 3,
     story: [
       'The Marchetti twins have found a game they can both play at once, and play it loudly. Single cards: a card wins if it has the same rank as the card played just before it, whatever the suits. A 6 after a 6 wins, and a third 6 wins too.',
-      'The first card of the night has no card before it, so it is compared with a 7, as in the mayor\'s new column: a 7 to start the night wins. The rival\'s old owner says he has never seen the twins agree on anything so quickly.',
+      'The first card of the night has no card before it, so it is compared with a 7, as in the mayor\'s neighbours column: a 7 to start the night wins. The Palms\' former owner says he has never seen the twins agree on anything so quickly.',
     ],
     brief: 'Single cards. Pay out every card of the same rank as the card before it (the first card is compared with a 7).',
     handSize: 1,
@@ -871,7 +1019,7 @@ export const LEVELS = [
     title: 'Seven Heaven',
     difficulty: 4,
     story: [
-      'The Owner\'s note this week is three sevens long. A five-card hand with three or four sevens wins, and the note adds that the house is not superstitious.',
+      'The regulars at the back tables swear that one seven is an accident and two is a coincidence. Tonight it takes three: a five-card hand with three or four sevens wins, though the house maintains dryly that it is not superstitious.',
     ],
     brief: 'Five-card hands. Pay out every hand with three or four 7s.',
     handSize: 5,
@@ -894,8 +1042,8 @@ export const LEVELS = [
     title: 'Off Suit',
     difficulty: 4,
     story: [
-      'The croupier who splits hands by suit has gone to a cousin\'s wedding, and Sal Vellani\'s uncle has come back for his red flushes: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
-      'The uncle says he would have gone to the wedding himself, if anyone had thought to invite him.',
+      'The croupier who splits hands by suit has gone to a cousin\'s wedding, and Enzo Vellani has come back for his red flushes: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
+      'Enzo says he would have gone to the wedding himself, if anyone had thought to invite him.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts or diamonds, with no Suits croupier.',
     handSize: 3,
@@ -919,8 +1067,8 @@ export const LEVELS = [
     title: 'Every Other',
     difficulty: 5,
     story: [
-      'Commissioner Pryce has taken his regulation home and framed it. With War played any way you like again, the string quartet has a game for the bar: a five-card hand wins if its highest card is its first or its third card. The first violin says those are the beats that matter.',
-      'If the highest rank turns up twice, one of them in either place is enough. The second violin says this is no better than last time.',
+      'With Commissioner Pryce\'s top-card regulation off the door, the house string quartet has brought a game to the bar: a five-card hand wins if its highest card is its first or its third card. The first violin says those are the beats that matter.',
+      'If the highest rank turns up twice, one of them in either place is enough. The second violin mutters that nobody ever counts the second beat.',
     ],
     brief: 'Five-card hands. Pay out every hand whose highest card is its 1st or 3rd card (ties count).',
     handSize: 5,
@@ -997,8 +1145,8 @@ export const LEVELS = [
     title: 'One Deck',
     difficulty: 5,
     story: [
-      'The Owner\'s three sevens are back, and so is the note: a five-card hand with three or more sevens wins. But the auditors have the card room tonight, and the house has one deck for the floor.',
-      'Its shoe is bolted to the floor and deals that deck once, in new deck order. There are no other shoes. The note adds that the house is still not superstitious.',
+      'Clerks from the Gaming Commission have come in to certify the tables tonight. The three-sevens game from Seven Heaven stands — a five-card hand with three or more sevens wins — while the clerks allow only a single sealed pack on the floor.',
+      'Its shoe is bolted to the floorboards and deals that deck once, in new deck order. There are no other shoes. The house maintains that it is still not superstitious.',
     ],
     brief: 'Five-card hands. Pay out every hand with three or four 7s. No shoes: the only one is bolted down and deals one deck once, in new deck order (A♠ to K♠, A♦ to K♦, K♣ to A♣, K♥ to A♥).',
     handSize: 5,
@@ -1036,8 +1184,8 @@ export const LEVELS = [
     title: 'Penny Ante',
     difficulty: 5,
     story: [
-      'Old Thursday\'s pension has run out before the end of the month again, so tonight he plays penny ante: any card from the ace to the 4 wins.',
-      'At this table the ace counts low. The Owner\'s note says the house can afford it.',
+      'Long after the main floor winds down and the high-table croupiers hang up their aprons for the night, Old Thursday and the night-owl regulars keep Table 4\'s copper-chip game going on their own: single cards, and any card from the ace to the 4 wins.',
+      'Only the early-shift floor hands are still on duty, the ace counts low right below the 2, and nobody bets more than bus fare.',
     ],
     brief: 'Pay out every ace, 2, 3 and 4.',
     handSize: 1,
@@ -1058,8 +1206,8 @@ export const LEVELS = [
     title: 'Cut to the Ace',
     difficulty: 5,
     story: [
-      'Old Thursday has a new trick for the regulars, and the house is to finish it for him. A player shuffles a long hand, eight to twenty cards with the ace of spades somewhere among them, and the desk pays it back cut to the ace: the cards above the ace of spades lifted off, in the order they lie, and put under the rest.',
-      'Nothing else moves, and the cashier checks every card. A hand with the ace already on top is paid as it is. Old Thursday calls it a force; the Owner, who seals every note with that ace, calls it good manners.',
+      'Old Thursday has a parlour trick for the regulars, and asks the floor to finish it for him. A player shuffles a long hand, eight to twenty cards with the ace of spades somewhere among them, and the desk pays it back cut to the ace: the cards above the ace of spades lifted off, in the order they lie, and put under the rest.',
+      'Nothing else moves, and the cashier checks every card; a hand with the ace already on top is paid as it is. Thursday calls it a stage force, though for a man who only bets on hearts he squares up an ace of spades like an old friend.',
     ],
     brief: 'Hands of 8 to 20 cards, each with the A♠ in it. Pay out every hand cut to the A♠: the cards above it moved, in order, under the rest, so the A♠ is on top and the cards keep their order round the hand (card order checked). A hand with the A♠ on top is paid as it is.',
     handSize: [8, 20],
@@ -1092,7 +1240,7 @@ export const LEVELS = [
     // Where the players and desks stand is part of the puzzle: they can't be moved.
     boltDesks: true,
     story: [
-      'The wiring stays, and so does the rule: every player is paid at the desk diametrically opposite their seat. But the cousins have stopped playing in step. Tonight each of the three plays as many hands as they like, from none at all to six.',
+      'The bolted tables from Crossed Wires are back out, and so is the rule: every player is paid at the desk diametrically opposite their seat. But the cousins have stopped playing in step. Tonight each of the three plays as many hands as they like, from none at all to six.',
       'Each player still plays their own hands in their own order. The cousin at table B says he is only here for the view.',
     ],
     brief: 'Three players, hands of 1 to 3 cards, each playing a different number of hands (perhaps none). Pay out every hand at the desk diametrically opposite its player: A\'s at Z, B\'s at Y, C\'s at X.',
@@ -1178,14 +1326,14 @@ export const LEVELS = [
   },
   {
     id: 'dumbwaiter',
-    unlockAfter: ['one-deck', 'deja-vu'],
+    unlockAfter: ['one-deck', 'red-carpet', 'deja-vu'],
     title: 'Dumbwaiter',
     difficulty: 6,
     // The player and the desk may move within their own rooms, never across the wall.
     stayInRoom: true,
     story: [
-      'The auditors have taken over the main floor. The card tables have moved upstairs and the cash desk downstairs, and the two rooms have nothing in common but the old dumbwaiter, which the auditors have bolted into the wall.',
-      'It takes cards from any side and sends them down one card at a time, and it will not be adjusted. The Owner\'s note says every hand is still to be paid exactly as it was played, card for card, top card first.',
+      'Late after closing, you take the small brass key from the envelope up to the dusty office where the whole city still imagines "the Owner" brooding while you type his notes downstairs. Nobody has sat up there in thirty winters — beneath dust sheets stand a dry inkwell, a private card table from the room\'s first life, and the old dumbwaiter bolted into the wall above the downstairs cash desk.',
+      'It takes cards from any side and sends them down one card at a time, and its bolts have rusted solid. Every hand is still to be paid downstairs exactly as it was played upstairs, card for card, top card first.',
     ],
     brief: 'Hands of 1 to 5 cards. Pay out every hand as it was played (card order counts, top card first). The players and the desk are in two rooms joined only by a bolted Hand(1) that hands cards on one at a time, into the desk\'s room.',
     handSize: [1, 5],
@@ -1209,11 +1357,11 @@ export const LEVELS = [
   },
   {
     id: 'counting-up',
-    unlockAfter: 'deja-vu',
+    unlockAfter: ['deja-vu', 'penny-ante', 'cut-to-the-ace'],
     title: 'Counting Up',
     difficulty: 6,
     story: [
-      'Old Thursday is counting his way through the deck tonight. He pays the first five-card hand that holds a 2, then the first hand after that which holds a 3, then a 4, and so on up through the king to the ace.',
+      'Long after the penny players go home and the street outside goes quiet, Old Thursday lingers at Table 4, counting his way quietly through the deck as if testing how much your floor can keep straight. Pay the first five-card hand that holds a 2, then the first hand after that which holds a 3, then a 4, and so on up through the king to the ace.',
       'After the ace he starts again at 2. A hand only ever counts for the rank he is waiting for, however many others it holds.',
     ],
     brief: 'Five-card hands. Pay out the first hand holding a 2, then the next hand holding a 3, and so on up to the ace, then 2 again.',
@@ -1241,11 +1389,11 @@ export const LEVELS = [
   },
   {
     id: 'ceasefire',
-    unlockAfter: 'next-in-line',
+    unlockAfter: ['next-in-line', 'snap'],
     title: 'Ceasefire',
     difficulty: 6,
     story: [
-      'Commissioner Pryce has declared a week of peace on the city\'s card tables, and he means it: no War anywhere on the floor until next Tuesday. The War croupier has been given the week off on full pay, and has gone fishing.',
+      'Commissioner Pryce has declared a week of peace on the city\'s card tables, and he means it: no War anywhere on the floor for the week. The War croupier has been given the week off on full pay, and has gone fishing.',
       'To keep things calm, every table is dealt spades and nothing else: one suit of them (or part of one), shuffled, a card at a time. A card wins if it is higher than the card played just before it. The ace is low, and the first card of the night follows nothing and never wins.',
     ],
     brief: 'Single cards, all spades; no War croupier. Pay out every card higher than the card before it (aces low). The first card never pays.',
@@ -1269,7 +1417,7 @@ export const LEVELS = [
   },
   {
     id: 'three-in-a-row',
-    unlockAfter: ['next-in-line', 'deja-vu'],
+    unlockAfter: ['ceasefire', 'one-card-short', 'deja-vu'],
     title: 'Three in a Row',
     difficulty: 6,
     story: [
@@ -1300,12 +1448,12 @@ export const LEVELS = [
   },
   {
     id: 'in-between',
-    unlockAfter: ['low-kicker', 'one-deck'],
+    unlockAfter: ['low-kicker', 'one-deck', 'bookends'],
     title: 'In-Between',
     difficulty: 6,
     story: [
-      'Sal Vellani\'s uncle likes to bet the middle, and tonight he has brought In-Between from the casinos down the coast. Three players, one card each per deal: player B\'s card is always lower than player C\'s (the deal sees to it), and player A\'s card wins if it ranks strictly between them. A card that ties either of them loses, and aces are high.',
-      'The auditors have taken the War croupier\'s table away for the night, to count the chips under it, so there is no War croupier at all. The uncle says it is the quietest night the casino has had in years.',
+      'Enzo Vellani likes to bet the middle, and tonight he has brought In-Between from the casinos down the coast. Three players, one card each per deal: player B\'s card is always lower than player C\'s (the deal sees to it), and player A\'s card wins if it ranks strictly between them. A card that ties either of them loses, and aces are high.',
+      'The house carpenter has wheeled the War croupier\'s table into the side office to plane a warped leg, so tonight there is no War croupier at all. Enzo says it is the quietest evening the room has had all month.',
     ],
     brief: 'Three players, one card each per deal; B\'s card is always lower than C\'s. Pay out A\'s card when it ranks strictly between B\'s and C\'s (a tie with either loses; aces high). No War croupier.',
     handSize: 1,
@@ -1365,7 +1513,7 @@ export const LEVELS = [
   },
   {
     id: 'odds-and-evens',
-    unlockAfter: 'deja-vu',
+    unlockAfter: ['dumbwaiter', 'in-between'],
     title: 'Odds and Evens',
     difficulty: 6,
     story: [
@@ -1398,12 +1546,12 @@ export const LEVELS = [
   },
   {
     id: 'after-a-pair',
-    unlockAfter: 'small-pairs',
+    unlockAfter: ['small-pairs', 'top-of-the-heap'],
     title: 'After a Pair',
     difficulty: 6,
     story: [
       'Dmitri has a theory about streaks. A pair, he says, warms the table, so the hand after any hand holding a pair or better should win, whatever it holds itself.',
-      'Two pair, three of a kind and the rest all count as a pair or better. The first hand of the night follows nothing and never wins. Dmitri has a spreadsheet for this as well.',
+      'Two pair, three of a kind and the rest all count as a pair or better. The first hand of the night follows nothing and never wins. Dmitri has ruled a fresh column in his ledger for it.',
     ],
     brief: 'Five-card hands. Pay out every hand that comes straight after a hand holding a pair or better.',
     handSize: 5,
@@ -1429,11 +1577,11 @@ export const LEVELS = [
   },
   {
     id: 'two-by-two',
-    unlockAfter: 'two-pair',
+    unlockAfter: ['two-pair', 'split-pot'],
     title: 'Two by Two',
     difficulty: 6,
     story: [
-      'The rival casino\'s last big night ran until dawn, and its orchestra\'s brass section came over for breakfast. There are four of them, they say, so they would like four-card hands, and they would like Two Pair.',
+      'Ever since The Golden Palms threw its last big Saturday night, the four horn players from its hired orchestra have made a habit of dropping in after late gigs. There are four of them, they point out, so tonight they would like four-card hands, and they would like Two Pair.',
       'A four-card hand wins if it holds exactly two pairs. Three of a kind and four of a kind are too much of a good thing and pay nothing, and a single pair is not enough.',
     ],
     brief: 'Four-card hands. Pay out every hand with exactly two pair (not three of a kind or four of a kind).',
@@ -1512,12 +1660,12 @@ export const LEVELS = [
   },
   {
     id: 'crazy-eights',
-    unlockAfter: 'high-roller',
+    unlockAfter: ['high-roller', 'two-by-two'],
     title: 'Crazy Eights',
     difficulty: 6,
     story: [
-      'The rival\'s old owner has taught the staff his favourite game, and the mayor has heard about it. Single cards: a card wins if it matches the last card the house paid out, in rank or in suit. An 8 always wins. The first card of the night always wins, since there is nothing to match yet.',
-      'A card that doesn\'t match pays nothing and changes nothing: the next card still has to match the last card paid. After an 8 is paid, the next card must be another 8 or of that 8\'s suit. Nobody gets to call a new suit, the Owner\'s note says, whatever they do across the street.',
+      'Since The Golden Palms closed, its former owner has taken a Tuesday shift on your floor — and taught the staff his favourite parlour game, which the mayor has now caught wind of. Single cards: a card wins if it matches the last card the house paid out, in rank or in suit. An 8 always wins. The first card of the night always wins, since there is nothing to match yet.',
+      'A card that doesn\'t match pays nothing and changes nothing: the next card still has to match the last card paid. After an 8 is paid, the next card must be another 8 or of that 8\'s suit. Nobody gets to call a new suit, the house rules warn, whatever they used to allow down the street.',
     ],
     brief: 'Single cards. Pay out the first card, every 8, and every card that matches the last card paid in rank or suit (a card that isn\'t paid changes nothing).',
     handSize: 1,
@@ -1546,8 +1694,8 @@ export const LEVELS = [
     title: 'Perfect Pair',
     difficulty: 6,
     story: [
-      'The house has started dealing from a shoe of two decks shuffled together, and Sal Vellani was the first to notice what that means: a hand can hold the same card twice. He calls it a perfect pair, and the Owner has agreed to pay for it.',
-      'A perfect pair is two cards of the same rank and the same suit, two queens of hearts, say. A queen of hearts with a queen of diamonds is only an ordinary pair and pays nothing, however red it looks.',
+      'Now that you hold the title deed, you have put a permanent two-deck shoe on the high table, and Sal Vellani is quick to spot what that allows: a hand can hold the very same card twice. He calls it a perfect pair, and you agree to pay for it.',
+      'A perfect pair is two cards of the same rank and the same suit — two queens of hearts, say. A queen of hearts with a queen of diamonds is only an ordinary pair and pays nothing, however red it looks.',
     ],
     brief: 'Five-card hands from a two-deck shoe. Pay out every hand holding two identical cards (the same rank and the same suit). Cards of the same rank in different suits don\'t count.',
     handSize: 5,
@@ -1610,7 +1758,7 @@ export const LEVELS = [
     title: 'Night Off',
     difficulty: 6,
     story: [
-      'The suits croupier is back from the wedding, and now the croupier who checks for flushes has the night off. Sal Vellani\'s uncle has come back for his red flushes anyway: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
+      'The suits croupier is back from the wedding, and now the croupier who checks for flushes has the night off. Enzo Vellani has come back for his red flushes anyway: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
       'He has brought a slice of the wedding cake for the croupier who missed it, and is in no hurry.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts or diamonds, with no Flush croupier.',
@@ -1635,7 +1783,7 @@ export const LEVELS = [
     title: 'Skeleton Crew',
     difficulty: 6,
     story: [
-      'The croupiers who split hands by suit and check for flushes have both taken the night off, together, and the rest of the floor is covering for them. Sal Vellani\'s uncle has heard, and has come in with a simpler request: three-card hands, and the house pays any hand that is all hearts.',
+      'The croupiers who split hands by suit and check for flushes have both taken the night off, together, and the rest of the floor is covering for them. Enzo Vellani has heard, and has come in with a simpler request: three-card hands, and the house pays any hand that is all hearts.',
       'He has brought a get-well card for the absent croupiers, and everyone on the floor has signed it, twice.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts, with neither a Flush nor a Suits croupier.',
@@ -1661,8 +1809,8 @@ export const LEVELS = [
     title: 'No Kings',
     difficulty: 7,
     story: [
-      'The suits croupier and the flush croupier are off at a No Kings rally, and Sal Vellani\'s uncle is back for his red flushes, hearts and diamonds both: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
-      'In solidarity, the players have taken the kings out of their decks for the night. The uncle says it is the least he can do.',
+      'A minor royal from somewhere small and mountainous is addressing a riverfront banquet tonight, and the suits croupier and the flush croupier have gone down to picket the hotel with a "No Kings" banner. Enzo Vellani is back for his red flushes anyway, hearts and diamonds both: three-card hands, and the house pays any hand that is all hearts or all diamonds.',
+      'In solidarity with the picket line, the players have taken the kings out of their decks for the night. Enzo says his grandfather left the old country over a king, and it is the least he can do.',
     ],
     brief: 'Three-card hands, from decks with no kings. Pay out every flush in hearts or diamonds, with neither a Flush nor a Suits croupier.',
     handSize: 3,
@@ -1687,8 +1835,8 @@ export const LEVELS = [
     title: 'One Up',
     difficulty: 7,
     story: [
-      'Old Thursday has one trick left, and he insists it is the best one. You show him a card, and he produces the next card up in the same suit: a 7 of clubs for a 6 of clubs, the ace for the king.',
-      'The house pays out his card and keeps yours. Nobody has ever caught him doing it.',
+      'Old Thursday flexes his stiff fingers and offers one last sleight from his younger days. You lay down a single card, and he produces the next card up in the same suit: a 7 of clubs for a 6 of clubs, the ace for the king.',
+      'The house pays out its own copy of his card and keeps yours. His wrists aren\'t what they were thirty years ago, he admits, watching your floor match him without a tremor.',
     ],
     brief: 'Single cards. For every card, pay out the next card up in the same suit (a house card; after the king comes the ace).',
     handSize: 1,
@@ -1710,8 +1858,8 @@ export const LEVELS = [
     title: 'Twenty-One Card Trick',
     difficulty: 7,
     story: [
-      'Old Thursday said One Up was his last trick. This one, he says, doesn\'t count: it is older than he is. Two players sit down for it, one deal at a time. The first plays him twenty-one cards; the second, the spectator, plays a single card from a deck of their own, a copy of one of those twenty-one: the card the spectator has chosen.',
-      'Old Thursday hands the twenty-one back as one stack, and the chosen card is always the eleventh from the top, with ten cards above it and ten below. The house pays out the stack, with the chosen card in it once. Nobody has ever asked what order the other twenty are in.',
+      'Old Thursday said One Up was his last sleight. This one, he says softly, is no sleight at all — it was the first piece of card arithmetic he ever worked behind a bar, long before the river syndicates knew his name. Two players sit down, one deal at a time: the first plays twenty-one cards; the second, the spectator, plays a single card from a deck of their own, a copy of one of those twenty-one — the chosen card.',
+      'Thursday hands the twenty-one back as one stack with the chosen card eleventh from the top, ten cards above it and ten below. Pay out the stack with the chosen card in it once; the other twenty may lie in any order.',
     ],
     brief: 'Two players, one deal at a time: player A plays 21 cards, player B one card, a copy of one of A\'s. Pay out one hand of 21 cards: A\'s cards, with the card B played 11th from the top (the chosen card once; the other 20 in any order).',
     handSize: [1, 21],
@@ -1750,8 +1898,34 @@ export const LEVELS = [
     }),
   },
   {
+    id: 'odd-money',
+    unlockAfter: 'even-money',
+    title: 'Odd Money',
+    difficulty: 7,
+    story: [
+      'Never one to leave Dmitri\'s even-money ledger unanswered, Sal Vellani takes the other side of the book tonight and bets on the odd cards — ace, 3, 5, 7, 9, jack and king.',
+      'The croupier who checks for runs has the night off, and Sal has brought all three of his gold watches and intends to wait.',
+    ],
+    brief: 'Pay out every odd card (A 3 5 7 9 J K), with no Straight croupier.',
+    handSize: 1,
+    floor: floorOf(hexRange(4), OM),
+    fixed: OM,
+    croupiers: paletteThrough('kind').filter((c) => c !== 'straight'),
+    specialCards: ['?', '??', '$', '$$'],
+    pays: (h) => rankValue(h[0]) % 2 === 1,
+    tests: makeTests({
+      handSize: 1, handsPerTest: 26,
+      fixed: [
+        suitRun('S'),
+        one('AH AD 2H 3H 4H 5H 6H 7H 8H 9H TH JH QH KH QC KC'),
+        one('AC 3D 5C 7H 9S JD KH 2S 4D 6C 8H TS QD AS'),
+      ],
+      nRandom: 4, seed: 211,
+    }),
+  },
+  {
     id: 'round-the-clock',
-    unlockAfter: 'counting-up',
+    unlockAfter: ['counting-up', 'three-in-a-row', 'rising'],
     title: 'Round the Clock',
     difficulty: 7,
     story: [
@@ -1791,7 +1965,7 @@ export const LEVELS = [
   },
   {
     id: 'running-count',
-    unlockAfter: ['ace-count', 'hot-streak'],
+    unlockAfter: ['ace-count', 'hot-streak', 'checkerboard'],
     title: 'Running Count',
     difficulty: 7,
     story: [
@@ -1821,11 +1995,11 @@ export const LEVELS = [
   },
   {
     id: 'counterfeit',
-    unlockAfter: 'perfect-pair',
+    unlockAfter: ['perfect-pair', 'odds-and-evens', 'crazy-eights'],
     title: 'Counterfeit',
     difficulty: 7,
     story: [
-      'The Kessler crew have looked hard at the new two-deck shoe and decided that the second of any two identical cards must be a forgery. They want a reward every time one turns up, and the Owner, who likes to be seen taking forgery seriously, has agreed.',
+      'The Kessler crew have looked hard at your two-deck shoe and decided that the second of any two identical cards must be a forgery. They want a bounty every time one turns up, and since taking forgery seriously is good for house discipline, you oblige them.',
       'Single cards all night. A card is a counterfeit if the very same card, rank and suit, has already been played tonight, however long ago; the first copy is genuine and pays nothing. Another card of the same rank in a different suit is no forgery.',
     ],
     brief: 'Single cards from a two-deck shoe. Pay out every card identical to one already played tonight (the same rank and the same suit): the second copy of a card pays, the first never does.',
@@ -1852,12 +2026,12 @@ export const LEVELS = [
   },
   {
     id: 'rank-and-file',
-    unlockAfter: 'change-of-heart',
+    unlockAfter: ['change-of-heart', 'after-a-pair', 'odd-money'],
     title: 'Rank and File',
     difficulty: 8,
     story: [
-      'Dmitri has been asked to look over the house\'s paperwork, and he has views on it. Tonight every five-card hand is paid back, all five cards of it, but in order: the lowest rank on top, down to the highest at the bottom.',
-      'Nobody could agree whether an ace files above the 2 or below the king, and the argument got loud enough that the aces have been taken out of the decks for the night. Where two cards share a rank, the spade goes first, then the diamond, the club and the heart. Dmitri says a hand in order is a hand he can file.',
+      'Dmitri has volunteered to balance the house\'s monthly books, ruling fresh columns in that neat, unmistakable copperplate of his. Tonight every five-card hand is paid back, all five cards of it, filed in strict order: the lowest rank on top, down to the highest at the bottom.',
+      'Nobody could agree whether an ace files above the 2 or below the king, and the argument got loud enough that the aces have been taken out of the decks for the night. Where two cards share a rank, the spade goes first, then the diamond, the club and the heart. Dmitri says a hand in order is a hand you can balance to the penny.',
     ],
     brief: 'Five-card hands, from decks with no aces. Pay out every hand with its cards in rank order, lowest on top: 2 3 ... 10 J Q K. Cards of the same rank go spade, diamond, club, heart. (Order counts.)',
     handSize: 5,
@@ -1889,11 +2063,11 @@ export const LEVELS = [
   },
   {
     id: 'head-count',
-    unlockAfter: 'rest-of-the-deck',
+    unlockAfter: ['rest-of-the-deck', 'royalty', 'no-kings'],
     title: 'Head Count',
     difficulty: 8,
     story: [
-      'Commissioner Pryce has a new regulation, and this one he wrote himself. A hand of one to six cards wins if its top card says how many cards it holds: an ace on a hand of one, a 4 on a hand of four.',
+      'Commissioner Pryce has a new pet rule for his table, and this one he wrote himself. A hand of one to six cards wins if its top card says how many cards it holds: an ace on a hand of one, a 4 on a hand of four.',
       'He calls it honest labelling. A king on top never wins, since nobody holds thirteen cards, and nor does an ace on anything but a single card.',
     ],
     brief: 'Hands of 1 to 6 cards. Pay out every hand whose top card\'s rank is the number of cards in it (ace = 1).',
@@ -1918,7 +2092,7 @@ export const LEVELS = [
   },
   {
     id: 'mirror-image',
-    unlockAfter: ['crossed-wires', 'deja-vu'],
+    unlockAfter: ['uneven-tables', 'pot-luck'],
     title: 'Mirror Image',
     difficulty: 8,
     story: [
@@ -1951,8 +2125,8 @@ export const LEVELS = [
     title: 'Casino Numbers',
     difficulty: 8,
     story: [
-      'The Owner has a new way of counting, and it has no zero in it: nobody at the Stacked Deck has ever been paid nothing. The digits are the cards, ace to king, so a jack is eleven and a king thirteen; fourteen is an ace and an ace, twenty-six an ace and a king, and twenty-seven a two and an ace.',
-      'Tonight two players each play one spade, ace to king, per deal, and the house pays the total in casino numbers, in its own spades, the leading digit on top. Dmitri is converting his spreadsheet, and has asked for a bigger one.',
+      'Behind the locked cage after hours, Dmitri finally introduces himself properly: retired actuary to the blind bank trust that held your father\'s room, and the one man at the bank who ever knew the office upstairs was empty. The house\'s original way of counting has no zero in it — nobody at The Stacked Deck was ever paid nothing. The digits are the cards, ace to king, so a jack is eleven and a king thirteen; fourteen is an ace and an ace, twenty-six an ace and a king, and twenty-seven a two and an ace.',
+      'Tonight two players each play one spade, ace to king, per deal, and the house pays the total in casino numbers, in its own spades, the leading digit on top. Dmitri watches your floor add without an abacus or wire in sight, and opens a fresh ledger.',
     ],
     brief: 'Two players, one spade each per deal, ace (1) to king (13). Pay the sum in casino numbers, house spades with the leading digit on top: 2 to 13 as one card (13 is the king), 14 to 26 as the ace on top of the card for the rest (14 is A♠ A♠, 26 is A♠ K♠).',
     handSize: 1,
@@ -1980,8 +2154,8 @@ export const LEVELS = [
     title: 'Every Twenty-One',
     difficulty: 7,
     story: [
-      'Word has got out that the Owner means to bring blackjack to the Stacked Deck, and Dmitri has started practising. Tonight the players hand over one card at a time, of any suit, and he keeps the night\'s running total the blackjack way: number cards count their face value, and jacks, queens and kings ten. An ace counts one; Dmitri says he will think about elevens when the tables open.',
-      'Each time the total reaches or passes another twenty-one (twenty-one, forty-two, sixty-three and so on), the house pays out the card that took it there. Nothing is ever taken off the total: a king that takes it from nineteen to twenty-nine is paid, and the next card counts on from twenty-nine. Dmitri has a column for this.',
+      'Keeping up the upstairs act, you type a fresh violet-ribbon notice announcing that "the Owner" means to bring full blackjack to The Stacked Deck, and Dmitri has started drilling the floor. Tonight the players hand over one card at a time, of any suit, and he keeps the night\'s running total the blackjack way: number cards count their face value, and jacks, queens and kings ten. An ace counts one; Dmitri says he will think about elevens when the tables open.',
+      'Each time the total reaches or passes another twenty-one (twenty-one, forty-two, sixty-three and so on), the house pays out the card that took it there. Nothing is ever taken off the total: a king that takes it from nineteen to twenty-nine is paid, and the next card counts on from twenty-nine.',
     ],
     brief: 'Single cards of any suit, counted as in blackjack: 2 to 10 their face value, J, Q and K 10, an ace 1. Keep the night\'s running total, and pay out each card that brings it to or past the next multiple of 21 (21, 42, 63, ...). The total is never reset.',
     handSize: 1,
@@ -2015,8 +2189,8 @@ export const LEVELS = [
     title: 'Hit Me',
     difficulty: 8,
     story: [
-      'Blackjack has arrived at the Stacked Deck, rewritten in the house style: there is no dealer to beat. Each player takes two to five cards, and the house pays out every hand that doesn\'t go over twenty-one.',
-      'Number cards count their face value and jacks, queens and kings ten. An ace counts one or eleven, whichever the player likes. Sal Vellani asked for five aces; the Owner pointed out that the house deck has four.',
+      'Blackjack has arrived at The Stacked Deck, rewritten in the house style: there is no dealer to beat. Each player takes two to five cards, and the house pays out every hand that doesn\'t go over twenty-one.',
+      'Number cards count their face value and jacks, queens and kings ten. An ace counts one or eleven, whichever the player likes. Sal Vellani asked you for five aces; you pointed out politely that a house deck holds four.',
     ],
     brief: 'Hands of 2 to 5 cards. Pay out every hand whose total is 21 or less: number cards count their face value, jacks, queens and kings 10, and an ace 1 or 11 as the player likes.',
     handSize: [2, 5],
@@ -2047,8 +2221,8 @@ export const LEVELS = [
     title: 'Punto Banco',
     difficulty: 8,
     story: [
-      'Blackjack has gone down so well that Sal Vellani has talked the Owner into a second game from out of town: baccarat, played the house way, with no banker and no third card. Each hand is two cards, and it is worth only the last digit of its total. An ace counts one, 2 to 9 their face value, and tens and picture cards nothing.',
-      'So a 7 and an 8 make fifteen and are worth 5, two 9s are worth 8, and a king with a queen is worth nothing at all. The house pays every natural: a hand worth 8 or 9. Dmitri has been asked to keep the score and refuses to touch a game that throws its tens away; Sal has bought a tie for it.',
+      'Blackjack has gone down so well that Sal Vellani has talked you into a second game from down the coast: baccarat, played the house way, with no banker and no third card. Each hand is two cards, and it is worth only the last digit of its total. An ace counts one, 2 to 9 their face value, and tens and picture cards nothing.',
+      'So a 7 and an 8 make fifteen and are worth 5, two 9s are worth 8, and a king with a queen is worth nothing at all. The house pays every natural: a hand worth 8 or 9. Dmitri refuses on principle to touch a game that throws its tens away; Sal has bought a silk tie for it.',
     ],
     brief: 'Two-card hands. A hand is worth the units digit of its total, an ace counting 1, 2 to 9 their face value, and 10, J, Q and K nothing (9 and 9 make 18, worth 8). Pay out every natural: a hand worth 8 or 9.',
     handSize: 2,
@@ -2075,7 +2249,7 @@ export const LEVELS = [
   },
   {
     id: 'split-the-difference',
-    unlockAfter: 'casino-numbers',
+    unlockAfter: ['casino-numbers', 'running-count', 'counterfeit'],
     title: 'Split the Difference',
     difficulty: 8,
     story: [
@@ -2106,7 +2280,7 @@ export const LEVELS = [
   },
   {
     id: 'last-in-first-out',
-    unlockAfter: ['three-apart', 'rest-of-the-deck'],
+    unlockAfter: ['three-apart', 'head-count', 'rank-and-file'],
     title: 'Last In, First Out',
     difficulty: 9,
     story: [
@@ -2134,53 +2308,13 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'first-sighting',
-    unlockAfter: 'four-of-a-kind',
-    title: 'First Sighting',
-    difficulty: 9,
-    story: [
-      'The mayor has taken up birdwatching, and brought the habit to the tables. Tonight he plays two-card hands from the big shoe, and the house pays a hand the first time its two ranks are seen together tonight. After that, that combination is old news.',
-      'Suits don\'t count, and neither does the order: a 7 with an 8 is the same sighting as an 8 with a 7, whatever their suits. A pair is a combination of its own, so the first 7-7 of the night is paid, and so is the first 7-8. The mayor keeps the tally on a napkin, and has already ordered a second napkin.',
-    ],
-    brief: 'Two-card hands. Pay out every hand whose two ranks (suits and order don\'t matter; a pair counts as its own combination) haven\'t been played together in an earlier hand tonight.',
-    handSize: 2,
-    floor: floorOf(hexRect(-3, 6, -8, 7), FS),
-    fixed: FS,
-    croupiers: paletteThrough('hand'),
-    warRules: ALL,
-    specialCards: ['?', '??', '$', '$$'],
-    pays: firstSighting,
-    tests: dealtTests({
-      deal: (rand, n) => sightingDeals(rand, n, 12),
-      // (Tests are kept to 14 hands or fewer: a machine's scan takes longer
-      // as the night goes on, and after the last hand nothing is dealt or
-      // paid for several scans, which must stay well inside STALL_ROUNDS.)
-      fixed: [
-        // each edge case: reversed, pairs, a shared rank, aces at both ends
-        ['7S 8D', '8C 7H', '7D 7C', '7H 7S', '8S 8H', 'AS KD', 'KC AH', 'AD 2S', '2H AC', 'AH AD', 'KS QD', 'QC KH', 'QS QD'],
-        ['JS QH', 'QC JD', '3S 4D', '4C 5H', '3H 5S', '5D 3C', '9S 9D', 'TS 9H', '9C TD', '2S 2D', '2C 2H', '6S 4D', '4H 6C'],
-        // seven new hands back to back, then seven repeats back to back
-        ['AS 2D', '3C 4H', '5S 6D', '7C 8H', '9S TD', 'JC QH', 'KS AD', '2H AC', '4D 3S', '6H 5C', '8D 7S', 'TS 9H',
-          'QD JS', 'AH KC'],
-        // new and repeated hands alternating, repeats straight after
-        ['AS 2D', '2C AH', '3S 3D', '3H 3C', '4S 9D', '9C 4H', 'KS KD', 'KH KC', 'QS JD', 'JC QH', '5S 6D', '5H 6C',
-          '2S 3D', 'AD 2H'],
-        // a hand repeated long after, among hands sharing one of its ranks
-        ['QS 7D', 'QH QC', '7S 7H', 'QD 8S', '6C 7C', 'KS QC', '7D AS', '2H QS', '7H 3C', 'QC 9D', '4S 7S', 'JH QD',
-          'QD 7C', '7H 7D'],
-        ['5C 5D'],
-      ],
-      nRandom: 4, seed: 190,
-    }),
-  },
-  {
     id: 'times-tables',
-    unlockAfter: 'casino-numbers',
+    unlockAfter: ['punto-banco', 'split-the-difference'],
     title: 'Times Tables',
     difficulty: 9,
     story: [
-      'Dmitri has found the multiplication sheet. Tonight two players each play one spade per deal, ace to king, and the house pays the product in casino numbers, in its own spades, the leading digit on top: one card up to thirteen, two from fourteen (an ace and an ace) all the way to a hundred and sixty-nine (a queen and a king).',
-      'The Owner asked why the house pays more for a king and a queen than for a king and an ace. Dmitri said it was a long story; the Owner said to keep it short.',
+      'Having put your floor through addition and subtraction, Dmitri moves on to multiplication, testing just how far a room of single-move croupiers can reach. Tonight two players each play one spade per deal, ace to king, and the house pays the product in casino numbers, in its own spades, the leading digit on top: one card up to thirteen, two from fourteen (an ace and an ace) all the way to a hundred and sixty-nine (a queen and a king).',
+      'Sal Vellani asked why the house pays so much more for a king and a queen than for a king and an ace. Dmitri offered a twenty-minute proof; you told him to keep it short.',
     ],
     brief: 'Two players, one spade each per deal, ace (1) to king (13). Pay the product in casino numbers, house spades with the leading digit on top: 1 to 13 as one card (13 is the king), 14 and up as two (14 is A♠ A♠, 26 is A♠ K♠, 169 is Q♠ K♠).',
     handSize: 1,
@@ -2199,6 +2333,36 @@ export const LEVELS = [
         one('4S 3S JS 2S 2S 6S TS 7S'),
       ],
       nRandom: 4, seed: 185,
+    }),
+  },
+  {
+    id: 'twice-shy',
+    unlockAfter: 'mirror-image',
+    title: 'Twice Shy',
+    difficulty: 9,
+    story: [
+      'The Marchetti twins have each brought a deck of their own again, and you see no reason for the house to pay twice for the same card. Tonight the twins play five-card hands side by side, one each per deal, and every hand is paid out, less any card that turns up more than once over the whole night.',
+      'Both copies of such a card go to the house, whichever twin played them and however many deals apart. A hand that loses all five pays nothing. The twins call it double jeopardy; you call it housekeeping.',
+    ],
+    brief: 'Two players, five-card hands, one each per deal, each from their own deck. Pay out every hand without the cards played more than once tonight (by either player, in any hand); a hand with nothing left pays nothing.',
+    handSize: 5,
+    floor: floorOf(hexRect(0, 8, -8, 11), H5),
+    fixed: H5,
+    croupiers: paletteThrough('hand'),
+    warRules: ALL,
+    specialCards: ['?', '??', '$', '$$'],
+    expected: onceOnly,
+    tests: dealtTests({
+      deal: (rand, n) => twoDeckDeals(rand, n, 4),
+      fixed: [
+        ['AS 2S 3S 4S 5S', '5S 4S 3S 2S AS', 'KD QD JD TD 9D', 'KD QH 7C 2D 9D', '7S 7D 7C 7H 8S', '3C 4H 5D 6S 2C'],
+        // cards played again deals later
+        ['2H 3H 4H 5H 6H', 'JS QS KS AC 2C', '7H 8H 9H TH JH', '9C TC JC QC KC', 'AD 2D 3D 4D 5D', '6H 2H AD 6D 7D',
+          '6C 7C 8C 9S TS', 'JH 8D 5C 4C 3C'],
+        // nothing in common: every hand is paid whole
+        ['AS KH 2D QC 3S', 'JH 4D TC 5S 9H'],
+      ],
+      nRandom: 4, seed: 182,
     }),
   },
   {
@@ -2239,7 +2403,7 @@ export const LEVELS = [
     title: 'Follow Suit',
     difficulty: 9,
     story: [
-      'Sal Vellani\'s uncle has brought the family\'s card game across the river. Four players, one card each per trick, and player A leads every trick. The trick goes to the highest card of the suit A led. A card of any other suit never wins it, however high it is: the uncle\'s king of spades on a heart lead has cost him forty years of tricks, and he is still not ready to talk about it.',
+      'Enzo Vellani has brought the family\'s Sunday trick-taking game across the river. Four players, one card each per trick, and player A leads every trick. The trick goes to the highest card of the suit A led. A card of any other suit never wins it, however high it is: Enzo\'s king of spades on a heart lead has cost him forty years of tricks, and he is still not ready to talk about it.',
       'The family has played without aces since a wedding where nobody could agree whether they were high or low, so the decks have none: the 2 is low and the king high. Each player has a desk of their own: A at X, B at Y, C at Z and D at W. The house pays the trick\'s four cards, as one hand, at its winner\'s desk. A night is one deck, twelve tricks at most.',
     ],
     brief: 'Four players, one card each per trick, from decks with no aces; A leads every trick. Pay the trick\'s four cards as one hand at the desk of its winner (A\'s at X, B\'s at Y, C\'s at Z, D\'s at W): the highest card of the suit A led (2 low, king high). Cards of other suits never win.',
@@ -2264,43 +2428,53 @@ export const LEVELS = [
     }),
   },
   {
-    id: 'twice-shy',
-    unlockAfter: 'mirror-image',
-    title: 'Twice Shy',
+    id: 'first-sighting',
+    unlockAfter: ['last-in-first-out', 'round-the-clock'],
+    title: 'First Sighting',
     difficulty: 10,
     story: [
-      'The Marchetti twins have each brought a deck of their own again, and the Owner is tired of paying twice for the same card. Tonight the twins play five-card hands side by side, one each per deal, and every hand is paid out, less any card that turns up more than once over the whole night.',
-      'Both copies of such a card go to the house, whichever twin played them and however many deals apart. A hand that loses all five pays nothing. The twins call it double jeopardy; the Owner calls it bookkeeping.',
+      'The mayor has taken up birdwatching, and brought the habit to the tables. Tonight he plays two-card hands from the big shoe, and the house pays a hand the first time its two ranks are seen together tonight. After that, that combination is old news.',
+      'Suits don\'t count, and neither does the order: a 7 with an 8 is the same sighting as an 8 with a 7, whatever their suits. A pair is a combination of its own, so the first 7-7 of the night is paid, and so is the first 7-8. The mayor keeps the tally on a napkin, and has already ordered a second napkin.',
     ],
-    brief: 'Two players, five-card hands, one each per deal, each from their own deck. Pay out every hand without the cards played more than once tonight (by either player, in any hand); a hand with nothing left pays nothing.',
-    handSize: 5,
-    floor: floorOf(hexRect(0, 8, -8, 11), H5),
-    fixed: H5,
+    brief: 'Two-card hands. Pay out every hand whose two ranks (suits and order don\'t matter; a pair counts as its own combination) haven\'t been played together in an earlier hand tonight.',
+    handSize: 2,
+    floor: floorOf(hexRect(-3, 6, -8, 7), FS),
+    fixed: FS,
     croupiers: paletteThrough('hand'),
     warRules: ALL,
     specialCards: ['?', '??', '$', '$$'],
-    expected: onceOnly,
+    pays: firstSighting,
     tests: dealtTests({
-      deal: (rand, n) => twoDeckDeals(rand, n, 4),
+      deal: (rand, n) => sightingDeals(rand, n, 12),
+      // (Tests are kept to 14 hands or fewer: a machine's scan takes longer
+      // as the night goes on, and after the last hand nothing is dealt or
+      // paid for several scans, which must stay well inside STALL_ROUNDS.)
       fixed: [
-        ['AS 2S 3S 4S 5S', '5S 4S 3S 2S AS', 'KD QD JD TD 9D', 'KD QH 7C 2D 9D', '7S 7D 7C 7H 8S', '3C 4H 5D 6S 2C'],
-        // cards played again deals later
-        ['2H 3H 4H 5H 6H', 'JS QS KS AC 2C', '7H 8H 9H TH JH', '9C TC JC QC KC', 'AD 2D 3D 4D 5D', '6H 2H AD 6D 7D',
-          '6C 7C 8C 9S TS', 'JH 8D 5C 4C 3C'],
-        // nothing in common: every hand is paid whole
-        ['AS KH 2D QC 3S', 'JH 4D TC 5S 9H'],
+        // each edge case: reversed, pairs, a shared rank, aces at both ends
+        ['7S 8D', '8C 7H', '7D 7C', '7H 7S', '8S 8H', 'AS KD', 'KC AH', 'AD 2S', '2H AC', 'AH AD', 'KS QD', 'QC KH', 'QS QD'],
+        ['JS QH', 'QC JD', '3S 4D', '4C 5H', '3H 5S', '5D 3C', '9S 9D', 'TS 9H', '9C TD', '2S 2D', '2C 2H', '6S 4D', '4H 6C'],
+        // seven new hands back to back, then seven repeats back to back
+        ['AS 2D', '3C 4H', '5S 6D', '7C 8H', '9S TD', 'JC QH', 'KS AD', '2H AC', '4D 3S', '6H 5C', '8D 7S', 'TS 9H',
+          'QD JS', 'AH KC'],
+        // new and repeated hands alternating, repeats straight after
+        ['AS 2D', '2C AH', '3S 3D', '3H 3C', '4S 9D', '9C 4H', 'KS KD', 'KH KC', 'QS JD', 'JC QH', '5S 6D', '5H 6C',
+          '2S 3D', 'AD 2H'],
+        // a hand repeated long after, among hands sharing one of its ranks
+        ['QS 7D', 'QH QC', '7S 7H', 'QD 8S', '6C 7C', 'KS QC', '7D AS', '2H QS', '7H 3C', 'QC 9D', '4S 7S', 'JH QD',
+          'QD 7C', '7H 7D'],
+        ['5C 5D'],
       ],
-      nRandom: 4, seed: 182,
+      nRandom: 4, seed: 190,
     }),
   },
   {
     id: 'carry-the-one',
-    unlockAfter: 'times-tables',
+    unlockAfter: ['times-tables', 'twice-shy', 'follow-suit'],
     title: 'Carry the One',
     difficulty: 10,
     story: [
-      'Dmitri\'s spreadsheet now has two columns, and so do the players: tonight each of them plays a two-digit casino number per deal, the leading digit a club on top of the units digit, a spade. That is fourteen (an ace and an ace) up to a hundred and eighty-two (a king and a king).',
-      'The house pays the total in casino numbers, in its own spades, the leading digit on top. The biggest totals take three cards, which the Owner has decided to be proud of.',
+      'Dmitri\'s casino-numbers ledger has grown to two digits per player: tonight each of them plays a two-digit casino number per deal, the leading digit a club on top of the units digit, a spade. That is fourteen (an ace and an ace) up to a hundred and eighty-two (a king and a king).',
+      'The house pays the total in casino numbers, in its own spades, the leading digit on top. The biggest totals take three cards, and even Old Thursday leans over from Table 4 to watch the carries land.',
     ],
     brief: 'Two players, two-card hands, one each per deal: a two-digit casino number, the leading digit a club on top of the units digit, a spade (A♣ A♠ is 14, K♣ K♠ is 182). Pay the sum in casino numbers, house spades with the leading digit on top: 28 is 2♠ 2♠, 182 is K♠ K♠, and from 183 (A♠ A♠ A♠) it takes three cards, up to 364 (2♠ A♠ K♠).',
     handSize: 2,
@@ -2320,6 +2494,74 @@ export const LEVELS = [
         ['5C 7S', '6C 7S', '2C 3S', 'JC 4S', 'AC KS', 'KC AS'],
       ],
       nRandom: 4, seed: 186,
+    }),
+  },
+  {
+    id: 'turing-machine',
+    unlockAfter: 'carry-the-one',
+    title: 'Turing Machine',
+    difficulty: 10,
+    story: [
+      'Dmitri arrives before opening with a dog-eared monograph under his arm. It describes a machine that needs no wires, gears or silicon — nothing at all except a pencil, an eraser and a strip of paper as long as you like. It reads one square at a time, looks up the rule for what it sees, writes, and steps left or right. Anything his ledgers can work out, he says quietly, a room of honest single-move croupiers can work out too.',
+      'Tonight he and Old Thursday sit side by side like old partners: Dmitri deals the program, borrowing a joker from the cage to mark where to stop, and Thursday deals the paper tape. You ask what happens if a program never stops; Dmitri promises to deal only programs that do.',
+    ],
+    brief: 'Two players, one hand each: a program, then a tape. The tape is a row of cells, the top card leftmost, each an ace (A♣, A♦, A♥ or A♠); every cell beyond either end starts at A♣. The machine starts in state A with its head on the top card. The program is a list of rules of three cards each: read, write, move. Read\'s rank is a state (A to K) and its suit the suit under the head; write is an ace (A♣, A♦, A♥ or A♠) written into that cell; move is a playing card (♣ or ♠ moves the head one cell right, ♦ or ♥ left, and its rank is the next state) or ? to halt instead. Each step uses the one rule matching the state and the cell under the head (there is always one), and every program halts. Pay the final tape as one hand, the leftmost cell on top: every cell the tape started with or the head visited.',
+    handSize: [1, 48],
+    decks: 8,
+    playerSpecials: ['?'],
+    floor: floorOf(hexRect(-9, 9, -20, 20), TM),
+    fixed: TM,
+    croupiers: paletteThrough('hand'),
+    warRules: ALL,
+    specialCards: ['?', '??', '$', '$$'],
+    // A step takes the reference about 150-250 rounds and a program up to 40
+    // steps, with nothing paid until the machine halts.
+    stallRounds: 20000,
+    expected: ([p, t]) => [runTM(p, t).tape],
+    ordered: true,
+    tests: dealtTests({
+      deal: (rand, n) => turingDeals(rand, n),
+      fixed: [
+        [TM_INC, 'AS AS AS'], // carries right in state A past the end onto an A♣ cell
+        [TM_INC, 'AC'], // halts on the first step
+        [TM_INC, 'AS AS AC AS'],
+        [TM_FOUR, 'AS AH AD'], // all four ace suits
+        [TM_FOUR, 'AS AS'], // carries past the end writing A♦
+        [TM_SWEEP, 'AH AD'], // left past the start onto A♣ cells; states 2, K, Q, J, 10
+        [TM_BB3, 'AC'],
+        [TM_ADD, 'AS AS AC AS AS AS'],
+      ],
+      nRandom: 5, seed: 191,
+    }),
+  },
+  {
+    id: 'solitaire',
+    unlockAfter: ['twenty-one-card-trick', 'first-sighting', 'turing-machine'],
+    title: 'Solitaire',
+    difficulty: 10,
+    story: [
+      'Now that your floor can count, remember and compute anything put before it, Dmitri unlocks his bank satchel after closing and hands you the last packet sealed in his vault: three pages of scrambled letters that read as nonsense, and no key. "Your father said he left the only key with you," Dmitri says quietly, "and told you never to shuffle it." You reach into your coat and unwrap the worn fifty-two-card deck you have carried since that rainy Tuesday night. Across the quiet room, Table 4 sits empty save for a single seven of hearts left face up on the baize. It is Solitaire — a cipher built for a coat pocket of playing cards, leaving no codebook to steal and no machine to tap, though tired hands cannot run fifty-four cards through hundreds of cuts without a slip.',
+      'Tonight one player plays the key, the whole deck at once, then the message, a card at a time. The house puts its two jokers under the key, the monochrome joker first, and pays back the plain message a letter at a time in its own cards: clubs (A to M) and diamonds (N to Z) for capitals, hearts (a to m) and spades (n to z) for small letters. The night is over when the letters stop coming.',
+    ],
+    brief: 'One player. The first hand is the key, a deck of 52 cards; the house puts ? and then ?? under it (54 cards, top first). Every later hand is one card, a letter of the message. A card\'s value is its rank (ace 1 to king 13), plus 13 for diamonds, 26 for hearts, 39 for spades (A♣ is 1, K♠ 52); a joker is 53. Values 1 to 26 are the capital letters A to Z (A♣ to K♣ are A to M, A♦ to K♦ N to Z), and 27 to 52 are the small letters a to z (A♥ to K♥ are a to m, A♠ to K♠ n to z). For each letter, step the key deck: move ? one card down, then ?? two (a joker moving down from the bottom card goes under the top card instead); swap the cards above the upper joker with the cards below the lower one; then, unless the bottom card is a joker, move as many cards as its value from the top to just above the bottom card. Count down as many cards as the top card\'s value (53 for a joker), counting the top card first: the card after them is the output. If it is a joker, step again. Pay the house card for the message card\'s value minus the output\'s value, round the 52 letters (A minus A is z, K♠). One card a letter, in order.',
+    handSize: [1, 52],
+    floor: floorOf(hexRect(-21, 20, -51, 52), SOL),
+    fixed: SOL,
+    croupiers: paletteThrough('hand'),
+    warRules: ALL,
+    specialCards: ['?', '??', '$', '$$'],
+    letters: 52,
+    sealed: true,
+    // A step takes the reference about 240 rounds and a letter that waits
+    // for a joker output two steps: the usual 1000 would leave a player's
+    // machine little room to be slower.
+    stallRounds: 5000,
+    expected: (inputs) => solDecrypt(inputs[0], inputs.slice(1).map((h) => h[0])).map((c) => [c]),
+    inOrder: true,
+    tests: dealtTests({
+      deal: (rand, n) => solitaireDeals(rand, n),
+      fixed: SOL_FIXED,
+      nRandom: 3, seed: 187,
     }),
   },
 ];
@@ -2365,6 +2607,7 @@ const PAR = {
   'no-kings': { croupiers: 13, rounds: 118 },
   'one-up': { croupiers: 16, rounds: 4076 },
   'twenty-one-card-trick': { croupiers: 14, rounds: 290 },
+  'odd-money': { croupiers: 18, rounds: 228 },
   'round-the-clock': { croupiers: 20, rounds: 3551 },
   'running-count': { croupiers: 22, rounds: 680 },
   'counterfeit': { croupiers: 25, rounds: 496 },
@@ -2377,12 +2620,14 @@ const PAR = {
   'punto-banco': { croupiers: 24, rounds: 2645 },
   'split-the-difference': { croupiers: 28, rounds: 1504 },
   'last-in-first-out': { croupiers: 20, rounds: 835 },
-  'first-sighting': { croupiers: 29, rounds: 6042 },
   'times-tables': { croupiers: 34, rounds: 3720 },
+  'twice-shy': { croupiers: 36, rounds: 1145 },
   'showdown': { croupiers: 43, rounds: 296 },
   'follow-suit': { croupiers: 38, rounds: 824 },
-  'twice-shy': { croupiers: 36, rounds: 1145 },
+  'first-sighting': { croupiers: 29, rounds: 6042 },
   'carry-the-one': { croupiers: 75, rounds: 2046 },
+  'turing-machine': { croupiers: 159, rounds: 19727 },
+  'solitaire': { croupiers: 705, rounds: 29797 },
 };
 // END PAR
 finishBonus(LEVELS, PAR);

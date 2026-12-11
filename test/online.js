@@ -6,7 +6,7 @@ import { LEVELS, BONUS, ALL_LEVELS } from '../src/levels.js';
 import { RULES_VERSION } from '../src/engine.js';
 import { solutionHash } from '../src/score.js';
 import {
-  uploadCandidates, prepareUpload, submission, readStats, readFrontier, FRIEND_COLOURS, colourFriends, recordOf, readRecord, bestRepairs, standing, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS,
+  uploadCandidates, prepareUpload, submission, readStats, readFrontier, FRIEND_COLOURS, colourFriends, recordOf, readRecord, bestRepairs, standing, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS, MAX_LARGE_WORK_CHARS, isCloudScored, maxWorkChars,
 } from '../src/online.js';
 
 const ALL = ALL_LEVELS;
@@ -22,18 +22,23 @@ const cells = (m.default ?? Object.values(m)[0]).cells ?? (m.default ?? Object.v
     { ...ok, rules: RULES_VERSION - 1 },
     { ...ok, uploaded: 'me' },
     { ...ok, uploaded: 'someone-else' },
-  ] } } };
+  ] }, solitaire: { solutions: [ok] }, 'turing-machine': { solutions: [ok] } } };
   const got = uploadCandidates(save, ALL, 'me');
   assert.deepStrictEqual(got.map((c) => save.levels['opening-night'].solutions.indexOf(c.sol)), [0, 4]);
   assert(got.every((c) => c.level === level));
   assert.deepStrictEqual(uploadCandidates(save, ALL, 'me', new Set([ok])).length, 1);
   assert.deepStrictEqual(uploadCandidates({ levels: {} }, ALL, 'me'), []);
+  assert(!isCloudScored('solitaire') && !isCloudScored('turing-machine') && isCloudScored('opening-night'));
+  assert.strictEqual(maxWorkChars('solitaire'), MAX_LARGE_WORK_CHARS);
+  assert.strictEqual(maxWorkChars('turing-machine'), MAX_LARGE_WORK_CHARS);
+  assert.strictEqual(maxWorkChars('opening-night'), MAX_MACHINE_CHARS);
 }
 {
   const prep = await prepareUpload(level, cells);
   assert.strictEqual(prep.hash, await solutionHash(cells));
   assert.deepStrictEqual(JSON.parse(prep.json), cells);
   assert.strictEqual(await prepareUpload(level, [{ ...cells[0], junk: 1 }]), null, 'invalid machines are not uploaded');
+  assert.strictEqual(await prepareUpload(ALL.find((l) => l.id === 'solitaire'), []), null, 'unscored floors are not uploaded');
   const huge = [{ at: cells[0].at, kind: 'shoe', out: 0, deck: Array(1000).fill('AS') }];
   if (level.croupiers.includes('shoe')) assert.strictEqual(await prepareUpload(level, huge), null);
   assert(MAX_MACHINE_CHARS === 10000);

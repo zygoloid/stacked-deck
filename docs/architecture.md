@@ -249,6 +249,7 @@ whenever a rule changes; the level select shows it.
   inOrder: false,                          // payouts must come in the listed order
   letters: false,                          // the tests panel reads short hands as letters (below)
   sealed: false,                           // show only test 1's expected payouts (below)
+  stallRounds: 1000,                       // rounds without progress before a run stops (STALL_ROUNDS)
   tests: [[hand, ...], ...],    // each test is a list of input hands (card-string arrays);
                                 //   made by dealtTests (src/levels/shared.js; makeTests and
                                 //   makeMixedTests use it), which also records the deal function
@@ -306,18 +307,22 @@ must also arrive in the order listed: the n-th payout must match the n-th
 expected hand (the UI marks such a floor "payout order matters").
 On a floor with labelled desks an expected payout is `{ desk, hand }`, and a
 payout matches only at that desk (`payoutKey` in `src/engine.js`).
-On a floor with `letters: true` (the Solitaire cipher's) the tests panel shows
-each hand of up to three cards as letters, by the cipher's mapping (clubs and
-hearts A..K are A..M, diamonds and spades A..K are N..Z, special cards have
-none; `cardLetter` in `src/ui/dom.js`), and an `expected` floor's payouts as a
-message, each letter lit once it is paid. It is display only: the rules and
-scoring are unchanged.
-On a `sealed` floor the tests panel shows only the first test's expected
-payouts, as an example to debug against: every other test's (and every check
-deal's) are face down, and their letters blank, until they are paid, so
-what a message says is found out by solving the floor. The rules and scoring
-are unchanged, and a wrong payout is still flagged; the failure notes give
-only how many sealed payouts were never paid.
+On a floor with `letters: true` (26-letter uppercase: clubs and hearts A..K are
+`A..M`, diamonds and spades A..K are `N..Z`) or `letters: 52` (52-letter mixed
+case on `Solitaire`: clubs `A..M`, diamonds `N..Z`, hearts `a..m`, spades
+`n..z`; special cards have none; `cardLetter` in `src/ui/dom.js`), the tests
+panel shows each hand of up to three cards as letters and an `expected` floor's
+payouts as a message, each letter lit once it is paid. It is display only: the
+rules and scoring are unchanged.
+On a `sealed` floor, before the floor is solved, the tests panel shows only the
+first test's expected payouts as an example to debug against: every other
+test's (and every check deal's) are face down, and their letters blank, until
+they are paid, so what a message says is found out by solving the floor. Once
+solved, the results dialog decodes the sealed messages letter by letter, the
+editor unseals Tests 2+, and the floor's story screen displays the decoded
+messages for re-reading. The rules and scoring are unchanged, and a wrong
+payout is still flagged; the failure notes give only how many sealed payouts
+were never paid.
 
 **When a run stops** (`Run` in `src/engine.js`). The only irreversible
 events are **progress**: a player handing over a hand, or a payout. A run
@@ -336,8 +341,8 @@ stops at the first of:
   the rounds it takes to start plus its length. Hands are never changed
   once made, so a saved state keeps references to them, and most rounds
   differ from it in the first few things compared;
-* a **stall**: `STALL_ROUNDS` rounds without progress, taken to mean it
-  never will.
+* a **stall**: `STALL_ROUNDS` rounds without progress (or the level's own
+  `stallRounds`), taken to mean it never will.
 
 It passes if it stops at a cycle or a stall with every hand dealt and every
 expected payout made, and scores the round of its last progress. Whose cards
@@ -354,6 +359,11 @@ payout, so there was no upper bound (the only machines that did were
 cheats, which the new rules reject). A reference solution that needs more
 fails `test/levels.js`. The script that measured it, `tools/stall-bound.js`
 (run on a dump of `/solutions`), is in the history at commit 3b8850d.
+A floor where honest machines are slow between payouts sets its own,
+larger limit as `stallRounds`: Solitaire (5000), whose reference takes
+about 310 rounds a keystream step and up to 766 for a letter that waits for
+a joker output, and the Turing Machine (20000), whose reference takes about
+150–250 rounds a step and pays nothing until a program (up to 40 steps) halts.
 
 The editor's simulator (`src/ui/sim.js`) checks the same `Run` a round at a
 time. Once every hand is dealt and every expected payout made, it runs a copy

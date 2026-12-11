@@ -66,7 +66,7 @@ export const LEVELS = [
     title: 'High Card',
     difficulty: 2,
     story: [
-      'The Owner is pleased with your first week and has had the bolts taken out of the furniture. From tonight on, unless a note says otherwise, you may move the players and the cash desks wherever they suit you.',
+      'With the first week\'s takings safely banked, a spanner has come out before dawn to take the bolts out of the furniture, and the violet-ribbon card on the tray announces that the Owner is pleased: from tonight on, unless a note says otherwise, the floor may move the players and the cash desks wherever they suit the room.',
       'A new croupier joins too: she plays War. Your card against the dealer\'s card, high card wins, aces high, and ties go to the house. Both cards come out of her ports, so you choose where the winner and loser go.',
       'Single cards for her first night. The dealer always plays a 9.',
     ],
@@ -94,8 +94,8 @@ export const LEVELS = [
     title: 'Small Stakes',
     difficulty: 3,
     story: [
-      'Old Thursday\'s pension has run out before the end of the month again, so tonight he plays for small stakes: any card from the ace to the 4 wins.',
-      'At his table the ace counts low. The War croupier, as ever, counts it high.',
+      'Old Thursday\'s pension has run thin before the end of the month again, though he never misses a night at Table 4 and waves away any drink on the house. That evening a violet-ribbon note brings Table 4\'s low-card game onto the main floor: any card from the ace to the 4 wins.',
+      'At Thursday\'s corner of the room the ace counts low. Your new War croupier, as ever, counts it high.',
     ],
     brief: 'Pay out every ace, 2, 3 and 4.',
     handSize: 1,
@@ -114,8 +114,8 @@ export const LEVELS = [
     title: 'Face Off',
     difficulty: 4,
     story: [
-      'The Marchetti twins have stopped asking to be paid at the same desk. Now they want to beat each other. Each lays down one card a deal, and the house pays the higher card, on its own. Aces high.',
-      'If the two cards are the same rank, nobody wins and nothing is paid. The twins take that badly.',
+      'The Marchetti twins have given up sharing a pot and decided to settle thirty years of grievances directly across the felt. Each lays down one card a deal, and the house pays the higher card, on its own. Aces high.',
+      'If the two cards are the same rank, nobody wins and nothing is paid. Both twins take a tie personally.',
     ],
     brief: 'Two players, one card each a deal. Pay out the higher of the two cards (aces high), on its own; a tie pays nothing.',
     handSize: 1,
@@ -141,8 +141,8 @@ export const LEVELS = [
     title: 'Red Flush',
     difficulty: 3,
     story: [
-      'Sal\'s uncle is back from across the river with a game of his own. He would like three-card hands, and he would like the house to pay any hand that is all hearts or all diamonds.',
-      'Your new croupier checks for a flush: every card in the hand the same suit. "A heart and two diamonds is not a flush," you remind the uncle. He smiles in a way that suggests he knew.',
+      'Enzo Vellani sends word across the river at noon offering to buy out the Owner upstairs, and arrives at opening with two overcoats behind him for his answer. You hand over a violet-ribbon card declining the sale and offering his favourite game instead: three-card hands, paying any hand that is all hearts or all diamonds.',
+      'Your new croupier checks for a flush: every card in the hand the same suit — a heart and two diamonds is not a flush. Enzo smiles like a man pleased to be told no properly.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts or diamonds.',
     // A note (a one-step tutorial, src/ui/coach.js): its first bonus floor.
@@ -165,8 +165,8 @@ export const LEVELS = [
     title: 'Small Change',
     difficulty: 2,
     story: [
-      'Sal Vellani has a rule about kings: a king is too much money to leave on the table. Tonight, for every king played, the house hands over the ace of spades from its own cards, and keeps the king.',
-      'Queens, aces and everything else are just cards, and pay nothing.',
+      'Impressed that the unseen Owner turned down Uncle Enzo\'s cheque, Sal Vellani has started collecting the house\'s calling card as a souvenir. Tonight, for every king played, the house hands over an ace of spades from its own stock and keeps the king.',
+      'Queens, aces and everything else are just pasteboard tonight, and pay nothing.',
     ],
     brief: 'Single cards. For every king played, pay out the ace of spades (a house card). Nothing else is paid.',
     handSize: 1,
@@ -185,8 +185,8 @@ export const LEVELS = [
     title: 'High Suit',
     difficulty: 4,
     story: [
-      'Sal\'s uncle has a second game. Two-card hands: when both cards are the same suit, the house pays the higher of the two, on its own, and keeps the other. Aces high.',
-      'A hand of two suits pays nothing at all. The uncle considers this only fair.',
+      'Enzo Vellani comes back without the overcoats, more curious now about how your floor runs without a single argument at the tables. Two-card hands: when both cards share a suit, the house pays the higher of the two on its own and keeps the other. Aces high.',
+      'A hand of two suits pays nothing at all. Enzo calls that discipline.',
     ],
     brief: 'Two-card hands. For every hand whose two cards are the same suit, pay out its higher card (aces high), on its own.',
     handSize: 2,
@@ -205,8 +205,8 @@ export const LEVELS = [
     title: 'Natural',
     difficulty: 4,
     story: [
-      'Sal Vellani has been to a casino out of town and come back talking about nothing but blackjack. The Owner will not have a game at the tables that counts to twenty-one, but agrees to pay the one hand Sal cares about: a two-card hand that is an ace with a 10, a jack, a queen or a king.',
-      'Two aces are a pair of aces, not a natural, and pay nothing. Sal says the casino out of town also gave him free drinks, and he has not decided which he misses more.',
+      'Sal has been down the coast to look at an automated casino and come home talking about nothing but blackjack. The note under the tray briskly refuses to count to twenty-one at the tables, while granting the one hand Sal actually cares about: a two-card hand holding an ace with a 10, jack, queen or king.',
+      'Two aces are a pair of aces, not a natural, and pay nothing. Sal says the coast casino also had complimentary prawn cocktails, and he is torn.',
     ],
     brief: 'Two-card hands. Pay out every blackjack: an ace with a 10, J, Q or K (two aces don\'t count).',
     handSize: 2,
@@ -230,7 +230,7 @@ export const LEVELS = [
     title: 'Low Kicker',
     difficulty: 4,
     story: [
-      'The Kesslers have a two-card game of their own. When the top card beats a 7 and the bottom card does not, the house pays the bottom card, on its own; the top card goes on the carpet.',
+      'Not to let the Vellanis monopolize the house\'s ear, the Kesslers bring a two-card coal-yard side bet. When the top card beats a 7 and the bottom card does not, the house pays the bottom card on its own; the top card goes on the carpet.',
       'Aces high, and a 7 does not beat a 7.',
     ],
     brief: 'Two-card hands. When the top card beats a 7 and the bottom card doesn\'t (aces high), pay out the bottom card on its own.',
@@ -252,8 +252,8 @@ export const LEVELS = [
     // Where the players and desks stand is part of the puzzle: they can't be moved.
     boltDesks: true,
     story: [
-      'The Owner has had the floor rewired: three card tables down one wall, three cash desks down the other, all bolted to the floor, and a note under the tray. Every player is to be paid at the desk diametrically opposite their seat, so that the money is seen to cross the room.',
-      'Player A, at the top, is paid at desk Z, at the bottom; player B, in the middle, at desk Y; player C, at the bottom, at desk X. The Marchetti twins have brought a cousin, and all three are already arguing about the view.',
+      'Neither syndicate quite trusts that the floor isn\'t skimming for the other, so overnight three tables are bolted down one wall and three cash desks down the opposite wall, with a fresh Owner\'s note on the tray: every player is paid at the desk diametrically opposite their seat, so every payout crosses the room in plain view.',
+      'Player A, at the top, is paid at desk Z, at the bottom; player B, in the middle, at desk Y; player C, at the bottom, at desk X. The Marchetti twins have brought a cousin, and all three are already arguing about the sightlines.',
     ],
     brief: 'Three players, hands of 1 to 3 cards. Pay out every hand at the desk diametrically opposite its player: A\'s at Z, B\'s at Y, C\'s at X.',
     handSize: [1, 3],
@@ -277,8 +277,8 @@ export const LEVELS = [
     title: 'Top Dog',
     difficulty: 5,
     story: [
-      'Two-card hands, and a game the doormen invented on their break: you win if your top card beats your bottom card. Aces high, and a tie is a loss, as always.',
-      'Pay out the whole hand, both cards. The doormen are very particular about that.',
+      'Even the doormen hired to keep syndicate muscle on the pavement have caught the house habit, inventing a two-card game on their break: a hand wins if its top card beats its bottom card. Aces high, and a tie is a loss, as always.',
+      'Pay out the whole hand, both cards. The head doorman is very particular about that.',
     ],
     brief: 'Two-card hands. Pay out every hand whose top card beats its bottom card.',
     handSize: 2,
@@ -297,8 +297,8 @@ export const LEVELS = [
     title: 'Pecking Order',
     difficulty: 6,
     story: [
-      'The doormen have taken up a game the Owner can\'t follow, and want each three-card hand paid back in order: the highest card on top, then the middle one, then the lowest. Aces high.',
-      'The doormen check the order card by card.',
+      'The doormen\'s break game now has rules of seniority: three-card suited hands, each paid back in exact rank order with the highest card on top, then the middle one, then the lowest. Aces high, and the doormen check every card.',
+      'At nine o\'clock Dmitri pauses behind them, watches three hands come back sorted without a word spoken on the floor, and makes a neat tick in the margin of his ledger. Your hand rests briefly against your inside coat pocket, where a worn pack from this room\'s first life still sits in the exact order it was pressed into your hands on a rainy upriver dock thirty winters ago — with strict instructions never to shuffle it.',
     ],
     brief: 'Three-card hands, each all one suit. Pay out every hand with its cards in order, highest on top (aces high; card order checked).',
     handSize: 3,
@@ -318,8 +318,8 @@ export const LEVELS = [
     title: 'Royal Flush',
     difficulty: 7,
     story: [
-      'Sal\'s uncle has waited forty years to see a royal flush dealt: ten, jack, queen, king and ace, all one suit. Tonight the house will pay one, if it comes.',
-      'He is very clear that the ace-to-five straight flush, however pretty, is not royal. Neither is nine to king.',
+      'Over a late espresso, Enzo Vellani admits he has waited forty years to see a royal flush dealt at an honest table: ten, jack, queen, king and ace, all one suit. Neither the ace-to-five straight flush nor nine-to-king is royal.',
+      'From Table 4, Old Thursday remarks quietly that forty years is not so long to wait for a clean house. The two old men look at each other for a moment before turning back to their cards.',
     ],
     brief: 'Five-card hands. Pay out every royal flush: 10, J, Q, K and A of one suit.',
     handSize: 5,
@@ -343,8 +343,8 @@ export const LEVELS = [
     title: 'Acey-Deucey',
     difficulty: 8,
     story: [
-      'The Vellanis have asked for the whole floor for one night of their family game. Three cards: the player wins if the middle card falls strictly between the top card and the bottom card, whichever way round they are.',
-      'A middle card that ties either end loses, and so does any hand whose ends are a pair. Aces are high. Two blocks away, the builders have finished something with a lot of neon on it.',
+      'The Vellanis have booked the whole floor for one night of their family game. Three-card hands: a hand wins if its middle card falls strictly between its top card and its bottom card, regardless of which is higher.',
+      'A middle card that ties either end loses, and so does any hand whose ends are a pair. Aces are high. Two blocks down the street, electricians have just switched on forty feet of pink neon over a rival doorway.',
     ],
     brief: 'Three-card hands. Pay out every hand whose middle card is strictly between its top and bottom cards.',
     handSize: 3,

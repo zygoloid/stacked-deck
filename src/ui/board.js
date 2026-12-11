@@ -5,7 +5,7 @@ import {
 } from './croupiers.js';
 import { hexKey } from './model.js';
 import { DIRS } from '../engine.js';
-import { fixedOf, isMover, desksMove, buildable, moverFloor } from '../score.js';
+import { fixedOf, isMover, desksMove, buildable, moverFloor, addDir } from '../score.js';
 import { DESK_NAMES } from './sim.js';
 
 export const R = 50;                       // hex circumradius
@@ -27,6 +27,22 @@ function corners(r = R) {
 }
 const HEX = corners(R - 1);
 const HEX_IN = corners(R - 5);
+
+// Exact 10-vertex outer boundary of two horizontally adjacent pointy-top hexes
+// centred at (-AP, 0) and (+AP, 0), with circumradius `r` (so every edge keeps
+// the exact same perpendicular gap as `corners(r)` does on a single hex).
+function doubleHexCorners(r = R) {
+  const ap = (r * Math.sqrt(3)) / 2;
+  const waist = r - R / 2;
+  const pts = [
+    [-AP, -r], [0, -waist], [AP, -r], [AP + ap, -r / 2], [AP + ap, r / 2],
+    [AP, r], [0, waist], [-AP, r], [-AP - ap, r / 2], [-AP - ap, -r / 2],
+  ];
+  return pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+}
+const DOUBLE_HEX = doubleHexCorners(R - 1);
+const DOUBLE_HEX_IN = doubleHexCorners(R - 5);
+const DOUBLE_HEX_SEL = doubleHexCorners(R - 2);
 
 // Edge d runs between corners at angles 60d-30 and 60d+30.
 function edge(d, r = R, shrink = 1) {
@@ -327,6 +343,19 @@ export class Board {
       const [x, y] = center(k.split(',').map(Number));
       gFloor.append(s('polygon', { class: 'hex floor', points: HEX, transform: `translate(${x},${y})`, 'data-at': k }));
     }
+    if (state.barSafe) {
+      // Under the bar's [0, 0]–[1, 0] home: [1, 0] is the bare bar-rest floor hex
+      // (with its six old bolt-marks) and [0, 0] holds the sunken 1-hex floor safe.
+      const [rx, ry] = center([1, 0]);
+      const rest = s('g', { class: 'bar-rest-cell', transform: `translate(${rx.toFixed(2)},${ry.toFixed(2)})` },
+        s('polygon', { class: 'hex floor bar-rest', points: HEX }));
+      for (let i = 0; i < 6; i++) {
+        const a = rad(i) - Math.PI / 6;
+        rest.append(s('circle', { class: 'bolt-mark', cx: ((R - 7) * Math.cos(a)).toFixed(2), cy: ((R - 7) * Math.sin(a)).toFixed(2), r: 2 }));
+      }
+      gFloor.append(rest);
+      if (!state.barSafe.safeCovered) gBody.append(this.floorSafeSvg(state.barSafe));
+    }
     const fixed = fixedOf(this.level, cells);
 
     const all = [...fixed, ...cells.filter((c) => !isMover(c))];
@@ -360,6 +389,9 @@ export class Board {
         if (state.lifted?.covers.get(k) !== cell) gArrow.append(arrows);
       }
       this.cardCells.push([k, t, [x, y]]);
+    }
+    if (state.barSafe) {
+      gBody.append(this.mahoganyBarSvg(state.barSafe));
     }
     this.gCards = gCards;
 
@@ -426,7 +458,19 @@ export class Board {
         gOver.append(g);
       }
     }
-    if (state.hover && !state.drag && this.isBuildable(state.hover.at) && state.tool &&
+    if (state.barSafe?.selectedProp === 'bar') {
+      const { barAt, barDir = 0 } = state.barSafe;
+      const [x0, y0] = center(barAt), [x1, y1] = center(addDir(barAt, barDir));
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      gOver.append(s('g', { transform: `translate(${mx.toFixed(2)},${my.toFixed(2)}) rotate(${barDir * 60})`, class: 'sel' },
+        s('polygon', { class: 'sel-ring', points: DOUBLE_HEX_SEL })));
+    } else if (state.barSafe?.selectedProp === 'safe' && !state.barSafe.safeCovered) {
+      const [sx, sy] = center([0, 0]);
+      gOver.append(s('g', { transform: `translate(${sx.toFixed(2)},${sy.toFixed(2)})`, class: 'sel safe-sel' },
+        s('polygon', { class: 'sel-ring', points: corners(R - 2) })));
+    }
+    const barCovered = (at) => !!state.barSafe?.coveredKeys?.has(hexKey(at));
+    if (state.hover && !state.drag && this.isBuildable(state.hover.at) && !barCovered(state.hover.at) && state.tool &&
       !cells.some((c) => hexKey(c.at) === hexKey(state.hover.at))) {
       const [x, y] = center(state.hover.at);
       gOver.append(s('polygon', { class: 'hex ghost', points: HEX_IN, transform: `translate(${x},${y})` }));
@@ -446,10 +490,37 @@ export class Board {
       const k = hexKey(state.drag.over);
       const under = k === state.drag.key ? null : cells.find((c) => hexKey(c.at) === k);
       const dragged = state.drag.key ? cells.find((c) => hexKey(c.at) === state.drag.key) : null;
-      const cls = !this.canDrop(dragged, state.drag.over, cells) && k !== state.drag.key ? 'bad' : under ? 'covers' : 'ok';
+      const blocked = (!this.canDrop(dragged, state.drag.over, cells) || barCovered(state.drag.over)) && k !== state.drag.key;
+      const cls = blocked ? 'bad' : under ? 'covers' : 'ok';
       const t = `translate(${x},${y})`;
       gOver.append(s('polygon', { class: `hex drop ${cls}`, points: HEX_IN, transform: t }));
       if (cls === 'covers') gOver.append(this.coverTag(under, t));
+    }
+    if (state.barSafe?.dragOver) {
+      const { barAt, barDir = 0, dragOver, dragValid } = state.barSafe;
+      const same = dragOver[0] === barAt[0] && dragOver[1] === barAt[1];
+      const [x0, y0] = center(dragOver), [x1, y1] = center(addDir(dragOver, barDir));
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      if (!dragValid) {
+        gOver.append(s('polygon', {
+          class: 'hex drop bad', points: DOUBLE_HEX_IN,
+          transform: `translate(${mx.toFixed(2)},${my.toFixed(2)}) rotate(${barDir * 60})`,
+        }));
+      } else if (!same) {
+        const ghostBar = this.mahoganyBarSvg({ barAt: dragOver, barDir, barMovable: true });
+        ghostBar.classList.add('ghost-cell');
+        ghostBar.removeAttribute('data-at');
+        ghostBar.removeAttribute('data-prop');
+        gOver.append(ghostBar);
+        for (const h of [dragOver, addDir(dragOver, barDir)]) {
+          const k = hexKey(h);
+          const under = cells.find((c) => hexKey(c.at) === k);
+          const [hx, hy] = center(h);
+          const t = `translate(${hx.toFixed(2)},${hy.toFixed(2)})`;
+          gOver.append(s('polygon', { class: `hex drop ${under ? 'covers' : 'ok'}`, points: HEX_IN, transform: t }));
+          if (under) gOver.append(this.coverTag(under, t));
+        }
+      }
     }
     this.fadeGone = this.nextGone;
     this.fadeBack = this.nextBack;
@@ -467,7 +538,8 @@ export class Board {
     return keys.every((k) => (state[k] ?? null) === (d[k] ?? null)) && !state.preview && !state.ghost && !state.pickHint && !state.lifted
       // (The tutorial's ring is made afresh for each render too, but is shown
       // while playing: compared by where it is.)
-      && JSON.stringify(state.coach ?? null) === JSON.stringify(d.coach ?? null);
+      && JSON.stringify(state.coach ?? null) === JSON.stringify(d.coach ?? null)
+      && JSON.stringify(state.barSafe ?? null) === JSON.stringify(d.barSafe ?? null);
   }
 
   // A cell's table, chip and labels (bodySvg), with the alert ring.
@@ -1002,6 +1074,96 @@ export class Board {
         held(buf, `hand-buffer${buf.length >= n ? ' full' : ''}`, `held ${buf.length}/${n}`);
       }
     }
+    return g;
+  }
+
+  // Sunken 1-hex brass floor safe set into [0, 0] under Opening Night's bar.
+  floorSafeSvg({ safeAngle = 0, safeOpen = false, selectedProp = null }) {
+    const [x, y] = center([0, 0]);
+    const g = s('g', {
+      class: `cell prop-safe bolted${safeOpen ? ' open' : ''}${selectedProp === 'safe' ? ' selected' : ''}`,
+      transform: `translate(${x.toFixed(2)},${y.toFixed(2)}) rotate(${safeOpen ? 0 : safeAngle})`,
+      'data-prop': 'safe', 'data-at': '0,0', 'data-angle': String(safeAngle),
+    });
+    g.append(
+      s('polygon', { class: 'hex safe', points: HEX }),
+      s('polygon', { class: 'hex table-in', points: HEX_IN }));
+    for (let i = 0; i < 6; i++) {
+      const a = rad(i) - Math.PI / 6;
+      g.append(s('circle', { class: 'bolt', cx: ((R - 7) * Math.cos(a)).toFixed(2), cy: ((R - 7) * Math.sin(a)).toFixed(2), r: 2 }));
+    }
+    g.append(s('circle', { class: 'chip-shadow', cy: -2, r: CHIP_SHADOW_R, fill: 'url(#chip-shadow)' }));
+    if (safeOpen) {
+      const seven = cardSvg('7H', 0, false, 0);
+      g.append(
+        s('circle', { class: 'safe-rim', cy: -4, r: 18 }),
+        s('circle', { class: 'safe-interior', cy: -4, r: 14.5 }),
+        s('rect', { class: 'safe-packet', x: -8, y: -11, width: 15, height: 18, rx: 2, transform: 'translate(0,-4) rotate(-8)' }),
+        s('line', { class: 'safe-twine', x1: -8, y1: -2, x2: 7, y2: -2, transform: 'translate(0,-4) rotate(-8)' }),
+        s('g', { transform: 'translate(-2,-10) rotate(8) scale(0.58)' }, seven),
+        s('ellipse', { class: 'safe-door-ajar', cx: -16, cy: -4, rx: 4, ry: 14.5 }),
+        s('text', { class: 'fixed-label', y: 25, 'text-anchor': 'middle' }, 'FLOOR SAFE'),
+        s('title', {}, 'Floor safe (open): holds an oiled-silk packet sealed thirty winters ago.'));
+      return g;
+    }
+    g.append(
+      s('circle', { class: 'safe-rim', cy: -4, r: 18 }),
+      s('circle', { class: 'safe-door', cy: -4, r: 14.8 }));
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      const r0 = i % 3 === 0 ? 10.6 : 11.8, r1 = 13.6;
+      g.append(s('line', {
+        class: `safe-tick${i === 0 ? ' top' : ''}`,
+        x1: (r0 * Math.sin(a)).toFixed(1), y1: (-4 - r0 * Math.cos(a)).toFixed(1),
+        x2: (r1 * Math.sin(a)).toFixed(1), y2: (-4 - r1 * Math.cos(a)).toFixed(1),
+      }));
+    }
+    const dial = s('g', { class: 'safe-dial', transform: 'translate(0,-4)' },
+      s('circle', { class: 'safe-knob', r: 7.4 }),
+      s('polygon', { class: 'safe-pointer', points: '0,-13.2 -2.6,-6.4 2.6,-6.4' }),
+      s('circle', { class: 'safe-cap', r: 2.4 }));
+    g.append(dial,
+      s('text', { class: 'fixed-label', y: 25, 'text-anchor': 'middle' }, 'FLOOR SAFE'),
+      s('title', {}, 'Floor safe: select it to turn it.'));
+    return g;
+  }
+
+  // 2-hex mahogany bar spanning `barAt` and `addDir(barAt, barDir)` as a native double-hex cell.
+  mahoganyBarSvg({ barAt = [0, 0], barDir = 0, barMovable = false, selectedProp = null }) {
+    const [x0, y0] = center(barAt), [x1, y1] = center(addDir(barAt, barDir));
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    const bolted = !barMovable;
+    const g = s('g', {
+      class: `cell prop-bar${bolted ? ' bolted' : ''}${selectedProp === 'bar' ? ' selected' : ''}`,
+      transform: `translate(${mx.toFixed(2)},${my.toFixed(2)}) rotate(${barDir * 60})`,
+      'data-prop': 'bar', 'data-at': hexKey(barAt), 'data-dir': String(barDir),
+    });
+    g.append(
+      s('polygon', { class: 'hex bar', points: DOUBLE_HEX }),
+      s('polygon', { class: 'hex table-in', points: DOUBLE_HEX_IN }),
+      // Flat clean bar counter top and brass rail in the same vector idiom as PLAYER and CHIP DESK.
+      s('rect', { class: 'bar-counter', x: -50, y: -15, width: 100, height: 22, rx: 5.5 }),
+      s('line', { class: 'bar-rail', x1: -43, y1: -4, x2: 43, y2: -4 }),
+      s('circle', { class: 'bar-glass', cx: -27, cy: -4, r: 4.6 }),
+      s('circle', { class: 'bar-glass', cx: 27, cy: -4, r: 4.6 }));
+    if (bolted) {
+      const br = R - 7;
+      for (const [ox, sides] of [[-AP, [2, 3, 4, 5]], [AP, [0, 1, 2, 5]]]) {
+        for (const i of sides) {
+          const a = rad(i) - Math.PI / 6;
+          g.append(s('circle', { class: 'bolt', cx: (ox + br * Math.cos(a)).toFixed(2), cy: (br * Math.sin(a)).toFixed(2), r: 2 }));
+        }
+      }
+    }
+    const labelRot = barDir === 2 ? 180 : 0;
+    g.append(
+      s('text', {
+        class: 'fixed-label', y: labelRot ? -18 : 22, 'text-anchor': 'middle',
+        transform: labelRot ? `rotate(${labelRot})` : undefined,
+      }, 'THE BAR'),
+      s('title', {}, bolted
+        ? 'Mahogany bar: bolted to the floor here ("Do not move the bar").'
+        : 'Mahogany bar: drag onto other floor hexes to move it aside.'));
     return g;
   }
 }
