@@ -38,7 +38,7 @@ in the bonded crate sends you to Dmitri's vault with the unshuffled deck (`$$`).
 In `Solitaire`, Dmitri hands over the sealed cipher sheets — whose only key is
 **the eponymous stacked deck** your father gave you on a rainy Tuesday night
 thirty winters ago and told you never to shuffle. Decoding the three messages
-(`IPromisedIdComeBackThursday`, `SafeUnderTheFloorboards`, `LRLRRLRLLRRLRL`)
+(`IPromisedIdComeBackThursday`, `SafeUnderTheFloorboards`, `RRLLLRRRRLLRLLLRRRLR`)
 sends you back to `Opening Night` (`A♥`) to drag the unbolted 2-hex mahogany
 bar aside and rotate the 1-hex brass floor safe in 60° steps (`L`/`R`), opening
 the **Epilogue** (**Under the Bar**), the live Solitaire-decoded **Credits**,
@@ -264,13 +264,13 @@ it"`). Running your `Solitaire` machine in the 52-letter cipher (`A–M` clubs,
 
 1. `IPromisedIdComeBackThursday`
 2. `SafeUnderTheFloorboards`
-3. `LRLRRLRLLRRLRL`
+3. `RRLLLRRRRLLRLLLRRRLR`
 
 Clearing `Solitaire` does **not** jump straight to the epilogue: returning to
 **`Opening Night`** (`A♥`, where the 2-hex mahogany bar across `[0, 0]`–`[1, 0]`
 has been unbolted ever since Chapter 2), you drag the bar onto floor hexes to
 uncover the sunken 1-hex brass floor safe at `[0, 0]` and rotate it in 60° steps
-following `LRLRRLRLLRRLRL`. The bolts draw back, opening the **Epilogue**
+following `RRLLLRRRRLLRLLLRRRLR`. The bolts draw back, opening the **Epilogue**
 (`#/epilogue`, *"Under the Bar"*): an oiled-silk packet with a childhood
 snapshot on the cash desk holding a `7♥`, the copper
 Ace-of-Spades plate, his Tuesday-night letter, and his early pencilled floor

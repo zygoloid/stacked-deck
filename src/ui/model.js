@@ -154,7 +154,7 @@ export function isOpen(save, level, now) {
 // chapter 2 opens (`isBarMovable`), and unlocked by dialing `SAFE_COMBO`
 // (decoded in Solitaire's Test 4). Unlocking it sets `save.epilogue = true`,
 // opening #/epilogue, #/credits, and every floor on "The floor".
-export const SAFE_COMBO = 'LRLRRLRLLRRLRL';
+export const SAFE_COMBO = 'RRLLLRRRRLLRLLLRRRLR';
 export const isBarMovable = (save) => unlockAll() || isUnlocked(save, 13);
 export const isEpilogueOpen = (save) => unlockAll() || !!save?.epilogue;
 export const isFloorUnlocked = (save) => unlockAll() || !!save?.epilogue;
