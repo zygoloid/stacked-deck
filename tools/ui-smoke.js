@@ -2981,10 +2981,14 @@ try {
     await page.waitForSelector('.modal.results', { timeout: 20000 });
     let ls = (await getSave())['test-pay-twice'];
     check(ls.solved && ls.solutions?.length === 1 && ls.best.croupiers === 2, `expected floor clears; solution saved under its id (${JSON.stringify(ls.best)})`);
+    check(await page.locator('.modal.results .res-bonus').count() === 0, 'results modal omits a bonus floor whose other unlockAfter floor is still unsolved');
     const nextBtn = await page.textContent('.modal-actions .btn.gold').catch(() => '');
     check(nextBtn.includes(sorted.title), `Next on a bonus floor goes to the next open bonus floor ("${nextBtn}")`);
     await page.click('.modal-actions .btn:first-child');
     check(await page.locator('.paid.expected .e-item.ok').count() === nExp, 'every expected payout is ticked after the run');
+    await page.click('.test-chip:nth-child(2)');
+    check(await page.locator('.order-tag', { hasText: 'sealed' }).count() === 0 && await page.locator('.paid.expected .card.down').count() === 0 &&
+      !/·/.test(await page.textContent('.message').catch(() => '·')), 'clearing a sealed floor unseals its other tests');
 
     // Ordered floor: the right cards in the wrong order are rejected.
     await setSave({ ...(await getSave()), 'test-sorted': { cells: SOLUTIONS['test-sorted-wrong'] } });
@@ -3010,6 +3014,20 @@ try {
       (await page.textContent('.deck-tab.bonus .deck-count')) === `2 / ${nBonus} cleared`, 'deck tabs: 1 campaign floor and 2 bonus floors cleared');
     check(await page.locator('.chapter.bonus a.tile.solved').count() === 2, 'bonus tiles marked solved');
     if (shots) await page.locator('.deck.bonus').screenshot({ path: join(shots, '12c-bonus-deck-solved.png') });
+
+    // Results modal lists newly unlocked bonus floors with buttons to open them.
+    await setSave({ [FIRST]: { solved: true }, [SECOND]: { solved: true }, 'test-pay-twice': { cells: SOLUTIONS['test-pay-twice'] } });
+    await page.goto(`${T}#/level/test-pay-twice`);
+    await page.reload();
+    await page.waitForSelector('svg.board');
+    await page.click('.speeds .sp:last-child');
+    await page.waitForSelector('.modal.results', { timeout: 20000 });
+    check(await page.locator('.modal.results .res-bonus .btn.bonus-go').count() === 1 &&
+      (await page.textContent('.modal.results .res-bonus')).includes('Two Keys'),
+    'results modal lists bonus floors unlocked by clearing the floor');
+    await page.click('.modal.results .res-bonus .btn.bonus-go');
+    await page.waitForSelector('.story-card');
+    check((await page.textContent('.story-card h1')).includes('Two Keys'), 'results modal bonus button opens that bonus floor\'s story');
 
     // Check deals: a machine that only fits the published tests (they deal
     // only hearts) passes them and fails a check deal, which is loaded and
@@ -3728,7 +3746,7 @@ try {
     const ap = await actx.newPage();
     ap.on('pageerror', (e) => errors.push(`advent pageerror: ${e.message}`));
     try {
-      // Seed one bonus unlock so .decks tab bar is rendered on #/.
+      // Seed one bonus unlock (no advent attempts yet) on 2 Dec: banner sits at the bottom.
       await ap.goto(`${base}#/`);
       await ap.evaluate((topPairId) => {
         localStorage.setItem('stacked-deck-v1', JSON.stringify({
@@ -3737,20 +3755,37 @@ try {
       }, 'top-pair');
       await ap.reload();
       await ap.waitForSelector('.decks');
-      const bannerBox = await ap.locator('.advent-banner a.advent-link[href="#/advent"]').boundingBox();
+      const bottomBanner = await ap.locator('.advent-banner a.advent-link[href="#/advent"]').boundingBox();
+      const tabsBox0 = await ap.locator('.decks').boundingBox();
+      check(!!bottomBanner && !!tabsBox0 && bottomBanner.y >= tabsBox0.y + tabsBox0.height - 1,
+        'in December with no advent attempts yet, advent calendar link sits at the bottom of level select');
+
+      // Once an advent level is attempted in December, the banner moves to the top above the deck tab bar.
+      await ap.evaluate(([topPairId, advId]) => {
+        localStorage.setItem('stacked-deck-v1', JSON.stringify({
+          version: 1, levels: {
+            [topPairId]: { solved: true, cells: [], solutions: [] },
+            [advId]: { cells: [{ at: [0, 0], kind: 'croupier', fn: 'pass', out: { out: 0 } }] },
+          },
+        }));
+      }, ['top-pair', ADVENT_LEVELS[0].id]);
+      await ap.reload();
+      await ap.waitForSelector('.decks');
+      const topBanner = await ap.locator('.advent-banner a.advent-link[href="#/advent"]').boundingBox();
       const tabsBox = await ap.locator('.decks').boundingBox();
-      check(!!bannerBox && !!tabsBox && bannerBox.y + bannerBox.height <= tabsBox.y + 1,
-        'advent calendar link sits above the deck tab bar on level select');
+      check(!!topBanner && !!tabsBox && topBanner.y + topBanner.height <= tabsBox.y + 1,
+        'in December with an advent attempt, advent calendar link sits above the deck tab bar');
 
       await ap.click('.advent-banner a.advent-link');
       await ap.waitForSelector('.advent-cal .cal-grid');
       check(ap.url().endsWith('#/advent') &&
         await ap.locator('.cal-weekdays .cal-wd').count() === 7 &&
-        await ap.locator('.cal-grid .cal-door').count() === 25,
-      'advent calendar renders a 7-weekday December 2026 grid with 25 doors');
+        await ap.locator('.cal-grid .cal-door').count() === 25 &&
+        !(await ap.textContent('.advent-cal .cal-month h2')).includes('2026'),
+      'advent calendar renders a timeless 7-weekday December grid with 25 doors');
       check(await ap.locator('.cal-grid .cal-door.open').count() === 2 &&
         await ap.locator('.cal-grid .cal-door.locked').count() === 23,
-      'on 2 Dec 2026, days 1-2 are open and days 3-25 are closed');
+      'on 2 Dec, days 1-2 are open and days 3-25 are closed');
       const day3Text = await ap.textContent('.cal-door.locked[data-day="3"]');
       check(!day3Text.includes(ADVENT_LEVELS[2].title) && !day3Text.includes(ADVENT_LEVELS[2].brief),
         'locked advent doors hide future puzzle titles and briefs');
@@ -3773,6 +3808,169 @@ try {
       check(ap.url().endsWith('#/advent'), 'editor Calendar button returns to #/advent');
     } finally {
       await actx.close();
+    }
+  }
+
+  // Opening Night's mahogany bar & floor safe, epilogue, live Solitaire-decoded credits, and unlocking "The floor".
+  {
+    const { SAFE_COMBO } = await import(pathToFileURL(join(repo, 'src/ui/model.js')).href);
+    const solRef = (await import(pathToFileURL(join(repo, 'solutions/levels/solitaire.js')).href)).default.cells;
+    const { page } = await makeDesktopPage();
+    try {
+      await page.goto(`${base}#/level/first-night`);
+      await page.waitForSelector('svg.board');
+      // Dismiss the welcome tutorial dialog if present, then check the bolted 2-hex bar.
+      if (await page.locator('.coach-skip').count()) await page.click('.coach-skip');
+      check(await page.locator('svg.board .prop-bar.bolted[data-at="0,0"]').count() === 1,
+        'Opening Night renders the 2-hex mahogany bar bolted across [0, 0]–[1, 0] in chapter 1');
+      if (shots) await page.screenshot({ path: join(shots, '14c-bar-bolted.png') });
+      await page.goto(`${base}#/epilogue`);
+      await page.waitForSelector('.select');
+      check(await page.locator('.epilogue-card').count() === 0 && await page.locator('.deck-tab.floor').count() === 0,
+        'epilogue and the floor are locked before cracking the floor safe');
+      const firstNightRef = (await import(pathToFileURL(join(repo, 'solutions/levels/first-night.js')).href)).default.cells;
+      const xmasRef = (await import(pathToFileURL(join(repo, 'solutions/levels/advent-christmas-post.js')).href)).default.cells;
+      await page.evaluate(({ firstCells, cells, xmasCells, ch1End }) => {
+        localStorage.setItem('stacked-deck-v1', JSON.stringify({
+          levels: {
+            'first-night': { solved: true, cells: firstCells },
+            [ch1End]: { solved: true },
+            solitaire: { solved: true, solutions: [{ cells, croupiers: cells.length, rounds: 29797, at: 1, rules: 11 }] },
+            'advent-christmas-post': { solved: true, cells: xmasCells },
+          },
+        }));
+      }, { firstCells: firstNightRef, cells: solRef, xmasCells: xmasRef, ch1End: LEVELS[12].id });
+      await page.goto(base);
+      await page.reload();
+      await page.goto(`${base}#/level/advent-christmas-post`);
+      await page.waitForSelector('svg.board');
+      await page.click('.speeds .sp:last-child');
+      await page.waitForSelector('.modal.results .res-decoded', { timeout: 10000 });
+      await page.click('.modal.results .res-decoded');
+      const xmasText = await page.textContent('.modal.results .res-decoded .decoded-text');
+      check(xmasText === 'HAPPYCHRISTMAS', `results modal decodes sealed message ("${xmasText}")`);
+      if (shots) await page.screenshot({ path: join(shots, '14b-decoded-modal.png') });
+      await page.click('.modal-actions .btn:first-child');
+      await page.click('.test-chip:nth-child(2)');
+      check((await page.textContent('.message')) === 'HAPPYCHRISTMAS', 'clearing a sealed cipher floor unseals Test 2 message in the editor');
+      await page.goto(`${base}#/level/solitaire/story`);
+      await page.waitForSelector('.story-decoded');
+      const solStoryText = await page.textContent('.story-decoded');
+      check(/IPromisedIdComeBackThursday/.test(solStoryText) && /SafeUnderTheFloorboards/.test(solStoryText) &&
+        new RegExp(SAFE_COMBO).test(solStoryText) && await page.locator('button:has-text("Epilogue")').count() === 0,
+        'solved Solitaire story screen lists all three decoded messages without offering a direct Epilogue shortcut');
+      if (shots) {
+        await page.locator('.story-decoded').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: join(shots, '14a-solitaire-story.png') });
+      }
+      await page.goto(base);
+      await page.waitForSelector('.marquee-meta');
+      check(await page.locator('.deck-tab.floor').count() === 0 && await page.locator('button:has-text("Epilogue & credits")').count() === 0,
+        'clearing Solitaire alone keeps epilogue and the floor locked until the floor safe is opened');
+      // Return to Opening Night (populated with its 6 Pass croupiers): the 2-hex mahogany bar is now unbolted.
+      await page.goto(`${base}#/level/first-night`);
+      await page.waitForSelector('svg.board .prop-bar:not(.bolted)');
+      const hexClient = (q, r) => page.evaluate(([hq, hr]) => {
+        const svg = document.querySelector('svg.board');
+        const m = svg.getScreenCTM();
+        const x = 50 * Math.sqrt(3) * (hq + hr / 2), y = 50 * 1.5 * hr;
+        const p = new DOMPoint(x, y).matrixTransform(m);
+        return [p.x, p.y];
+      }, [q, r]);
+      // 1. Out-of-bounds drop ([1, 0]–[2, 0]) is rejected.
+      const [bx0, by0] = await hexClient(0, 0);
+      const [bxOut, byOut] = await hexClient(1, 0);
+      await page.mouse.move(bx0, by0);
+      await page.mouse.down();
+      await page.mouse.move(bxOut, byOut, { steps: 8 });
+      await page.mouse.up();
+      check(await page.locator('svg.board .prop-bar[data-at="0,0"]').count() === 1,
+        'dragging the mahogany bar out of bounds ([1, 0]–[2, 0]) is rejected');
+      // 2. Dragging onto Pass-occupied floor hexes ([0, -1]–[1, -1]) succeeds, replaces those two Pass croupiers, and is undoable.
+      const [bxFloor, byFloor] = await hexClient(0, -1);
+      await page.mouse.move(bx0, by0);
+      await page.mouse.down();
+      await page.mouse.move(bxFloor, byFloor, { steps: 8 });
+      if (shots) await page.screenshot({ path: join(shots, '14c2-bar-dragging.png') });
+      await page.mouse.up();
+      check(await page.locator('svg.board .prop-bar[data-at="0,-1"]').count() === 1 &&
+        await page.locator('svg.board .cell.croupier').count() === 4 &&
+        await page.locator('svg.board .prop-safe').count() === 1,
+      'dragging the mahogany bar onto occupied floor hexes moves it onto [0, -1]–[1, -1], replaces 2 Pass croupiers, and exposes the floor safe');
+      await page.keyboard.press('Control+z');
+      check(await page.locator('svg.board .prop-bar[data-at="0,0"]').count() === 1 &&
+        await page.locator('svg.board .cell.croupier').count() === 6,
+      'undoing a bar move restores both the bar and the replaced croupiers');
+      await page.keyboard.press('Control+Shift+Z');
+      check(await page.locator('svg.board .prop-bar[data-at="0,-1"]').count() === 1,
+        'redoing a bar move slides the bar back onto [0, -1]–[1, -1]');
+      // 3. Selecting the uncovered floor safe uses the standard sel-bar and [ / ] rotation (60° per step), with no custom turn buttons or code display.
+      const [sx, sy] = await hexClient(0, 0);
+      await page.mouse.click(sx, sy);
+      await page.waitForSelector('.sel-bar:not(.hidden) [data-act="ccw"]:not(.hidden)');
+      check(await page.locator('.sel-bar:not(.hidden) [data-act="ccw"]:not(.hidden)').count() === 1 &&
+        await page.locator('.sel-bar:not(.hidden) [data-act="cw"]:not(.hidden)').count() === 1 &&
+        await page.locator('.safe-controls, .safe-turns').count() === 0,
+      'selecting the floor safe shows standard sel-bar rotation controls with no custom buttons or code display');
+      // Mix selBar ⟲/⟳ and [ / ] keyboard rotation to dial SAFE_COMBO, verifying 60° whole-hex rotation.
+      await page.click(`.sel-bar [data-act="${SAFE_COMBO[0] === 'L' ? 'ccw' : 'cw'}"]`);
+      check(await page.getAttribute('svg.board .prop-safe', 'data-angle') === (SAFE_COMBO[0] === 'L' ? '-60' : '60'),
+        'rotating the floor safe turns the whole hex by 60 degrees');
+      if (shots) await page.screenshot({ path: join(shots, '14d-floor-safe.png') });
+      for (const ch of SAFE_COMBO.slice(1)) {
+        await page.keyboard.press(ch === 'L' ? '[' : ']');
+      }
+      check(await page.locator('svg.board .prop-safe.open').count() === 1,
+        'dialing the L/R combination retracts the floor safe bolts');
+      if (shots) await page.screenshot({ path: join(shots, '14e-floor-safe-open.png') });
+      await page.waitForSelector('.epilogue-card', { timeout: 5000 });
+      check(page.url().endsWith('#/epilogue') && /Under the Bar/.test(await page.textContent('.epilogue-card h1')),
+        'unlocking the floor safe opens the epilogue ("Under the Bar")');
+      // 4. Re-visiting Opening Night after save.epilogue is already true still starts the safe closed with standard rotation controls!
+      await page.goto(`${base}#/level/first-night`);
+      await page.waitForSelector('svg.board .prop-safe:not(.open)');
+      const [sx2, sy2] = await hexClient(0, 0);
+      await page.mouse.click(sx2, sy2);
+      await page.waitForSelector('.sel-bar:not(.hidden) [data-act="ccw"]:not(.hidden)');
+      check(await page.locator('.sel-bar:not(.hidden) [data-act="ccw"]:not(.hidden)').count() === 1 &&
+        await page.locator('.sel-bar:not(.hidden) [data-act="cw"]:not(.hidden)').count() === 1,
+      'revisiting Opening Night when save.epilogue is already unlocked still provides closed floor safe rotation controls');
+      await page.goto(`${base}#/epilogue`);
+      await page.waitForSelector('.epilogue-card');
+      await page.click('button:has-text("Roll credits")');
+      await page.waitForSelector('svg.credits-board');
+      await page.waitForSelector('.credits-decode .credit-slot.got', { timeout: 5000 });
+      const liveFirst = await page.textContent('.credits-decode .credit-slot.got .credit-letter');
+      check(liveFirst === 'S', `credits decode live from the player's Solitaire machine (first letter: "${liveFirst}")`);
+      await page.click('.credits-skip');
+      const decoded = await page.$$eval('.credits-decode .credit-slot .credit-letter', (els) => els.map((e) => e.textContent).join(''));
+      check(decoded === 'StackedDeckbyRichardSmithBuiltusingClaudeandGemini', `credits decode full mixed-case opening cards and letters ("${decoded.slice(0, 25)}…")`);
+      if (shots) { await page.waitForTimeout(250); await page.screenshot({ path: join(shots, '14-credits.png') }); }
+      // Scroll down the credits roll so every card-flipping line — including Thanks for playing — activates and finishes.
+      await page.evaluate(async () => {
+        for (const el of document.querySelectorAll('.credits-roll .credit-line')) {
+          el.scrollIntoView({ block: 'center' });
+          await new Promise((r) => setTimeout(r, 40));
+        }
+      });
+      await page.waitForFunction(
+        () => document.querySelectorAll('.credit-line.thanks .credit-slot:not(.got)').length === 0,
+        null,
+        { timeout: 5000 },
+      );
+      const rollAria = await page.$$eval('.credits-roll .credit-line', (els) => els.map((e) => e.getAttribute('aria-label')).join(' | '));
+      const thanksGot = await page.$$eval('.credit-line.thanks .credit-word', (ws) =>
+        ws.map((w) => [...w.querySelectorAll('.credit-slot.got .credit-letter')].map((e) => e.textContent).join('')).join(' '));
+      check(/Bruce Schneier/.test(rollAria) && /Neal Stephenson/.test(rollAria) && /Wolff Dobson/.test(rollAria) &&
+        thanksGot === 'Thanks for playing',
+        `credits roll animates all credit lines with cards and ends with "${thanksGot}"`);
+      if (shots) await page.screenshot({ path: join(shots, '14c-credits-fin.png') });
+      await page.click('button:has-text("Visit the floor")');
+      await page.waitForSelector('.deck-tab.floor.on');
+      check(await page.locator('.deck.floor a.tile').count() === FLOOR_LEVELS.length,
+        `visiting the floor after credits unlocks all ${FLOOR_LEVELS.length} floor levels`);
+    } finally {
+      await page.close();
     }
   }
 

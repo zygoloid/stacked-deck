@@ -1,261 +1,349 @@
 # Stacked Deck: the story
 
-You've been hired to run the floor at **The Stacked Deck**, an esoteric
-casino where every croupier knows exactly one move. You never meet the
-**Owner**. Instructions arrive as notes under the cash tray, each sealed with
-an ace of spades. Over four suit chapters the casino goes from a quiet opening
-night to running the city; then an envelope with your name on it opens the
-finale. Every floor is a playing card (see docs/campaign.md): hearts, then
-diamonds, clubs and spades, and four special cards at the end. Floors
-that have left the campaign lie on the floor (docs/campaign.md, "The
-floor"); their stories stand as they were.
+Blacklisted across the river for refusing to stack a deck, you take over the
+floor at — of all places — **The Stacked Deck**, shuttered for thirty winters
+under a blind bank trust, opening quietly in the back room while the main hall
+is still being cleared. Nobody in the room has ever seen the **Owner upstairs**:
+instructions appear under the cash tray typed in faded violet ribbon and sealed
+with an ace of spades (`"Do not move the bar"`), and every croupier on the
+payroll knows **only one simple move**, so nobody can be bribed to rig the
+tables or give the house away.
 
-Tone: light and dry. Each floor's story is one to three short paragraphs that
-set the scene, add a beat to the plot, and introduce any new croupier. It
-never explains how to solve the floor.
+Across Chapters 1–3, the narration weaves your personal history in gradually
+without tipping the upstairs twist: Enzo Vellani remarks that the last honest
+proprietor at this address went into the river thirty winters ago (`J♥`), your
+hand brushes a worn unshuffled pack from the room's first life (`J♦`), and
+facing Commissioner Pryce's Tuesday vanity game (`8♣`) reveals that the man
+driven into the river was **your father** — and that you came back under
+another name to take the syndicates' money across clean baize.
+
+Then, an hour before opening on `House Record` (`K♠`), comes the first turn:
+you reach beneath the counter for *your own portable typewriter with the violet
+ribbon and your father's old box of Ace-of-Spades seals* — there is no Owner
+upstairs; when his thirty-year trust placed the room in your hands on condition
+its tables stayed clean under Dmitri's audit, you conjured a phantom above the
+stairs so the men who destroyed him would spend all season jumping at his
+ghost.
+
+The morning after `House Record`, Chapter 5 (`The Envelope`) delivers the
+second turn one beat per floor: an envelope **you did not type** waits under
+the cash tray with the building's unencumbered deed, the small brass key to the
+upstairs office, and a fountain-pen warning (`"Keep typing the violet notes.
+Let this river keep losing its money to a ghost."`, `?`); matching the slant
+against your childhood luggage tag reveals your father faked his death (`??`);
+watching both crime families roll out a red carpet shows why the ghost you
+invented is now the shield keeping both of you safe (`$`); and the final card
+in the bonded crate sends you to Dmitri's vault with the unshuffled deck (`$$`).
+
+In `Solitaire`, Dmitri hands over the sealed cipher sheets — whose only key is
+**the eponymous stacked deck** your father gave you on a rainy Tuesday night
+thirty winters ago and told you never to shuffle. Decoding the three messages
+(`IPromisedIdComeBackThursday`, `SafeUnderTheFloorboards`, `LRLRRLRLLRRLRL`)
+sends you back to `Opening Night` (`A♥`) to drag the unbolted 2-hex mahogany
+bar aside and rotate the 1-hex brass floor safe in 60° steps (`L`/`R`), opening
+the **Epilogue** (**Under the Bar**), the live Solitaire-decoded **Credits**,
+and **The floor**.
+
+Every floor is a playing card (see docs/campaign.md): hearts, then diamonds,
+clubs and spades, and four special cards at the end. Floors that left the
+campaign lie on **The floor** (docs/campaign.md, "The floor") — diegetically
+preserved as your father's early floor plans locked inside the floor safe under
+the Opening Night bar; their stories stand as they were.
+
+Tone: dry, warm, and understated. Each floor's story is one to three short
+paragraphs that set the scene, advance the plot, and introduce any new
+croupier or special card. It never explains how to solve the floor.
 
 ## Cast
 
-* **The Owner**: unseen. Signs every note with the ace of spades, which is
-  also the house's calling card. Fond of the number seven. The last envelope
-  is addressed to you.
-* **Old Thursday**: a retired stage magician who has bet on hearts for forty
-  years. Pulls sevens out of mayors' ears. Lives on a pension.
-* **The Marchetti twins**: two tables, one desk, no patience.
-* **Dmitri**: an accountant who plays exactly one hour a night, likes even
-  numbers and spreadsheets.
+* **You (gender-open second person)**: blacklisted dealer who grew up far
+  upriver carrying an unshuffled deck your father left you on a rainy Tuesday
+  night before his faked drowning, and returned under another name to bleed the
+  syndicates honestly in his old room. Until `K♠`, the text lets the player
+  assume the violet-ribbon notes come from upstairs while keeping every line
+  literally true; even after `K♠`, the city never learns the office upstairs is
+  empty.
+* **Old Thursday**: a threadbare "retired stage magician" at Table 4 who bets
+  pennies on hearts, waves away free drinks, pulls sevens out of cuffs, and
+  hides a smile whenever you read out "the Owner's rules". The text never
+  explicitly labels him your father aloud — letting his Thursday promise, his
+  thirty-year vow off spades, the empty Table 4 with a face-up `7♥` on
+  `Solitaire` night, and the closing deal across Table 4 speak for themselves,
+  since neither of you can ever break cover while the river syndicates watch.
+* **Dmitri**: a quiet actuary who plays from nine to ten sharp with a ruled
+  ledger whose neat copperplate matches the blind bank trust's receipts at the
+  cage. Retired actuary to your father's trust and the one man at the bank who
+  ever knew the office upstairs was empty, he tests your room's precision until
+  your single-move croupiers can compute anything on pasteboard alone.
+* **The Marchetti twins**: two tables, one desk, thirty years of grievances,
+  and a cousin who only comes for the sightlines.
 * **The Vellanis**: the diamond family from across the river: Sal (three gold
-  watches) and his uncle (strict about greed, waiting forty years for a royal
-  flush). They like red.
-* **The Kessler crew**: from the coal yards. They like black, deal from the
-  bottom, and are sure the house hides aces.
-* **The doormen**: invented Top Dog on their break. The head doorman calls
-  himself the top dog.
+  watches, fond of flashy coast games) and his uncle Enzo Vellani (strict about
+  discipline, waiting forty years for a royal flush). They back red.
+* **The Kessler crew**: from the coal yards. They back black, bring a Sunday
+  bottom dealer, and spend three chapters sure the house hides aces.
+* **The doormen**: hired to keep syndicate muscle on the pavement; invented
+  Top Dog on their break.
 * **A minor royal** from somewhere small and mountainous, with very still
   bodyguards.
-* **Commissioner Pryce**: from the city Gaming Commission. He takes envelopes,
-  writes regulations, and likes to win on Tuesdays.
-* **The rival casino** two blocks away (all neon), and its owner, who ends up
-  dealing for you.
-* **The mayor**: likes records. Keeps a tally on a napkin.
+* **Commissioner Pryce**: from the city Gaming Commission. Expects brown
+  envelopes, slaps a retaliatory top-card War regulation on your door when he
+  gets a fruit basket instead, and loses his pocket-watch at his own Tuesday
+  game.
+* **The Golden Palms**: a neon-and-silicon rival casino two blocks down the
+  street, and its humbled former owner, who ends up dealing Tuesdays for you.
+* **The mayor**: likes records and superstitions; keeps his tallies on linen
+  napkins.
 
 ## Chapter 1 ♥ Opening Night (pass, suits, straight, gather, cut, shoe, kind)
 
-The casino opens. Cards only need to reach the cashier, around a bar the
-Owner had put in overnight (the first floor walks you through the controls,
-and so does the second). Sal Vellani wants red paid at one desk and the
-Kesslers black at the other: the families are circling. The Marchetti twins
-take a table each, Old Thursday brings his own game, and the three of them
-share a table at last; the Kesslers deal one of their own. Then the Owner's
-notes turn to the number seven, and you learn to stack a reference card from a
-shoe on a player's card, test the pair and cut the reference off again. Sal
-and the Kesslers each want their own number, Sal's uncle comes over for Seven
-Up, and Dmitri's lucky numbers and even money close the chapter while the
-Vellanis start asking who he is.
+The dusty parlour opens under violet-ribbon notes sealed with an ace of spades
+(`"Do not move the bar"`), with the first two floors walking through the
+controls. Sal Vellani claims red and the Kesslers claim black while asking who
+is upstairs (`"the Owner never comes down"`). The Marchetti twins take a table
+each, Old Thursday settles into Table 4 with an amused twitch at the Owner's
+rules, and the three of them share a table at last; the Kesslers test the
+house with black runs. An upstairs superstition about sevens (`shoe`, `kind`)
+sets both syndicates competing for house favour while Sal's uncle Enzo Vellani
+visits and nine-o'clock Dmitri opens a ledger written in the same neat hand as
+the blind trust's receipts at the cage.
 
 | Floor | Level | Beat |
 |---|---|---|
-| A♥ | Opening Night | the job; the Owner's bar and first note; pass (tutorial) |
-| 2♥ | Red and Black | Sal Vellani and the Kesslers; the suit splitter (tutorial) |
-| 3♥ | Two at a Time | the Marchetti twins; straights |
-| 4♥ | Thursday's Game | Old Thursday; runs or suited |
-| 5♥ | Three's Company | Thursday and the twins at one table; gather |
-| 6♥ | In the Black | the Kesslers' game |
-| 7♥ | Top and Bottom | five-card hands; cut |
-| 8♥ | The Neighbours | "the house lucky number is 7"; shoe |
-| 9♥ | Lucky Seven | the sevens themselves |
-| 10♥ | Sevens and Eights | Sal's sevens, the Kesslers' eights; n of a kind |
-| J♥ | Seven Up | Sal's game; his uncle and the very large shoe |
-| Q♥ | Lucky Number | Dmitri and his spreadsheet: exactly one seven |
-| K♥ | Even Money | Dmitri's even cards; the Vellanis take an interest |
+| A♥ | Opening Night | the blind-trust parlour; bolted bar and first violet-ribbon note; pass (tutorial) |
+| 2♥ | Red and Black | Sal Vellani and the Kesslers ask who is upstairs; suits (tutorial) |
+| 3♥ | Two at a Time | the Marchetti twins; straight |
+| 4♥ | Thursday's Game | Old Thursday at Table 4, amused by the Owner's rules; runs or suited |
+| 5♥ | Three's Company | Thursday talks the twins into sharing a table; gather |
+| 6♥ | In the Black | the Kesslers' black-run test; violet-ribbon reply |
+| 7♥ | Top and Bottom | single-move staff give nothing away; five-card hands; cut |
+| 8♥ | The Neighbours | `"The house lucky number is 7"`; shoe |
+| 9♥ | Lucky Seven | Thursday plucks a 7♥ from his cuff |
+| 10♥ | Sevens and Eights | Sal's sevens, the Kesslers' eights; kind |
+| J♥ | Seven Up | Sal introduces his uncle Enzo Vellani, who asks how long the Owner has held this address |
+| Q♥ | Lucky Number | Dmitri's nine-o'clock ledger: exactly one seven; trust receipts at the cage |
+| K♥ | Even Money | Dmitri glances at the dark upstairs stairs; even cards |
 
 ## Chapter 2 ♦ Stacking the Deck (War, flush)
 
-The Vellanis arrive in force. The Owner takes the bolts out of the furniture, a
-new croupier plays War, and the house learns
-to compare a card with a constant (Old Thursday's small stakes, where the ace
-counts low and the War croupier still counts it high), one player with
-another (the twins face off), and a hand with its own pieces. Sal's uncle
-comes back for his red flushes and a second game; Sal swaps kings for the ace
-of spades and comes home talking about blackjack; the Owner rewires the floor.
-The doormen have games of their own, and the house finally learns to rig a
-War so it must be lost. The chapter ends with the Vellani family game on the
-whole floor, and two blocks away a rival casino switches on its neon.
+Before dawn a spanner takes the bolts out of the furniture (`A♦`) and the
+violet-ribbon note announces that the Owner is pleased. War arrives, followed
+by Flush (`4♦`). Notes on the tray bring Table 4's low-card game onto the main
+floor (`2♦`), turn down Enzo Vellani's noon buyout offer while granting his
+favourite games on strict house terms, swap kings for the house's ace-of-spades
+calling card, and bolt three tables opposite three desks (`Crossed Wires`) so
+every payout crosses the room in plain sight. The doormen invent break games,
+Enzo Vellani sees his forty-year Royal Flush, and as the whole floor handles
+`Acey-Deucey`, **The Golden Palms** switches on forty feet of pink neon two
+blocks away.
 
 | Floor | Level | Beat |
 |---|---|---|
-| A♦ | High Card | the bolts come out of the furniture; War |
-| 2♦ | Small Stakes | Old Thursday's pension; aces high, ties to the house |
-| 3♦ | Face Off | the twins against each other |
-| 4♦ | Red Flush | Sal's uncle; flush |
-| 5♦ | Small Change | Sal changes kings for the ace of spades |
-| 6♦ | High Suit | the uncle's second game |
-| 7♦ | Natural | Sal back from out of town; blackjack |
-| 8♦ | Low Kicker | the Kesslers' two-card game |
-| 9♦ | Crossed Wires | the Owner rewires the floor, tables bolted down; the twins bring a cousin |
-| 10♦ | Top Dog | the doormen's game |
-| J♦ | Pecking Order | the doormen want their hands in order |
-| Q♦ | Royal Flush | forty years of waiting |
-| K♦ | Acey-Deucey | the Vellani family game; the rival's neon |
+| A♦ | High Card | bolts out of the furniture before dawn; War |
+| 2♦ | Small Stakes | bringing Table 4's low-card game onto the main floor; aces high at War |
+| 3♦ | Face Off | the Marchetti twins settle scores head-to-head |
+| 4♦ | Red Flush | violet-ribbon refusal of Enzo Vellani's noon buyout offer; flush |
+| 5♦ | Small Change | Sal collects the house's A♠ calling card |
+| 6♦ | High Suit | Enzo Vellani returns without the bodyguards |
+| 7♦ | Natural | Sal returns from an automated coast casino; blackjack naturals |
+| 8♦ | Low Kicker | the Kesslers' coal-yard side bet |
+| 9♦ | Crossed Wires | bolted sightlines across the room so both crews see every payout |
+| 10♦ | Top Dog | the doormen's break game |
+| J♦ | Pecking Order | the doormen's seniority order; Dmitri ticks his ledger |
+| Q♦ | Royal Flush | Enzo Vellani's forty-year wait |
+| K♦ | Acey-Deucey | the Vellani family test; The Golden Palms lights up down the street |
 
 ## Chapter 3 ♣ House Rules (duplicate, set, shuffles, top-card War, deal)
 
-The rival casino opens with a brass band and free shrimp, and the regulars
-waver; the Owner answers with ever more generous house games, and you learn
-to copy a hand and let the copy decide. The Kesslers' Sunday bottom dealer
-wants his hands upside down, the first night the desk pays something other
-than the hands as dealt, and two new croupiers riffle a hand. Then
-Commissioner Pryce takes an envelope and leaves a regulation: War by the top
-card only (5♣ to 8♣). The bottom dealer's weekday cousin and the string
-quartet's second violin get their own games; the knockout brings the best
-card to the top; Pryce's Tuesday game, Low Ball, turns it upside down, and
-Pryce loses it. On Wednesday the regulation is withdrawn "pending review":
-the house celebrates with a two-deck table beating four sevens and a nine,
-and the Kesslers, who have stopped asking about aces and started counting
-them, are paid once per ace.
-The chapter ends with verdict cards: a copy of the hand decides, a released
-card carries the verdict, and the original is paid or not at a gate. Old
-Thursday comes back from the rival's, and the rival throws its last big night.
+The Golden Palms opens with brass bands, blinking cabinets and free shrimp.
+The violet-ribbon card under the tray says only `"Be generous"` (`duplicate`,
+`set`), and on `"the Owner's birthday"` — a date nobody on the staff knows —
+you pin up the proclamation and Old Thursday lifts his glass **straight at you**
+from Table 4 as the regulars drift home. The Kesslers' Sunday bottom dealer
+brings reversed payouts and riffles (`4♣`). Then Gaming Commissioner Pryce
+drops by fresh from lunch at The Golden Palms expecting a matching envelope from
+your Owner, leaves with a fruit basket after you blame upstairs accounting, and
+nails his top-card War regulation to the door (`5♣–8♣`). An invitation in the
+Owner's name brings Pryce to play his Tuesday vanity game (`Low Ball`) at an
+honest table where he loses his pocket-watch; by Wednesday morning the
+regulation is withdrawn `"pending administrative review"` (`Four Sevens`). Old
+Thursday scouts the soulless rival, and The Golden Palms burns its last
+bankroll on one desperate Saturday night (`Two Pair`).
 
 | Floor | Level | Beat |
 |---|---|---|
-| A♣ | Upper Hand | the rival opens; "Be generous"; duplicate |
-| 2♣ | High Spade | the Owner's birthday; the regulars drift back |
-| 3♣ | Top Pair | the rival pays pairs; the Owner's answer; set |
-| 4♣ | Upside Down | the Kesslers' Sunday bottom dealer; the desk pays hands reversed; riffles |
-| 5♣ | Bottom Dealer | Pryce's regulation (top-card War only); the bottom dealer's weekday cousin |
-| 6♣ | Second Fiddle | the string quartet's second violin |
-| 7♣ | Knockout | the Kesslers still want their aces; deal |
-| 8♣ | Low Ball | Pryce's Tuesday game; somebody tells him |
-| 9♣ | Four Sevens | the regulation is withdrawn; both War rules; two decks against four sevens and a nine |
-| 10♣ | Ace Count | the Kesslers count aces |
-| J♣ | Bottom Pair | the bottom dealer again; verdict cards |
-| Q♣ | Small Pairs | Old Thursday is back from the rival's |
-| K♣ | Two Pair | the rival casino's last big night |
+| A♣ | Upper Hand | The Golden Palms opens; violet-ribbon `"Be generous"`; duplicate |
+| 2♣ | High Spade | the Owner's birthday (date unknown); you pin up the notice; Thursday toasts you |
+| 3♣ | Top Pair | answering the rival's pair tables; set |
+| 4♣ | Upside Down | the Kesslers' Sunday bottom dealer; reversed payouts; riffles |
+| 5♣ | Bottom Dealer | fresh from lunch at the Palms, Pryce gets a fruit basket instead of a bribe; top-card War regulation |
+| 6♣ | Second Fiddle | the string quartet returns from the Palms; second violin's game |
+| 7♣ | Knockout | proving no aces are hidden under Pryce's rule; deal |
+| 8♣ | Low Ball | Pryce's Tuesday vanity game; your croupiers don't miscount |
+| 9♣ | Four Sevens | Pryce withdraws the regulation; both War rules; two decks vs four 7s and a 9 |
+| 10♣ | Ace Count | the Kesslers bet on how many aces turn up |
+| J♣ | Bottom Pair | the Sunday bottom dealer's weekday challenge; verdict cards |
+| Q♣ | Small Pairs | Old Thursday reports back on the Palms (`"very small shrimp"`) |
+| K♣ | Two Pair | The Golden Palms' last desperate night |
 
 ## Chapter 4 ♠ The House Always Wins (memory, burn, the door, sort, hand)
 
-The rival casino's neon goes dark and its owner now deals for you on
-Tuesdays, bringing his habit of burning a card and, later, a video poker
-machine. "The house remembers": the mayor's records and superstitions need
-memory, a shoe that deals once, and shoe decks that run in order. A doorman
-unhooks a velvet rope for two waiting queues in turn, and the council meets
-in the back room over a full house, admitted through the ticket door. With
-the council, the mayor, and both families sharing the room, suits pull rank
-for seats near the bar; then the Vellanis and the Kesslers stop fighting and
-both wear spades in their hatbands. Dmitri's spreadsheet gets a column per
-suit, and the house pays flushes built across many hands; for Old
-Thursday's birthday every spade played is changed at the desk for the heart
-of the same rank. The mayor's napkin grows a column for neighbours. The final game is a record table with
-the whole city at it; afterwards an envelope with your name on it waits
-under the cash tray, sealed with an ace of spades.
+The Golden Palms goes dark, and its humbled owner deals Tuesdays on your floor
+(*you never did care for Tuesdays*) — bringing `burn` (`3♠`) and offering his
+prized video poker cabinet (`Q♠`), which is hauled out to the alley overnight
+`"on the Owner's principle"`. Behind a crimson velvet rope, the mayor, the
+council, Pryce and both syndicates settle the city's business under your roof
+and tuck spades into their hatbands (`Calling Card`, `sort`). Dmitri's
+nine-o'clock ledgers expand into multi-hand suit columns (`Suit Yourself`,
+`hand`), and on Old Thursday's birthday (`Change of Heart`) he remarks mildly
+that a man gets enough spades when he's young. An hour before opening on
+`House Record` (`K♠`), you reach beneath the counter for **your own portable
+typewriter with the faded violet ribbon and your father's old box of
+Ace-of-Spades seals** to type tonight's rule from `"the Owner"` before
+unlocking the doors for the whole riverfront.
 
 | Floor | Level | Beat |
 |---|---|---|
-| A♠ | Hot Streak | the rival folds, its owner deals for you; "the house remembers" |
-| 2♠ | High Roller | the mayor's records |
-| 3♠ | Burn Card | the rival's old owner burns a card; burn |
-| 4♠ | Third Time Lucky | the mayor's superstition about threes, counting inside each hand |
-| 5♠ | Velvet Rope | the doorman at the velvet rope waves tables A and B through in turn |
-| 6♠ | Full House | the council in the back room; the door |
-| 7♠ | Pulling Rank | seats near the bar by suit order |
-| 8♠ | Calling Card | spades in every hatband; sort |
-| 9♠ | Suit Yourself | Dmitri's spreadsheet of suits; hand |
+| A♠ | Hot Streak | The Golden Palms closes; its ex-owner deals Tuesdays (`"you never did care for Tuesdays"`); `"The house remembers"` |
+| 2♠ | High Roller | the mayor moves his supper table to your room |
+| 3♠ | Burn Card | the Palms' ex-owner burns a card; burn |
+| 4♠ | Third Time Lucky | the mayor's superstition about threes |
+| 5♠ | Velvet Rope | power-brokers queue behind the crimson velvet rope |
+| 6♠ | Full House | the city council caucuses by the mahogany bar; the ticket door |
+| 7♠ | Pulling Rank | seating near the bar settled by fresh-pack suit order |
+| 8♠ | Calling Card | both families wear spades in their hatbands; sort |
+| 9♠ | Suit Yourself | Dmitri's trust-script ledger of suits; hand |
 | 10♠ | Change of Heart | Old Thursday's birthday: hearts for spades |
-| J♠ | Next in Line | the mayor's napkin grows a column |
-| Q♠ | Jacks or Better | the rival's video poker machine, replaced by a croupier |
-| K♠ | House Record | the whole city at one table; the envelope |
+| J♠ | Next in Line | the mayor's napkin column for neighbours |
+| Q♠ | Jacks or Better | the video poker cabinet hauled out on principle |
+| K♠ | House Record | your violet-ribbon typewriter before opening; the whole city at one table |
 
 ## Chapter 5 The Envelope (special cards)
 
-The envelope holds the deeds, the key to the cash tray and a note in
-handwriting very like your own: you are the Owner now. The printers send the
-new house deck, and it has extras nobody ordered: two jokers (one plain, one
-in every colour) and two advertising cards. Only shoes deal them. Jokers are
-wild reference cards; advertising cards are worth nothing, so they mark and
-seed without ever making a pair. Each finale floor introduces one of them.
-The last card in the box carries the last note, sealed with the ace of spades
-and signed by you, describing a game the whole city has been playing since
-opening night.
+The morning after `House Record`, Dmitri signs off his probationary audit and a
+bonded reserve crate arrives from the printers: two jokers (`?`, `??`) and two
+advertising cards (`$`, `$$`). Only house shoes deal them. Waiting under the
+cash tray is an envelope **you did not type**, holding the building's
+unencumbered deed, a small brass key to the upstairs office, and a fountain-pen
+note (`"Keep typing the violet notes. Let this river keep losing its money to a
+ghost."`, `?`). Matching its slant against your childhood luggage tag reveals
+your father faked his death (`??`); watching both syndicates roll a literal red
+carpet through the door makes clear why the ghost you invented is now the
+shield keeping both of you safe (`$`); and pencilled on the back advertising
+card (`$$`) is his final note sending you to Dmitri's vault with the unshuffled
+deck.
 
 | Floor | Level | Beat |
 |---|---|---|
-| ? | Mind the Gap | the deeds; the monochrome joker |
-| ?? | One Card Short | the colour joker repairs five-card straight-flush draws; Sal's uncle's last game |
-| $ | Red Carpet | the front advertising card; the Vellanis' party |
-| $$ | Déjà Vu | the back advertising card; the last note is signed by you |
+| `?` | Mind the Gap | probationary audit closes; envelope you didn't type (`"Let this river keep losing its money to a ghost"`); deed & upstairs brass key; monochrome joker |
+| `??` | One Card Short | matching the handwriting to your luggage tag — your father is alive; scanning the room's older faces; colour joker |
+| `$` | Red Carpet | vintage front advertising card; both families roll out a red carpet while you realize the ghost protects you both |
+| `$$` | Déjà Vu | back advertising card; pencilled note sending you to Dmitri's vault with the unshuffled deck |
 
-## The bonus deck
+## The bonus deck, Epilogue, and Credits
 
-Extra floors outside the campaign, each opened by campaign floors or by
-other bonus floors (docs/campaign.md), in order of difficulty. Their stories stand on their own: they may lean on the
-cast and the moment they unlock (the rival's split pots after Top Pair, the city asking for one more game after
-Déjà Vu), but they never move the plot, so the campaign reads the same
-without them. Floors cut from the campaign keep their stories, reworded
-where a beat moved elsewhere (Every Other no longer withdraws the
-regulation; Four Sevens does).
+Extra floors outside the 56-card campaign, opened by campaign or earlier bonus
+floors (docs/campaign.md) and ordered by difficulty. Pre-`Déjà Vu` bonus floors
+can be played as soon as they open or much later (even after `Déjà Vu`), so
+their stories avoid assuming temporary campaign states that later end (such as
+The Golden Palms still being open, Pryce's top-card War regulation still being
+the law, or the blind trust still holding the lease); throughout the post-`Déjà
+Vu` bonus floors, the unseen Owner remains a secret from the whole city — late
+after hours you unlock the dusty upstairs room (`Dumbwaiter`), Old Thursday
+shows his true colours as a master card mechanic (`Counting Up` → `One Up` →
+`Twenty-One Card Trick`), and Dmitri privately introduces himself behind the
+locked cage as your father's trust actuary to prove your room of single-move
+croupiers is a universal pasteboard computer (`Casino Numbers` → `Times Tables`
+→ `Carry the One` → `Turing Machine`).
+
+All bonus chains converge on **`Solitaire`** (`$$`), where Dmitri hands over
+three pages of scrambled letters sealed in his vault — with no key, since your
+father left the only key with you on that rainy Tuesday night (`"never shuffle
+it"`). Running your `Solitaire` machine in the 52-letter cipher (`A–M` clubs,
+`N–Z` diamonds, `a–m` hearts, `n–z` spades) decodes the three messages:
+
+1. `IPromisedIdComeBackThursday`
+2. `SafeUnderTheFloorboards`
+3. `LRLRRLRLLRRLRL`
+
+Clearing `Solitaire` does **not** jump straight to the epilogue: returning to
+**`Opening Night`** (`A♥`, where the 2-hex mahogany bar across `[0, 0]`–`[1, 0]`
+has been unbolted ever since Chapter 2), you drag the bar onto floor hexes to
+uncover the sunken 1-hex brass floor safe at `[0, 0]` and rotate it in 60° steps
+following `LRLRRLRLLRRLRL`. The bolts draw back, opening the **Epilogue**
+(`#/epilogue`, *"Under the Bar"*): an oiled-silk packet with a childhood
+snapshot on the cash desk holding a `7♥`, the copper
+Ace-of-Spades plate, his Tuesday-night letter, and his early pencilled floor
+plans (unlocking **The floor**), followed by a quiet deal of hearts across
+Table 4 where neither of you ever breaks cover, and the **Credits**
+(`#/credits`), whose opening lines decode live through your `Solitaire` machine
+while every remaining credit line — ending in `Thanks for playing` — deals and
+flips its own 52-letter cards into view.
 
 | Level | After | Beat |
 |---|---|---|
-| Split Pot | Top Pair | the rival splits its pots; so does the house |
-| Checkerboard | Bottom Dealer | the Vellanis and the Kesslers at one table: red and black in turn |
-| Two Apart | Déjà Vu | the doormen's new game for their break |
-| Snap | Next in Line | the Marchetti twins play snap; the first card meets the mayor's 7 |
-| Three Apart | Two Apart | the cloakroom plays it one better |
-| Seven Heaven | Suit Yourself | the Owner's three sevens |
-| Off Suit | Red Flush | the suits croupier is at a wedding; the uncle's red flushes |
-| Every Other | Ace Count | the string quartet's game for the bar |
+| Split Pot | Top Pair | regulars at the pair tables want both halves of a winning hand |
+| Checkerboard | Bottom Dealer | Vellanis and Kesslers at one table: red and black in turn, top-card War in plain sight |
+| Two Apart | Déjà Vu | the doormen adopt Mind the Gap on their break |
+| Snap | Next in Line | the Marchetti twins play snap; the Palms' ex-owner marvels |
+| Three Apart | Two Apart | the cloakroom plays the doormen one better |
+| Seven Heaven | Suit Yourself | three or four sevens at the back tables |
+| Off Suit | Red Flush | the suits croupier is at a wedding; Enzo Vellani wants red flushes |
+| Every Other | Ace Count | with Pryce's rule off the door, the string quartet's bar game |
 | Bookends | Burn Card | the doormen's game, hand against hand |
-| Top of the Heap | Top Dog | the doormen's game goes to their heads |
-| One Deck | Seven Heaven | the auditors have the card room; one deck in a bolted shoe |
-| Penny Ante | Lucky Seven | Old Thursday's pension runs out again |
-| Cut to the Ace | Burn Card | Old Thursday's force: every long hand comes back with the ace of spades on top |
-| Uneven Tables | Crossed Wires and Déjà Vu | the cousins stop playing in step |
-| Four of a Kind | Déjà Vu | the city asks for one more game, from a shoe of several decks |
+| Top of the Heap | Top Dog | the doormen's game goes to five cards |
+| One Deck | Seven Heaven | Gaming Commission clerks certify the floor with one deck in a bolted shoe |
+| Penny Ante | Lucky Seven | late after the high-table croupiers clock off, Old Thursday and the night owls play copper-chip low cards at Table 4 |
+| Cut to the Ace | Burn Card | Old Thursday's stage force on the A♠ he knows all too well |
+| Uneven Tables | Crossed Wires and Déjà Vu | the bolted Crossed Wires tables return; the cousins stop playing in step |
+| Four of a Kind | Déjà Vu | the city asks for one more game from a multi-deck shoe |
 | Missing Card | Four of a Kind | the bottom dealer palms a card from a fresh deck |
-| Dumbwaiter | One Deck and Déjà Vu | tables upstairs, desk downstairs, a bolted dumbwaiter between |
-| Counting Up | Déjà Vu | Old Thursday counts his way through the deck |
-| Ceasefire | Next in Line | Pryce bans War for a week; spades only |
-| Three in a Row | Next in Line and Déjà Vu | the mayor's napkin: three in a row |
-| In-Between | Low Kicker and One Deck | the uncle bets the middle at In-Between; the auditors have taken the War croupier's table away |
+| Dumbwaiter | One Deck, Red Carpet and Déjà Vu | unlocking the dusty upstairs office and its private table above the dumbwaiter |
+| Counting Up | Déjà Vu, Penny Ante and Cut to the Ace | Old Thursday stays late testing your room's memory round the ranks |
+| Ceasefire | Next in Line and Snap | Pryce declares a week without War; spades only |
+| Three in a Row | Ceasefire, One Card Short and Déjà Vu | the mayor's napkin column for three in a row |
+| In-Between | Low Kicker, One Deck and Bookends | Enzo Vellani brings In-Between while the carpenter planes the War table |
 | Rising | Every Other and Déjà Vu | the string quartet takes up scales |
-| Odds and Evens | Déjà Vu | Dmitri counts red cards; nought is even |
-| After a Pair | Small Pairs | Dmitri's theory of streaks |
-| Two by Two | Two Pair | the rival's brass section stays for breakfast |
-| Royalty | Lucky Seven | the minor royal and her bodyguards |
-| The Rest of the Deck | Missing Card | Commissioner Pryce audits the house deck |
-| Crazy Eights | High Roller | the rival's old owner's favourite game; nobody calls a new suit |
-| Perfect Pair | Missing Card | the two-deck shoe; Sal Vellani's perfect pairs |
-| Pot Luck | Crossed Wires and Hot Streak | the Marchetti twins play War for a pot |
-| Night Off | Off Suit | the suits croupier is back; now the flush croupier has the night off |
-| Skeleton Crew | Calling Card and Night Off | the suits and flush croupiers both off; the uncle asks only for hearts |
-| No Kings | Skeleton Crew | both croupiers off at a No Kings rally; the players leave their kings at home |
-| One Up | Counting Up | Old Thursday's last (and best) trick |
-| Twenty-One Card Trick | One Up | Old Thursday's last trick wasn't: the chosen card always comes back 11th |
-| Round the Clock | Counting Up | Old Thursday goes round the clock |
-| Running Count | Ace Count and Hot Streak | the Kesslers count every card |
-| Counterfeit | Perfect Pair | the Kesslers call every second copy a forgery |
-| Rank and File | Change of Heart | Dmitri looks over the paperwork; every hand filed in order; the aces argued out of the decks |
-| Head Count | The Rest of the Deck | Pryce's regulation on honest labelling |
-| Mirror Image | Crossed Wires and Déjà Vu | the Marchetti twins, a deck each |
-| Casino Numbers | Crossed Wires and Déjà Vu | the Owner counts in thirteens, with no zero |
-| Every Twenty-One | Casino Numbers | blackjack is coming, and Dmitri practises: a running total, a card paid every 21 |
-| Hit Me | Every Twenty-One | blackjack arrives in the house style, with no dealer to beat; Sal asks for five aces |
-| Punto Banco | Hit Me | Sal brings baccarat from out of town; naturals pay, and Dmitri won't keep the score |
-| Split the Difference | Casino Numbers | the bottom dealer and his cousin settle up |
-| Last In, First Out | Three Apart and The Rest of the Deck | the cloakroom's new attendant |
-| First Sighting | Four of a Kind | the mayor takes up birdwatching at the tables |
-| Times Tables | Casino Numbers | Dmitri finds the multiplication sheet |
-| Showdown | Mirror Image | Sal and Dmitri settle things at the table |
-| Follow Suit | Showdown | Sal's uncle brings the family's trick-taking game, played without aces since a wedding |
-| Twice Shy | Mirror Image | the twins again; the Owner won't pay twice |
-| Carry the One | Times Tables | two-digit casino numbers; totals of three cards |
+| Odds and Evens | Dumbwaiter and In-Between | Dmitri tests red-card parity; nought is even |
+| After a Pair | Small Pairs and Top of the Heap | Dmitri's streak ledger |
+| Two by Two | Two Pair and Split Pot | four horn players from the Palms' last orchestra drop in after late gigs |
+| Royalty | Lucky Seven | the minor royal and her very still bodyguards |
+| The Rest of the Deck | Missing Card | Commissioner Pryce audits the unplayed cards with a pencil |
+| Crazy Eights | High Roller and Two by Two | the Palms' ex-owner's parlour game; house rules forbid suit-calling |
+| Perfect Pair | Missing Card | a permanent two-deck shoe; Sal spots identical twins |
+| Pot Luck | Crossed Wires and Hot Streak | the Marchetti twins play War for a growing pot |
+| Night Off | Off Suit | the flush croupier takes the night off; Enzo Vellani brings wedding cake |
+| Skeleton Crew | Calling Card and Night Off | both suit and flush croupiers off; hearts only |
+| No Kings | Skeleton Crew | both croupiers picket the visiting minor royal's banquet with a "No Kings" banner; kingless decks |
+| One Up | Counting Up | Old Thursday's last sleight matched by your floor |
+| Twenty-One Card Trick | One Up | Thursday's oldest bar-room card arithmetic: chosen card 11th |
+| Odd Money | Even Money | Sal bets odd ranks against Dmitri's even-money ledger; no Straight croupier |
+| Round the Clock | Counting Up, Three in a Row and Rising | Old Thursday goes round all thirteen ranks |
+| Running Count | Ace Count, Hot Streak and Checkerboard | the Kesslers run a hi-lo count across the night |
+| Counterfeit | Perfect Pair, Odds and Evens and Crazy Eights | the Kesslers put a bounty on second copies in the two-deck shoe |
+| Rank and File | Change of Heart, After a Pair and Odd Money | Dmitri balances the monthly books in copperplate; aces argued out |
+| Head Count | The Rest of the Deck, Royalty and No Kings | Pryce's pet rule on honest labelling |
+| Mirror Image | Uneven Tables and Pot Luck | the Marchetti twins with a deck apiece |
+| Casino Numbers | Crossed Wires and Déjà Vu | Dmitri reveals himself as the trust's retired actuary; base-13 spades |
+| Every Twenty-One | Casino Numbers | Dmitri drills the floor on running blackjack totals |
+| Hit Me | Every Twenty-One | house-style blackjack arrives; Sal asks you for five aces |
+| Punto Banco | Hit Me | Sal talks you into house baccarat; Dmitri refuses to drop tens |
+| Split the Difference | Casino Numbers, Running Count and Counterfeit | the bottom dealer and his cousin settle debts in casino numbers |
+| Last In, First Out | Three Apart, Head Count and Rank and File | the new cloakroom attendant scorns tickets |
+| Times Tables | Punto Banco and Split the Difference | Dmitri moves from addition and subtraction to pasteboard multiplication |
+| Twice Shy | Mirror Image | the twins' two decks; you refuse to pay twice for one card |
+| Showdown | Mirror Image | Sal and Dmitri settle things across three-card hands |
+| Follow Suit | Showdown | Enzo Vellani brings the family's Sunday trick-taking game |
+| First Sighting | Last In, First Out and Round the Clock | the mayor brings birdwatching tallies to two-card ranks |
+| Carry the One | Times Tables, Twice Shy and Follow Suit | two-digit casino numbers and three-card carries |
+| Turing Machine | Carry the One | Dmitri's rules and Old Thursday's paper tape: universal pasteboard computation |
+| Solitaire | Twenty-One Card Trick, First Sighting and Turing Machine | the thirty-year trust packet at the cage; Schneier's card cipher reveals Old Thursday, Dmitri, and what waits behind the Opening Night bar |
 
-## The 2026 Advent Calendar
+## The Advent Calendar
 
 A standalone 25-day winter story (`src/levels/advent.js`) set at **The
 Winterfeldt Grand**, a snowbound mountain hotel above the pine line, from 1 to
-25 December 2026. Regulars around the parlour stove include **Brigadier
+25 December. Regulars around the parlour stove include **Brigadier
 Finch** (retired cartographer), **Clara** (night switchboard operator), **the
 bellboy twins**, **Lady Marjorie**, and **Herr Lindqvist** (visiting
 clockmaker). Each day sets a seasonal parlour scene without hinting at the
@@ -268,6 +356,15 @@ green-ribboned cipher packet under the lobby fir.
   cards are introduced in a sentence, in the story of the floor that unlocks
   them. Special cards are a reveal: no floor before `?` mentions jokers or
   advertising cards (test/levels.js checks the words).
+* Protect the two story reveals: no campaign floor before `K♠` (`house-record`)
+  — and no bonus floor that can unlock before `Déjà Vu` — reveals that you are
+  typing the Owner's violet-ribbon notes yourself; and `Solitaire`'s story
+  never spoils Old Thursday's identity before Tests 2–4 decode it.
+* Bonus floors must read cleanly whenever they are played from their
+  `unlockAfter` point onwards — including if a player saves an early bonus floor
+  until after `Déjà Vu`, or skips up to two campaign floors ahead (`OPEN_AHEAD`).
+  Pre-`Déjà Vu` bonus floors should not assume temporary campaign conditions
+  that later end.
 * Floors that pay something other than the hands dealt say exactly what is
   paid, including the edge cases (leftover cards, hands with nothing to pay,
   whether card order counts).

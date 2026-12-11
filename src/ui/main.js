@@ -1,13 +1,17 @@
-// Entry point: hash router between level select, advent calendar, story and editor.
+// Entry point: hash router between level select, advent calendar, story,
+// editor, epilogue and credits.
 //   #/                     level select
-//   #/advent               2026 advent calendar
+//   #/advent               advent calendar
+//   #/epilogue             final story panel (after Solitaire)
+//   #/credits              credits roll (decoded by the Solitaire machine)
 //   #/level/<id>/story     story
 //   #/level/<id>           editor
 //   ?unlockall             every floor open; ?testlevels adds test fixtures (catalog.js)
 //   ?dev, ?dev=0           dev mode on or off, remembered (dev.js; not on the live site)
 import { CAMPAIGN, BONUS, ADVENT, ALL_LEVELS, findLevel, isAdvent } from './catalog.js';
-import { loadSave, writeSave, watchSave, saveProblem, isOpen, rescoreStale } from './model.js';
-import { levelSelect, adventSelect, storyScreen, helpPanel } from './screens.js';
+import { loadSave, writeSave, watchSave, saveProblem, isOpen, isEpilogueOpen, rescoreStale } from './model.js';
+import { levelSelect, adventSelect, storyScreen, epilogueScreen, showFloorDeck, helpPanel } from './screens.js';
+import { creditsScreen } from './credits.js';
 import { openEditor } from './editor.js';
 import { createCloud } from './cloud.js';
 import { LEVELS as REAL_LEVELS, BONUS as REAL_BONUS, FLOOR as REAL_FLOOR, ADVENT as REAL_ADVENT } from '../levels.js';
@@ -38,6 +42,7 @@ const ctx = {
     if (document.body.dataset.screen === 'select' || (m && ids.includes(decodeURIComponent(m[1])))) rerender();
   },
   go: (hash) => { if (location.hash === hash) route(); else location.hash = hash; },
+  openFloor: () => { lastFloor = null; showFloorDeck(); ctx.go('#/'); },
   help: () => {
     const m = /^#\/level\/([^/]+)/.exec(location.hash);
     const lv = m ? findLevel(decodeURIComponent(m[1])) : null;
@@ -147,6 +152,18 @@ function route() {
     const door = lastFloor && [...root.querySelectorAll('[data-level]')].find((t) => t.dataset.level === lastFloor && t.getClientRects().length);
     door?.scrollIntoView({ block: 'center' });
     lastFloor = null;
+    return;
+  }
+  if (location.hash === '#/epilogue' && (isEpilogueOpen(save) || devMode())) {
+    document.title = 'Epilogue · Stacked Deck';
+    document.body.dataset.screen = 'story';
+    cleanup = epilogueScreen(root, ctx);
+    return;
+  }
+  if (location.hash === '#/credits' && (isEpilogueOpen(save) || devMode())) {
+    document.title = 'Credits · Stacked Deck';
+    document.body.dataset.screen = 'credits';
+    cleanup = creditsScreen(root, ctx);
     return;
   }
   const m = /^#\/level\/([^/]+)(\/story)?$/.exec(location.hash);

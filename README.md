@@ -8,6 +8,9 @@ desk and everything else ends up on the floor.
 
 ## Play
 
+Play online at **<https://zygoloid.github.io/stacked-deck/>** (no account
+required), or run locally:
+
     npm run serve        # then open http://localhost:8000
 
 There are no dependencies and no build step. Any static file server works.
@@ -38,7 +41,7 @@ GitHub Actions runs all of these on every push and pull request, and on
 | [docs/story.md](docs/story.md) | cast and chapter arcs |
 | [docs/validation.md](docs/validation.md) | how the rules were designed, with worked example machines |
 | [docs/online.md](docs/online.md) | design of the online features: cloud save, score comparison, friends, deploying |
-| `src/levels.js` | level list |
+| `src/levels/` | level definitions (campaign, bonus, floor and advent) |
 | `solutions/levels/` | a verified reference solution for each level |
 | `tools/write-solutions.js` | regenerates the par table |
 

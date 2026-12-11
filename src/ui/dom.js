@@ -1,4 +1,6 @@
 // Tiny DOM helpers and card faces.
+import { expectedPayouts, payoutHand } from '../engine.js';
+
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 function apply(el, attrs, children, svg) {
@@ -72,17 +74,48 @@ export function cardEl(c, cls = '') {
   return h('span', { class: `card ${cardClass(c)} ${cls}` }, h('b', rank.length > 1 ? { class: 'ten' } : {}, rank), h('i', {}, SUIT_GLYPH[c[1]]));
 }
 
-// A card's letter in the Solitaire cipher (floors with `letters`): clubs
-// and hearts A..K are A..M, diamonds and spades A..K are N..Z; the special
-// cards have none.
+// A card's letter on floors with `letters`:
+//   letters === 52 (Solitaire): ♣ A..K = A..M, ♦ A..K = N..Z, ♥ A..K = a..m, ♠ A..K = n..z;
+//   letters === true (26-letter): ♣/♥ A..K = A..M, ♦/♠ A..K = N..Z.
+// Special cards have no letter.
 const RANK_VALUE = { A: 1, T: 10, J: 11, Q: 12, K: 13 };
-export function cardLetter(c) {
+const RANKS_STR = 'A23456789TJQK';
+export function cardLetter(c, letters = true) {
   if (isSpecialCard(c)) return null;
   const v = RANK_VALUE[c[0]] ?? Number(c[0]);
+  if (letters === 52) {
+    const n = 'CDHS'.indexOf(c[1]) * 13 + v;
+    return n <= 26 ? String.fromCharCode(64 + n) : String.fromCharCode(70 + n);
+  }
   return String.fromCharCode(64 + v + (c[1] === 'D' || c[1] === 'S' ? 13 : 0));
 }
+// The playing card for an ASCII letter in the 52-letter cipher (A..Z -> ♣/♦, a..z -> ♥/♠), or null.
+export function letterCard(ch) {
+  const code = ch?.charCodeAt?.(0) ?? 0;
+  const n = code >= 65 && code <= 90 ? code - 64 : code >= 97 && code <= 122 ? code - 70 : 0;
+  return n ? RANKS_STR[(n - 1) % 13] + 'CDHS'[Math.floor((n - 1) / 13)] : null;
+}
 // A hand's letters, or null if a card has none.
-export const handLetters = (hand) => (hand.every((c) => cardLetter(c)) ? hand.map(cardLetter).join('') : null);
+export const handLetters = (hand, letters = true) =>
+  (hand.every((c) => cardLetter(c, letters)) ? hand.map((c) => cardLetter(c, letters)).join('') : null);
+
+// Sealed fixed-test messages on a `sealed` + `letters` floor (tests 2..fixedCount;
+// test 1 is the unsealed example): [{ testNumber, cipher, plain }, ...].
+export function sealedMessagesOf(level) {
+  if (!level?.sealed || !level?.letters || !level.tests?.fixedCount) return [];
+  const mode = level.letters;
+  const out = [];
+  for (let i = 1; i < level.tests.fixedCount; i++) {
+    const inputs = level.tests[i];
+    if (!inputs) continue;
+    const plain = expectedPayouts(level, inputs).map((p) => handLetters(payoutHand(p), mode) ?? '').join('');
+    if (!plain) continue;
+    const rawCipher = inputs.filter((h) => h && h.length <= 4).map((h) => handLetters(h, mode) ?? '').join('');
+    const cipher = rawCipher.slice(0, plain.length).padEnd(plain.length, '·');
+    out.push({ testNumber: i + 1, cipher, plain });
+  }
+  return out;
+}
 
 // A hand as a row of little HTML cards.
 export function handEl(hand, cls = '') {

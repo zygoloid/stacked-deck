@@ -11,7 +11,7 @@
         "submit": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists()",
           ".validate": "newData.hasChildren(['level', 'hash', 'at']) && (!data.exists() || now - data.child('at').val() >= 1000)",
-          "level": { ".validate": "newData.isString() && newData.val().matches(/^(LEVEL_IDS)$/)" },
+          "level": { ".validate": "newData.isString() && newData.val().matches(/^(SCORED_LEVEL_IDS)$/)" },
           "hash": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{32}$/)" },
           "at": { ".validate": "newData.val() === now" },
           "$other": { ".validate": false }
@@ -22,7 +22,7 @@
       "$uid": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
         "$level": {
-          ".validate": "$level.matches(/^(LEVEL_IDS)$/)",
+          ".validate": "$level.matches(/^(SCORED_LEVEL_IDS)$/)",
           "$hash": {
             ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && !data.exists() && newData.exists()",
             ".validate": "newData.hasChildren(['cells', 'at', 'rules']) && newData.parent().parent().parent().parent().child('limits').child($uid).child('submit').child('level').val() === $level && newData.parent().parent().parent().parent().child('limits').child($uid).child('submit').child('hash').val() === $hash && newData.parent().parent().parent().parent().child('limits').child($uid).child('submit').child('at').val() === now",
@@ -56,11 +56,12 @@
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
         ".validate": "newData.hasChildren()",
+        "epilogue": { ".validate": "newData.isBoolean()" },
         "$level": {
           ".validate": "$level.matches(/^(LEVEL_IDS)$/) && newData.hasChildren()",
           "work": {
             ".validate": "newData.hasChildren(['cells', 'at'])",
-            "cells": { ".validate": "newData.isString() && newData.val().length <= 10000" },
+            "cells": { ".validate": "newData.isString() && newData.val().length <= ($level === 'solitaire' || $level === 'turing-machine' ? 150000 : 10000)" },
             "at": { ".validate": "newData.val() === now" },
             "$other": { ".validate": false }
           },

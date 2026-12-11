@@ -4,14 +4,21 @@
 import { RULES_VERSION } from './engine.js';
 import { validateCells, solutionHash } from './score.js';
 
-// The longest machine (as JSON) the database accepts (database.rules.json).
+// The longest machine (as JSON) the database accepts (database.rules.json):
+// normal floors cap at 10 KB; Turing Machine and Solitaire (which aren't cloud
+// scored) allow larger working saves so cloud progress still syncs.
 export const MAX_MACHINE_CHARS = 10000;
+export const MAX_LARGE_WORK_CHARS = 150000;
+export const NO_CLOUD_SCORING = new Set(['turing-machine', 'solitaire']);
+export const isCloudScored = (levelOrId) => !NO_CLOUD_SCORING.has(typeof levelOrId === 'string' ? levelOrId : levelOrId?.id);
+export const maxWorkChars = (levelOrId) => (isCloudScored(levelOrId) ? MAX_MACHINE_CHARS : MAX_LARGE_WORK_CHARS);
 
 // Saved solutions not yet uploaded for account `uid`: working under the
-// current rules and not skipped this session. [{ level, sol }]
+// current rules, eligible for cloud scoring, and not skipped this session. [{ level, sol }]
 export function uploadCandidates(save, levels, uid, skip = new Set()) {
   const out = [];
   for (const level of levels) {
+    if (!isCloudScored(level)) continue;
     for (const sol of save.levels?.[level.id]?.solutions ?? []) {
       if (sol.broken || sol.rules !== RULES_VERSION || sol.uploaded === uid || skip.has(sol)) continue;
       out.push({ level, sol });
@@ -22,8 +29,9 @@ export function uploadCandidates(save, levels, uid, skip = new Set()) {
 
 // A saved machine as uploaded: { json, hash } of the validated cells, or null
 // if it can't be uploaded (the editor allows a few things the server
-// doesn't, such as very long shoe decks).
+// doesn't, such as very long shoe decks, or the floor isn't cloud scored).
 export async function prepareUpload(level, cells) {
+  if (!isCloudScored(level)) return null;
   const v = validateCells(level, cells);
   if (v.error) return null;
   const json = JSON.stringify(v.cells);

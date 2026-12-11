@@ -5,16 +5,20 @@
 //   node tools/write-rules.js --check   fail if the file is out of date (npm test)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { ALL_LEVELS } from '../src/levels.js';
+import { isCloudScored } from '../src/online.js';
 
 const root = new URL('..', import.meta.url);
 const ids = ALL_LEVELS.map((l) => l.id);
+const scoredIds = ids.filter(isCloudScored);
 for (const id of ids) {
   if (!/^[a-z0-9-]{1,40}$/.test(id)) throw new Error(`level id ${id} can't be used as a database key`);
 }
 
 function rulesText() {
   const template = readFileSync(new URL('tools/database.rules.template.json', root), 'utf8');
-  const text = template.replaceAll('LEVEL_IDS', ids.join('|'));
+  const text = template
+    .replaceAll('SCORED_LEVEL_IDS', scoredIds.join('|'))
+    .replaceAll('LEVEL_IDS', ids.join('|'));
   JSON.parse(text); // still valid JSON
   return text;
 }

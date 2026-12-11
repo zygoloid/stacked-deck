@@ -18,7 +18,7 @@ const args = process.argv.slice(2);
 const beta = args.includes('--beta');
 const outAt = args.indexOf('--out');
 const site = outAt >= 0 ? resolve(args[outAt + 1]) : join(repo, '_site');
-const FILES = ['index.html', 'privacy.html', 'style.css', 'src', ...(beta ? ['solutions'] : [])];
+const FILES = ['index.html', 'privacy.html', 'style.css', 'preview.png', 'src', ...(beta ? ['solutions'] : [])];
 // The ?testlevels hook loads test fixtures that the live site doesn't have.
 const TEST_ONLY = ['../../test/ui-levels.js'];
 

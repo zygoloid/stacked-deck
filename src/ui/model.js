@@ -81,8 +81,9 @@ export function watchSave(save, onChange) {
     // Unchanged (an event this tab already caught up with when writing), or
     // removed (this tab's next write puts its copy back).
     if (raw === lastRaw || raw === null) return;
+    const beforeEp = !!save.epilogue;
     const changed = catchUp(save, raw);
-    if (changed?.length) onChange(changed);
+    if (changed && (changed.length || !!save.epilogue !== beforeEp)) onChange(changed);
   });
 }
 
@@ -120,18 +121,22 @@ export function isBonusOpen(save, level) {
   return unlockIds(level).every((id) => !!save.levels[id]?.solved);
 }
 
-export const ADVENT_YEAR = 2026;
-// Number of Advent Calendar doors (0..25) unlocked by local date `now`: one per
-// day across 1..25 December 2026, 0 beforehand, and all 25 afterwards.
+// Number of Advent Calendar doors (0..25) unlocked by local date `now`:
+// one per day across 1..25 December of the current year, 0 before December.
 export function adventUnlockedDays(now = new Date()) {
-  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
-  if (y < ADVENT_YEAR || (y === ADVENT_YEAR && m < 11)) return 0;
-  if (y === ADVENT_YEAR && m === 11) return Math.min(25, Math.max(0, d));
-  return 25;
+  if (now.getMonth() !== 11) return 0;
+  return Math.min(25, Math.max(0, now.getDate()));
 }
 
+export function isAdventAttempted(save, level) {
+  const l = save?.levels?.[level.id];
+  return !!(l?.solved || l?.cells?.length || l?.solutions?.length);
+}
+
+export const hasAdventAttempt = (save) => ADVENT.some((l) => isAdventAttempted(save, l));
+
 export function isAdventOpen(save, level, now = new Date()) {
-  if (unlockAll() || save?.levels?.[level.id]?.solved) return true;
+  if (unlockAll() || isAdventAttempted(save, level)) return true;
   const day = level.day ?? (ADVENT.indexOf(level) + 1);
   return day >= 1 && day <= adventUnlockedDays(now);
 }
@@ -143,6 +148,24 @@ export function isOpen(save, level, now) {
   if (FLOOR.includes(level)) return true;
   if (ADVENT.includes(level)) return isAdventOpen(save, level, now);
   return BONUS.includes(level) && isBonusOpen(save, level);
+}
+
+// The floor safe under the mahogany bar on Opening Night: unbolted once
+// chapter 2 opens (`isBarMovable`), and unlocked by dialing `SAFE_COMBO`
+// (decoded in Solitaire's Test 4). Unlocking it sets `save.epilogue = true`,
+// opening #/epilogue, #/credits, and every floor on "The floor".
+export const SAFE_COMBO = 'LRLRRLRLLRRLRL';
+export const isBarMovable = (save) => unlockAll() || isUnlocked(save, 13);
+export const isEpilogueOpen = (save) => unlockAll() || !!save?.epilogue;
+export const isFloorUnlocked = (save) => unlockAll() || !!save?.epilogue;
+export function unlockFloorSafe(save) {
+  if (!save || save.epilogue) return false;
+  save.epilogue = true;
+  return true;
+}
+export function markEpilogueSeen(save) {
+  if (!save?.epilogue) return false;
+  return false;
 }
 
 // Special cards the player has reached in the campaign (allowed on some open
