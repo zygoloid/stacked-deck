@@ -142,7 +142,7 @@ export const LEVELS = [
     difficulty: 3,
     story: [
       'Enzo Vellani sends word across the river at noon offering to buy out the Owner upstairs, and arrives at opening with two overcoats behind him for his answer. You hand over a violet-ribbon card declining the sale and offering his favourite game instead: three-card hands, paying any hand that is all hearts or all diamonds.',
-      'Your new croupier checks for a flush: every card in the hand must be the same suit (a heart and two diamonds is not a flush). Enzo smiles like a man pleased to be told no properly.',
+      'Your new croupier checks for a flush: every card in the hand must be the same suit. "A heart and two diamonds is not a flush," you remind Enzo. He smiles like a man pleased to be told no properly.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts or diamonds.',
     // A note (a one-step tutorial, src/ui/coach.js): its first bonus floor.
