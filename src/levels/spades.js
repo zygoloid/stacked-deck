@@ -90,7 +90,7 @@ export const LEVELS = [
     title: 'Hot Streak',
     difficulty: 5,
     story: [
-      'Two blocks down the street the neon has gone dark. The Golden Palms closed last week, and its humbled owner now deals Tuesdays on your floor — you never did care for Tuesdays — still muttering that he never saw it coming. Under the tray, in faded violet ribbon, the Owner\'s note says only: "The house remembers."',
+      'Two blocks down the street the neon has gone dark. The Golden Palms closed last week, and its humbled owner now deals Tuesdays on your floor (you never did care for Tuesdays), still muttering that he never saw it coming. Under the tray, in faded violet ribbon, the Owner\'s note says only: "The house remembers."',
       'Single cards. A card wins if it beats the card played just before it: aces high, and a tie is no good. The first card of the night has nothing to beat, so it never wins.',
     ],
     brief: 'Pay out every card that beats the card played just before it.',
@@ -133,7 +133,7 @@ export const LEVELS = [
     title: 'Burn Card',
     difficulty: 3,
     story: [
-      'The Palms\' former owner brought one good habit down the street: before every deal he burns a card, sliding it off the top of the pack where nobody can use it. The note on the tray approves — anything that smells like old-house ritual keeps the syndicates polite.',
+      'The Palms\' former owner brought one good habit down the street: before every deal he burns a card, sliding it off the top of the pack where nobody can use it. The note on the tray approves. Anything that smells like old-house ritual keeps the syndicates polite.',
       'Your new croupier burns: the top card to one port, the rest of the hand to the other. Tonight a five-card hand wins if its second card beats a 10. Aces are high, and a tie is a loss.',
     ],
     brief: 'Five-card hands. Pay out every hand whose second card (from the top) beats a 10.',
@@ -298,7 +298,7 @@ export const LEVELS = [
     title: 'Suit Yourself',
     difficulty: 4,
     story: [
-      'At nine sharp Dmitri opens a wider ledger — ruled in the same neat script as the bank trust\'s monthly receipts — with one column for each suit. Every card played tonight goes into its suit\'s column, in the order it was played, top card first, and every time a column reaches five cards, those five are paid out as one flush, however many hands they came from.',
+      'At nine sharp Dmitri opens a wider ledger, ruled in the same neat script as the bank trust\'s monthly receipts, with one column for each suit. Every card played tonight goes into its suit\'s column, in the order it was played, top card first, and every time a column reaches five cards, those five are paid out as one flush, however many hands they came from.',
       'Then that column starts again, and any cards left in a column at closing time stay with the house. Dmitri calls it long-term bookkeeping; the Owner\'s note calls it accounting.',
       'Your newest croupier collects cards until she holds as many as you tell her, then deals the first of them out as one hand and keeps the rest for the next.',
     ],
@@ -378,7 +378,7 @@ export const LEVELS = [
     title: 'Jacks or Better',
     difficulty: 9,
     story: [
-      'The Palms\' former owner offers one last prized possession at scrap price: a gleaming video poker cabinet. The doormen wheel it beside the bar for an afternoon; overnight it is hauled out to the alley "on the Owner\'s principle" — wires can be tapped and chips can be rigged, whereas croupiers who each know one honest move give nothing away.',
+      'The Palms\' former owner offers one last prized possession at scrap price: a gleaming video poker cabinet. The doormen wheel it beside the bar for an afternoon; overnight it is hauled out to the alley "on the Owner\'s principle." Wires can be tapped and chips can be rigged, whereas croupiers who each know one honest move give nothing away.',
       'Jacks or Better: a five-card hand wins with a pair of jacks or better (jacks, queens, kings or aces), two pair, three of a kind, a straight (aces high or low), a flush, a full house, four of a kind or a straight flush. A pair of tens wins nothing.',
     ],
     brief: 'Five-card hands. Pay out a pair of jacks or better, two pair, trips, a straight, a flush, a full house, quads or a straight flush.',
@@ -410,7 +410,7 @@ export const LEVELS = [
     title: 'House Record',
     difficulty: 10,
     story: [
-      'An hour before opening, while the street is still quiet and the staff are pressing their waistcoats, you reach beneath the counter for a portable typewriter with a faded violet ribbon and your father\'s old box of Ace-of-Spades seals. There is no Owner upstairs — there never was. When his thirty-year trust finally placed the shuttered room in your hands on condition its tables stayed clean under Dmitri\'s audit, you kept your assumed name and conjured an untouchable phantom above the stairs, letting the men who destroyed him spend all season jumping at his ghost.',
+      'An hour before opening, while the street is still quiet and the staff are pressing their waistcoats, you reach beneath the counter for a portable typewriter with a faded violet ribbon and your father\'s old box of Ace-of-Spades seals. There is no Owner upstairs. There never was. When his thirty-year trust finally placed the shuttered room in your hands on condition its tables stayed clean under Dmitri\'s audit, you kept your assumed name and conjured an untouchable phantom above the stairs, letting the men who destroyed him spend all season jumping at his ghost.',
       'You slip tonight\'s freshly typed directive under the cash tray and unlock the front doors. Tonight the riverfront belongs to The Stacked Deck: the mayor, Commissioner Pryce, the council and both crime families sit shoulder to shoulder at one table for House Record, where a five-card hand wins if its largest set ties or beats the largest set of every hand before it.',
     ],
     brief: 'Five-card hands. Pay out every hand whose largest set ties or beats every earlier hand\'s.',

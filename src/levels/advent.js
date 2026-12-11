@@ -391,7 +391,7 @@ const LEVELS = [
     difficulty: 4,
     story: [
       'A wicker basket stands beside the hearth for gloves and mittens dried after morning walks on the terrace. Whenever four of them pair up neatly, there is always one odd mitten left at the bottom.',
-      'Five-card hands are dealt. When four of the five cards pair up by rank—either two pair or four of a kind—pay out the single unpaired fifth card; drop every other hand.',
+      'Five-card hands are dealt. When four of the five cards pair up by rank (either two pair or four of a kind), pay out the single unpaired fifth card; drop every other hand.',
     ],
     brief: 'Five-card hands. On two pair or four of a kind, pay out the lone unpaired fifth card as a one-card hand. Drop all other hands (including full houses, trips and one pair).',
     handSize: 5,
@@ -424,7 +424,7 @@ const LEVELS = [
     difficulty: 4,
     story: [
       'Two honeymooners have taken the small table in the bay window to watch the snow settle on the pines, politely declining to join the rowdier tables when crowds or second couples pull up chairs.',
-      'Five-card hands are dealt. When a hand contains strictly one pair—no trips, quads, full house or second pair—pay out just the two paired cards; drop every other hand.',
+      'Five-card hands are dealt. When a hand contains strictly one pair (no trips, quads, full house or second pair), pay out just the two paired cards; drop every other hand.',
     ],
     brief: 'Five-card hands. When a hand holds strictly one pair (two cards of one rank and three other distinct ranks), pay out just those two paired cards. Drop two pair, trips, full houses, quads and pair-free hands.',
     handSize: 5,
@@ -511,7 +511,7 @@ const LEVELS = [
     title: 'Dancing Partners',
     difficulty: 5,
     story: [
-      'For Saint Lucia\'s evening the gramophone is wound up in the conservatory. Black evening coats pair off together—spades with clubs—and scarlet and crimson silks pair off together—hearts with diamonds.',
+      'For Saint Lucia\'s evening the gramophone is wound up in the conservatory. Black evening coats pair off together (spades with clubs), and scarlet and crimson silks pair off together (hearts with diamonds).',
       'Single cards are dealt. For each card, pay out the card of the same rank in the other suit of the same colour: spades trade with clubs, and hearts trade with diamonds.',
     ],
     brief: 'Single cards. For each card, pay out the card of the same rank and the same colour\'s other suit (spades ↔ clubs, hearts ↔ diamonds).',
@@ -564,7 +564,7 @@ const LEVELS = [
     difficulty: 6,
     story: [
       'Groups of staff gather on the staircase landing to sing carols between shifts. Herr Lindqvist insists that harmony requires an odd number of voices so somebody always holds the middle part.',
-      'Hands of one to five cards arrive at the table. Pay out every hand with an odd number of cards—one, three or five—and drop the two- and four-card hands.',
+      'Hands of one to five cards arrive at the table. Pay out every hand with an odd number of cards (one, three or five) and drop the two- and four-card hands.',
     ],
     brief: 'Hands of 1 to 5 cards. Pay out every hand that has an odd number of cards (1, 3 or 5 cards); drop hands of 2 or 4 cards.',
     handSize: [1, 5],
@@ -593,7 +593,7 @@ const LEVELS = [
     title: 'Silver Skate',
     difficulty: 6,
     story: [
-      'The hotel pond has frozen solid enough for heats of four skaters at a time. The winner gets a sprig of holly from Lady Marjorie, while the parlour cash desk pays out only the silver medallist—provided there was no dead heat.',
+      'The hotel pond has frozen solid enough for heats of four skaters at a time. The winner gets a sprig of holly from Lady Marjorie, while the parlour cash desk pays out only the silver medallist, provided there was no dead heat.',
       'Four-card hands are dealt. Drop any hand containing a pair or better; from every hand of four distinct ranks, pay out the second-highest card (aces count high).',
     ],
     brief: 'Four-card hands. Drop any hand with repeated ranks; when all four ranks are distinct, pay out the second-highest card as a one-card hand (aces high).',
@@ -712,7 +712,7 @@ const LEVELS = [
     title: 'Four Lanterns',
     difficulty: 7,
     story: [
-      'Along the colonnade the porter lights sets of four coloured storm panes—emerald, ruby, amber and cobalt. A bracket is lit only when all four panes are different.',
+      'Along the colonnade the porter lights sets of four coloured storm panes: emerald, ruby, amber and cobalt. A bracket is lit only when all four panes are different.',
       'Four-card hands are dealt. Pay out every rainbow hand: a hand containing one spade, one diamond, one club and one heart.',
     ],
     brief: 'Four-card hands. Pay out every hand that holds one card of each of the four suits (spades, diamonds, clubs and hearts).',
@@ -766,7 +766,7 @@ const LEVELS = [
     title: 'Royal Waltz',
     difficulty: 7,
     story: [
-      'In the ballroom the portraits are dusted for the winter ball. Whenever a king and queen of the same house appear in the same deal, the master of ceremonies announces them together—even if two royal couples arrive in one carriage.',
+      'In the ballroom the portraits are dusted for the winter ball. Whenever a king and queen of the same house appear in the same deal, the master of ceremonies announces them together, even if two royal couples arrive in one carriage.',
       'Five-card hands are dealt. For every suit in which the hand holds both the king and the queen, pay out that suited king-and-queen pair as a two-card hand (a hand with two suited marriages pays both pairs).',
     ],
     brief: 'Five-card hands. Whenever a hand contains both the K and Q of the same suit, pay out that [K, Q] pair as a two-card hand (card order within the pair does not matter; if a hand has two such pairs, pay both).',
@@ -799,10 +799,10 @@ const LEVELS = [
     title: 'Missing Rung',
     difficulty: 8,
     story: [
-      'To hang the mistletoe from the chandelier, the bellboys haul down the library ladder and discover that wherever four rungs almost make a five-rung span, one interior rung has been knocked out—and the ironmonger only forged spares in spades.',
-      'Four-card hands are dealt. When a hand is an inside straight—four cards of a five-card straight missing its single interior rank (not an already-consecutive four-card straight)—pay that missing rank in spades as a one-card hand.',
+      'To hang the mistletoe from the chandelier, the bellboys haul down the library ladder and discover that wherever four rungs almost make a five-rung span, one interior rung has been knocked out, and the ironmonger only forged spares in spades.',
+      'Four-card hands are dealt. When a hand is an inside straight (four cards of a five-card straight missing its single interior rank, not an already-consecutive four-card straight), pay that missing rank in spades as a one-card hand.',
     ],
-    brief: 'Four-card hands. When adding one interior rank (2 to K) completes a five-card straight—so the four cards are not already consecutive and have no pair—pay out that missing rank in spades (e.g. 4-5-7-8 pays 6♠; A-2-4-5 pays 3♠; 10-J-K-A pays Q♠).',
+    brief: 'Four-card hands. When adding one interior rank (2 to K) completes a five-card straight (so the four cards are not already consecutive and have no pair), pay out that missing rank in spades (e.g. 4-5-7-8 pays 6♠; A-2-4-5 pays 3♠; 10-J-K-A pays Q♠).',
     handSize: 4,
     floor: floorOf(hexRange(5), D23),
     fixed: D23,

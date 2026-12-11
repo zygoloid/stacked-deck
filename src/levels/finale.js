@@ -61,7 +61,7 @@ export const LEVELS = [
     title: 'Mind the Gap',
     difficulty: 6,
     story: [
-      'The morning after House Record, Dmitri signs off the final column of his probationary audit, and before noon a printers\' dray pulls up outside with a dusty reserve crate paid for before the room first closed and held in bond until the trust was satisfied. Stranger still is what you find waiting under the cash tray when you unlock the cage — a heavy cream envelope you did not type, sealed in wax with an old Ace of Spades. Inside are the building\'s unencumbered deed, a small brass key to the upstairs office, and a single line in fountain-pen ink: "Keep typing the violet notes. Let this river keep losing its money to a ghost."',
+      'The morning after House Record, Dmitri signs off the final column of his probationary audit, and before noon a printers\' dray pulls up outside with a dusty reserve crate paid for before the room first closed and held in bond until the trust was satisfied. Stranger still is what you find waiting under the cash tray when you unlock the cage: a heavy cream envelope you did not type, sealed in wax with an old Ace of Spades. Inside are the building\'s unencumbered deed, a small brass key to the upstairs office, and a single line in fountain-pen ink: "Keep typing the violet notes. Let this river keep losing its money to a ghost."',
       'Your pulse hammering, you pry up the lid of the bonded crate. First out is a joker, printed in plain black. It never reaches a player, but a shoe can deal it. A joker is wild: in a set or a run it stands in for whatever card is wanted, and at War it beats everything, even an ace.',
       'Tonight\'s game is in its honour: two-card hands whose ranks are exactly two apart, like 5 and 7. Aces play high or low, so Q-A and A-3 both count, but nothing wraps past the ace: K-2 is no good.',
     ],
@@ -86,8 +86,8 @@ export const LEVELS = [
     difficulty: 8,
     story: [
       'Beneath the black joker in the crate lies a second one, printed in every colour at once. It is just as wild, and it counts as every suit, so it never spoils a flush. The plain joker has no suit at all and spoils any flush it joins.',
-      'All afternoon you have stared at the fountain-pen note beside the faded luggage tag tucked inside your coat pocket — the unmistakable steady slant of the father you mourned since childhood. He faked his death that night, and he walked across your carpet this week. When Enzo Vellani leans on the rail to ask what the old man upstairs thought of this week\'s House Record, you keep a poker face while quietly scanning the room — past Dmitri\'s corner stool, the Kesslers\' old bottom dealer, and Table 4, where Old Thursday is placidly sorting penny hearts — wondering which face in this city belongs to a man thirty winters dead.',
-      'Tonight, when replacing one of a five-card hand\'s cards with a colour joker makes a five-card straight flush, swap that card out and pay the repaired straight flush — four of the player\'s cards and the house\'s colour joker. (Every hand tonight has at most one card that will do.)',
+      'All afternoon you have stared at the fountain-pen note beside the faded luggage tag tucked inside your coat pocket: the unmistakable steady slant of the father you mourned since childhood. He faked his death that night, and he walked across your carpet this week. When Enzo Vellani leans on the rail to ask what the old man upstairs thought of this week\'s House Record, you keep a poker face while quietly scanning the room, past Dmitri\'s corner stool, the Kesslers\' old bottom dealer, and Table 4, where Old Thursday is placidly sorting penny hearts, wondering which face in this city belongs to a man thirty winters dead.',
+      'Tonight, when replacing one of a five-card hand\'s cards with a colour joker makes a five-card straight flush, swap that card out and pay the repaired straight flush (four of the player\'s cards and the house\'s colour joker). Every hand tonight has at most one card that will do.',
     ],
     brief: 'Five-card hands. Whenever replacing one card of a hand with a colour joker (??) makes a five-card straight flush, pay out that straight flush (the other four cards plus ??).',
     handSize: 5,
@@ -114,7 +114,7 @@ export const LEVELS = [
     difficulty: 7,
     story: [
       'Wedged at the front of the crate is an advertising card printed with opening hours from the room\'s first life. It comes first in new deck order, before the ace of spades. Advertising cards are worth nothing: they lose to everything at War, and they are never part of a set, a run or a flush.',
-      'Turning that old pasteboard over in your fingers, you finally understand all those years of silence — and why he still has not stepped up to the counter to claim you. Outside, the Vellanis and the Kesslers are rolling a literal red carpet through the front doors in hopes of coaxing the unseen Owner downstairs for champagne: the very men who would tear this river apart if they ever learned the old proprietor lived, or whose child stands behind the cage. You gravely accept their toast on the Owner\'s behalf, realizing the ghost you invented to haunt them is now the shield keeping both of you safe.',
+      'Turning that old pasteboard over in your fingers, you finally understand all those years of silence, and why he still has not stepped up to the counter to claim you. Outside, the Vellanis and the Kesslers are rolling a literal red carpet through the front doors in hopes of coaxing the unseen Owner downstairs for champagne: the very men who would tear this river apart if they ever learned the old proprietor lived, or whose child stands behind the cage. You gravely accept their toast on the Owner\'s behalf, realizing the ghost you invented to haunt them is now the shield keeping both of you safe.',
       'Tonight a five-card hand wins if its red cards alone hold a pair or better. Black cards don\'t count, even when they pair.',
     ],
     brief: 'Five-card hands. Pay out every hand whose red cards (hearts and diamonds) include a pair or better.',
@@ -145,7 +145,7 @@ export const LEVELS = [
     title: 'Déjà Vu',
     difficulty: 8,
     story: [
-      'At the bottom of the crate rests the back advertising card, which comes after everything in new deck order, jokers included. Pencilled on its reverse in that same steady hand is one last message, meant only for whoever still carries an old pack of cards from an upriver dock: "Every card comes round again. When your floor can count and remember everything, ask Dmitri for the last packet I left in his vault — and bring the deck I told you never to shuffle."',
+      'At the bottom of the crate rests the back advertising card, which comes after everything in new deck order, jokers included. Pencilled on its reverse in that same steady hand is one last message, meant only for whoever still carries an old pack of cards from an upriver dock: "Every card comes round again. When your floor can count and remember everything, ask Dmitri for the last packet I left in his vault, and bring the deck I told you never to shuffle."',
       'Single cards tonight: a card wins if a card of the same rank has already been played earlier in the evening. The first card of the night never wins. The house, as your violet-ribbon notes always promised and someone older believed, remembers.',
     ],
     brief: 'Pay out every card whose rank has already been played tonight.',

@@ -185,7 +185,7 @@ export const LEVELS = [
     title: 'Bottom Dealer',
     difficulty: 4,
     story: [
-      'Fresh from lunch at The Golden Palms, City Gaming Commissioner Pryce drops by expecting a matching brown envelope from your mysterious Owner — and leaves stone-faced with only a fruit basket after you blame upstairs accounting. By five o\'clock his clerk nails a new regulation to your door: until further notice, War is played by the top card only — your War croupiers look only at the first card of each hand.',
+      'Fresh from lunch at The Golden Palms, City Gaming Commissioner Pryce drops by expecting a matching brown envelope from your mysterious Owner, and leaves stone-faced with only a fruit basket after you blame upstairs accounting. By five o\'clock his clerk nails a new regulation to your door: until further notice, War is played by the top card only. Your War croupiers look only at the first card of each hand.',
       'Across the room, Old Thursday eyes Pryce\'s signature on the notice with old distaste. Rather than appeal, the evening\'s note under the tray thumbs its nose at the rule: four-card hands, paying every hand whose bottom card beats a 10.',
     ],
     brief: 'Four-card hands. Pay out every hand whose bottom card beats a 10. (Top-card War only.)',
@@ -207,7 +207,7 @@ export const LEVELS = [
     title: 'Second Fiddle',
     difficulty: 5,
     story: [
-      'Word spreads fast that the house didn\'t fold under Pryce\'s notice, and even the string quartet comes back from The Golden Palms — though the second violin still nurses a grievance. To keep harmony on the bandstand, tonight\'s game is his: a five-card hand wins if its top card beats the card just below it.',
+      'Word spreads fast that the house didn\'t fold under Pryce\'s notice, and even the string quartet comes back from The Golden Palms, though the second violin still nurses a grievance. To keep harmony on the bandstand, tonight\'s game is his: a five-card hand wins if its top card beats the card just below it.',
       'Aces high, and a tie goes to the house, as always. The first violin finds the whole evening hilarious.',
     ],
     brief: 'Five-card hands. Pay out every hand whose top card beats its second card. (Top-card War only.)',
@@ -261,8 +261,8 @@ export const LEVELS = [
     title: 'Low Ball',
     difficulty: 7,
     story: [
-      'Every Tuesday night Commissioner Pryce plays a private vanity game at clubs that want his favour — and are diplomatic enough to miscount when he trails. Thirty winters ago, when your father ran this room and refused to wash syndicate money through his tables, the Commission looked the other way while two crime families drove him into the river.',
-      'Tonight a polite invitation goes over in the Owner\'s name offering Pryce\'s exact game at your high table: a five-card hand wins only if every one of its cards beats a 5, aces high. You came back under another name to take their money across clean baize, and as Pryce sits down smiling — certain your floor is still crippled by his top-card rule — your croupiers do not miscount.',
+      'Every Tuesday night Commissioner Pryce plays a private vanity game at clubs that want his favour, and are diplomatic enough to miscount when he trails. Thirty winters ago, when your father ran this room and refused to wash syndicate money through his tables, the Commission looked the other way while two crime families drove him into the river.',
+      'Tonight a polite invitation goes over in the Owner\'s name offering Pryce\'s exact game at your high table: a five-card hand wins only if every one of its cards beats a 5, aces high. You came back under another name to take their money across clean baize, and as Pryce sits down smiling, certain your floor is still crippled by his top-card rule, your croupiers do not miscount.',
     ],
     brief: 'Five-card hands. Pay out every hand in which every card beats a 5. (Top-card War only.)',
     handSize: 5,
@@ -377,7 +377,7 @@ export const LEVELS = [
     title: 'Small Pairs',
     difficulty: 7,
     story: [
-      'Old Thursday took an evening stroll down to scout The Golden Palms and came back shaking his head: noisy cabinets, nervous dealers, and very small shrimp. Settling back into Table 4, he asks for Small Pairs: a five-card hand wins if its biggest set is a pair — one pair or two — and every paired card is a 6 or lower.',
+      'Old Thursday took an evening stroll down to scout The Golden Palms and came back shaking his head: noisy cabinets, nervous dealers, and very small shrimp. Settling back into Table 4, he asks for Small Pairs: a five-card hand wins if its biggest set is a pair (one pair or two) and every paired card is a 6 or lower.',
       'Aces are high, so a pair of aces is not small. Three of a kind is not a pair, and neither is a full house.',
     ],
     brief: 'Five-card hands. Pay out every hand whose largest set is a pair (one pair or two pair) with every paired card 6 or lower (aces high).',
