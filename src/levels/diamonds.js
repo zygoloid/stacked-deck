@@ -142,7 +142,7 @@ export const LEVELS = [
     difficulty: 3,
     story: [
       'Enzo Vellani sends word across the river at noon offering to buy out the Owner upstairs, and arrives at opening with two overcoats behind him for his answer. You hand over a violet-ribbon card declining the sale and offering his favourite game instead: three-card hands, paying any hand that is all hearts or all diamonds.',
-      'Your new croupier checks for a flush: every card in the hand the same suit — a heart and two diamonds is not a flush. Enzo smiles like a man pleased to be told no properly.',
+      'Your new croupier checks for a flush: every card in the hand must be the same suit (a heart and two diamonds is not a flush). Enzo smiles like a man pleased to be told no properly.',
     ],
     brief: 'Three-card hands. Pay out every flush in hearts or diamonds.',
     // A note (a one-step tutorial, src/ui/coach.js): its first bonus floor.
@@ -298,7 +298,7 @@ export const LEVELS = [
     difficulty: 6,
     story: [
       'The doormen\'s break game now has rules of seniority: three-card suited hands, each paid back in exact rank order with the highest card on top, then the middle one, then the lowest. Aces high, and the doormen check every card.',
-      'At nine o\'clock Dmitri pauses behind them, watches three hands come back sorted without a word spoken on the floor, and makes a neat tick in the margin of his ledger. Your hand rests briefly against your inside coat pocket, where a worn pack from this room\'s first life still sits in the exact order it was pressed into your hands on a rainy upriver dock thirty winters ago — with strict instructions never to shuffle it.',
+      'At nine o\'clock Dmitri pauses behind them, watches three hands come back sorted without a word spoken on the floor, and makes a neat tick in the margin of his ledger. Your hand rests briefly against your inside coat pocket, where a worn pack from this room\'s first life still sits in the exact order it was pressed into your hands on a rainy upriver dock thirty winters ago, with strict instructions never to shuffle it.',
     ],
     brief: 'Three-card hands, each all one suit. Pay out every hand with its cards in order, highest on top (aces high; card order checked).',
     handSize: 3,

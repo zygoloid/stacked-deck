@@ -117,8 +117,8 @@ export const LEVELS = [
     boltDesks: true,
     barSafe: true,
     story: [
-      'Blacklisted across the river for refusing to stack a deck, you have taken over the floor at — of all places — The Stacked Deck, shuttered for thirty winters under a blind bank trust. Tonight opens quietly in the back room while the main hall is still being cleared; scouts from both river syndicates are already watching the door, and nobody in the room has ever seen the Owner upstairs.',
-      'A heavy mahogany bar stands bolted right across the middle of the floor. Under the cash tray waits a card typed in faded violet ribbon and sealed with an ace of spades — "Do not move the bar" — and every croupier on the payroll knows one simple move, so nobody can be bribed or give the house away. Tonight, every card wins at either cashier\'s desk.',
+      'Blacklisted across the river for refusing to stack a deck, you have taken over the floor at, of all places, The Stacked Deck, shuttered for thirty winters under a blind bank trust. Tonight opens quietly in the back room while the main hall is still being cleared; scouts from both river syndicates are already watching the door, and nobody in the room has ever seen the Owner upstairs.',
+      'A heavy mahogany bar stands bolted right across the middle of the floor. Under the cash tray waits a card typed in faded violet ribbon and sealed with an ace of spades ("Do not move the bar"), and every croupier on the payroll knows one simple move, so nobody can be bribed or give the house away. Tonight, every card wins at either cashier\'s desk.',
     ],
     brief: 'Pay out every card from both tables, at either desk.',
     // The tutorial, part 1 (src/ui/coach.js): the top table's machine, then
@@ -153,7 +153,7 @@ export const LEVELS = [
     // Where the players and desks stand is part of the puzzle: they can't be moved.
     boltDesks: true,
     story: [
-      'The house has survived night one. Sal Vellani, nephew to the diamond family across the river, wants red cards — hearts and diamonds — paid at desk X; the Kessler crew from the coal yards have claimed desk Y for spades and clubs. Both ask who is upstairs. You tap the ace of spades on the tray and tell them the Owner never comes down.',
+      'The house has survived night one. Sal Vellani, nephew to the diamond family across the river, wants red cards (hearts and diamonds) paid at desk X; the Kessler crew from the coal yards have claimed desk Y for spades and clubs. Both ask who is upstairs. You tap the ace of spades on the tray and tell them the Owner never comes down.',
       'Your new croupier splits cards by suit. A suit you don\'t give a direction drops on the carpet, and cards on the carpet are gone for good.',
     ],
     brief: 'Pay every red card (hearts and diamonds) at desk X, and every black card (spades and clubs) at desk Y.',
@@ -180,11 +180,11 @@ export const LEVELS = [
         },
       },
       {
-        say: 'Your turn: get every card to its desk — Passes can carry them the rest of the way — then press play. Once a machine passes the tests, it is also tried on a few random deals, so it has to follow the rule, not just the tests.',
+        say: 'Your turn: get every card to its desk (Passes can carry them the rest of the way), then press play. Once a machine passes the tests, it is also tried on a few random deals, so it has to follow the rule, not just the tests.',
         until: 'cleared',
       },
       {
-        say: 'That works — though floors are scored on croupiers and rounds, and par here is 2 croupiers. Can you get it down to 2? You can drag a croupier to another hex, Undo takes back any change, and 🗑 on a selected croupier\'s bar{kbd: (or the Delete key)} removes it.',
+        say: 'That works, though floors are scored on croupiers and rounds, and par here is 2 croupiers. Can you get it down to 2? You can drag a croupier to another hex, Undo takes back any change, and 🗑 on a selected croupier\'s bar{kbd: (or the Delete key)} removes it.',
         ui: 'undo',
         until: 'par',
       },
@@ -251,7 +251,7 @@ export const LEVELS = [
     difficulty: 2,
     boltDesks: true,
     story: [
-      'Old Thursday has talked the Marchetti twins into sharing a three-seat table — no small feat — and remarks in passing that the floorboards by the bar always used to creak on the left. Each player lays down one card a deal: when the three cards make a run (like 4, 5 and 6, dealt in any order), pay all three together as one hand, stacked in seating order with player A\'s card on top, then B\'s, then C\'s.',
+      'Old Thursday has talked the Marchetti twins into sharing a three-seat table (no small feat), and remarks in passing that the floorboards by the bar always used to creak on the left. Each player lays down one card a deal: when the three cards make a run (like 4, 5 and 6, dealt in any order), pay all three together as one hand, stacked in seating order with player A\'s card on top, then B\'s, then C\'s.',
       'Otherwise, nothing is paid. Your new croupier gathers: it stacks two hands into one.',
     ],
     brief: 'Three players, one card each a deal. Pay out a deal\'s three cards together, as one hand, when they make a run (aces high or low, no wrapping): A\'s card on top, then B\'s, then C\'s (card order checked).',
@@ -387,7 +387,7 @@ export const LEVELS = [
     difficulty: 5,
     boltDesks: true,
     story: [
-      'Sal has brought his uncle, Enzo Vellani, over from across the river to size up the management. Tonight is Seven Up: two-card hands, and any hand holding a seven wins — a pair of sevens too, though only once.',
+      'Sal has brought his uncle, Enzo Vellani, over from across the river to size up the management. Tonight is Seven Up: two-card hands, and any hand holding a seven wins (a pair of sevens too, though only once).',
       'Enzo eyes the bolted mahogany bar and remarks softly that the last man who tried to run an honest table at this address thirty winters ago went into the river rather than take partners. When he asks who holds the room now, you keep your face blank and tell him you only keep the floor running.',
     ],
     brief: 'Two-card hands. Pay out every hand that holds at least one 7.',

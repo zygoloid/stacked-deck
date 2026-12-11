@@ -236,7 +236,7 @@ export function levelSelect(root, ctx, focus = null) {
     }));
     const done = floors.filter((lv) => save.levels[lv.id]?.solved).length;
     const note = floorUnlocked
-      ? 'Early floor plans from the floor safe under the bar — floors from before Opening Night, swept off the table and still playable.'
+      ? 'Early floor plans from the floor safe under the bar: floors from before Opening Night, swept off the table and still playable.'
       : 'Floors that used to be in the campaign, swept off the table but still playable.';
     return h('div', { class: 'deck floor' },
       h('p', { class: 'bonus-note' }, note),
@@ -1312,12 +1312,12 @@ export const EPILOGUE = {
   kicker: 'Epilogue · Under the Floorboards',
   title: 'Under the Bar',
   paragraphs: [
-    'The brass bolts draw back with a soft click that nobody has heard in thirty winters. Inside the floor safe lies an oiled-silk packet packed in haste on a rainy Tuesday night by a man who expected to be at the bottom of the river before dawn — and knew that even if he lived, he could never come home or speak his own name again without leading two crime families straight to your door.',
+    'The brass bolts draw back with a soft click that nobody has heard in thirty winters. Inside the floor safe lies an oiled-silk packet packed in haste on a rainy Tuesday night by a man who expected to be at the bottom of the river before dawn, and knew that even if he lived, he could never come home or speak his own name again without leading two crime families straight to your door.',
     'Wrapped inside is a faded snapshot of a small child perched on the original cash desk in an oversized waistcoat, holding up a seven of hearts; the brass-mounted copper printing plate for the house’s Ace of Spades; a bundle of pencilled early floor plans from the room’s first life; and a folded letter written in steady fountain pen that Tuesday night, telling you how proud he already was of your hands, asking you to forgive a promise he did not know how to keep, and leaving you everything he built if you ever found your way back.',
     'You lock the photograph and the letter safely away again and slide the mahogany bar back into its marks. Just before opening time the next evening, rain taps the front glass and the street door chimes. Old Thursday steps in, shakes out his threadbare coat, and takes his usual chair at Table 4, waving away a drink on the house. This river has long ears: to the families and the Commission, the unseen Owner must stay upstairs forever, and the regular at Table 4 can never be more than an old stage magician playing penny hearts by the door. You take a fresh pack of hearts from the counter, pull a seven quietly to the top, walk over to Table 4, and ask if he’d care for a hand before the tables fill. Across the worn green baize, his eyes crinkle, and he says he has all evening.',
   ],
   noteTitle: 'In the floor safe',
-  note: 'Unlocked: The floor — early floor plans from before Opening Night, now open on the floors list.',
+  note: 'Unlocked: The floor (early floor plans from before Opening Night, now open on the floors list).',
 };
 
 export function epilogueScreen(root, ctx) {

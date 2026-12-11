@@ -885,7 +885,7 @@ export const LEVELS = [
     title: 'Split Pot',
     difficulty: 2,
     story: [
-      'After Top Pair, the regulars at the pair tables want the rest of their cards back too — a winning hand, they argue, ought to show both halves of its luck. Tonight any five-card hand with a pair or better is paid out in two parts: first its biggest set, then everything else, each part as a hand of its own.',
+      'After Top Pair, the regulars at the pair tables want the rest of their cards back too; a winning hand, they argue, ought to show both halves of its luck. Tonight any five-card hand with a pair or better is paid out in two parts: first its biggest set, then everything else, each part as a hand of its own.',
       'Two pair is one set of four cards; in a full house the set is the three of a kind and the pair goes with the rest. Hands without a pair pay nothing.',
     ],
     brief: 'Five-card hands. For every hand with a pair or better, pay out its largest set and the rest of the hand as two separate hands.',
@@ -1145,7 +1145,7 @@ export const LEVELS = [
     title: 'One Deck',
     difficulty: 5,
     story: [
-      'Clerks from the Gaming Commission have come in to certify the tables tonight. The three-sevens game from Seven Heaven stands — a five-card hand with three or more sevens wins — while the clerks allow only a single sealed pack on the floor.',
+      'Clerks from the Gaming Commission have come in to certify the tables tonight. The three-sevens game from Seven Heaven stands (a five-card hand with three or more sevens wins), while the clerks allow only a single sealed pack on the floor.',
       'Its shoe is bolted to the floorboards and deals that deck once, in new deck order. There are no other shoes. The house maintains that it is still not superstitious.',
     ],
     brief: 'Five-card hands. Pay out every hand with three or four 7s. No shoes: the only one is bolted down and deals one deck once, in new deck order (A♠ to K♠, A♦ to K♦, K♣ to A♣, K♥ to A♥).',
@@ -1332,7 +1332,7 @@ export const LEVELS = [
     // The player and the desk may move within their own rooms, never across the wall.
     stayInRoom: true,
     story: [
-      'Late after closing, you take the small brass key from the envelope up to the dusty office where the whole city still imagines "the Owner" brooding while you type his notes downstairs. Nobody has sat up there in thirty winters — beneath dust sheets stand a dry inkwell, a private card table from the room\'s first life, and the old dumbwaiter bolted into the wall above the downstairs cash desk.',
+      'Late after closing, you take the small brass key from the envelope up to the dusty office where the whole city still imagines "the Owner" brooding while you type his notes downstairs. Nobody has sat up there in thirty winters. Beneath dust sheets stand a dry inkwell, a private card table from the room\'s first life, and the old dumbwaiter bolted into the wall above the downstairs cash desk.',
       'It takes cards from any side and sends them down one card at a time, and its bolts have rusted solid. Every hand is still to be paid downstairs exactly as it was played upstairs, card for card, top card first.',
     ],
     brief: 'Hands of 1 to 5 cards. Pay out every hand as it was played (card order counts, top card first). The players and the desk are in two rooms joined only by a bolted Hand(1) that hands cards on one at a time, into the desk\'s room.',
@@ -1664,7 +1664,7 @@ export const LEVELS = [
     title: 'Crazy Eights',
     difficulty: 6,
     story: [
-      'Since The Golden Palms closed, its former owner has taken a Tuesday shift on your floor — and taught the staff his favourite parlour game, which the mayor has now caught wind of. Single cards: a card wins if it matches the last card the house paid out, in rank or in suit. An 8 always wins. The first card of the night always wins, since there is nothing to match yet.',
+      'Since The Golden Palms closed, its former owner has taken a Tuesday shift on your floor, and taught the staff his favourite parlour game, which the mayor has now caught wind of. Single cards: a card wins if it matches the last card the house paid out, in rank or in suit. An 8 always wins. The first card of the night always wins, since there is nothing to match yet.',
       'A card that doesn\'t match pays nothing and changes nothing: the next card still has to match the last card paid. After an 8 is paid, the next card must be another 8 or of that 8\'s suit. Nobody gets to call a new suit, the house rules warn, whatever they used to allow down the street.',
     ],
     brief: 'Single cards. Pay out the first card, every 8, and every card that matches the last card paid in rank or suit (a card that isn\'t paid changes nothing).',
@@ -1695,7 +1695,7 @@ export const LEVELS = [
     difficulty: 6,
     story: [
       'Now that you hold the title deed, you have put a permanent two-deck shoe on the high table, and Sal Vellani is quick to spot what that allows: a hand can hold the very same card twice. He calls it a perfect pair, and you agree to pay for it.',
-      'A perfect pair is two cards of the same rank and the same suit — two queens of hearts, say. A queen of hearts with a queen of diamonds is only an ordinary pair and pays nothing, however red it looks.',
+      'A perfect pair is two cards of the same rank and the same suit, like two queens of hearts. A queen of hearts with a queen of diamonds is only an ordinary pair and pays nothing, however red it looks.',
     ],
     brief: 'Five-card hands from a two-deck shoe. Pay out every hand holding two identical cards (the same rank and the same suit). Cards of the same rank in different suits don\'t count.',
     handSize: 5,
@@ -1858,7 +1858,7 @@ export const LEVELS = [
     title: 'Twenty-One Card Trick',
     difficulty: 7,
     story: [
-      'Old Thursday said One Up was his last sleight. This one, he says softly, is no sleight at all — it was the first piece of card arithmetic he ever worked behind a bar, long before the river syndicates knew his name. Two players sit down, one deal at a time: the first plays twenty-one cards; the second, the spectator, plays a single card from a deck of their own, a copy of one of those twenty-one — the chosen card.',
+      'Old Thursday said One Up was his last sleight. This one, he says softly, is no sleight at all: it was the first piece of card arithmetic he ever worked behind a bar, long before the river syndicates knew his name. Two players sit down, one deal at a time: the first plays twenty-one cards; the second, the spectator, plays a single card from a deck of their own, a copy of one of those twenty-one (the chosen card).',
       'Thursday hands the twenty-one back as one stack with the chosen card eleventh from the top, ten cards above it and ten below. Pay out the stack with the chosen card in it once; the other twenty may lie in any order.',
     ],
     brief: 'Two players, one deal at a time: player A plays 21 cards, player B one card, a copy of one of A\'s. Pay out one hand of 21 cards: A\'s cards, with the card B played 11th from the top (the chosen card once; the other 20 in any order).',
@@ -1903,7 +1903,7 @@ export const LEVELS = [
     title: 'Odd Money',
     difficulty: 7,
     story: [
-      'Never one to leave Dmitri\'s even-money ledger unanswered, Sal Vellani takes the other side of the book tonight and bets on the odd cards — ace, 3, 5, 7, 9, jack and king.',
+      'Never one to leave Dmitri\'s even-money ledger unanswered, Sal Vellani takes the other side of the book tonight and bets on the odd cards: ace, 3, 5, 7, 9, jack and king.',
       'The croupier who checks for runs has the night off, and Sal has brought all three of his gold watches and intends to wait.',
     ],
     brief: 'Pay out every odd card (A 3 5 7 9 J K), with no Straight croupier.',
@@ -2125,7 +2125,7 @@ export const LEVELS = [
     title: 'Casino Numbers',
     difficulty: 8,
     story: [
-      'Behind the locked cage after hours, Dmitri finally introduces himself properly: retired actuary to the blind bank trust that held your father\'s room, and the one man at the bank who ever knew the office upstairs was empty. The house\'s original way of counting has no zero in it — nobody at The Stacked Deck was ever paid nothing. The digits are the cards, ace to king, so a jack is eleven and a king thirteen; fourteen is an ace and an ace, twenty-six an ace and a king, and twenty-seven a two and an ace.',
+      'Behind the locked cage after hours, Dmitri finally introduces himself properly: retired actuary to the blind bank trust that held your father\'s room, and the one man at the bank who ever knew the office upstairs was empty. The house\'s original way of counting has no zero in it, because nobody at The Stacked Deck was ever paid nothing. The digits are the cards, ace to king, so a jack is eleven and a king thirteen; fourteen is an ace and an ace, twenty-six an ace and a king, and twenty-seven a two and an ace.',
       'Tonight two players each play one spade, ace to king, per deal, and the house pays the total in casino numbers, in its own spades, the leading digit on top. Dmitri watches your floor add without an abacus or wire in sight, and opens a fresh ledger.',
     ],
     brief: 'Two players, one spade each per deal, ace (1) to king (13). Pay the sum in casino numbers, house spades with the leading digit on top: 2 to 13 as one card (13 is the king), 14 to 26 as the ace on top of the card for the rest (14 is A♠ A♠, 26 is A♠ K♠).',
@@ -2502,7 +2502,7 @@ export const LEVELS = [
     title: 'Turing Machine',
     difficulty: 10,
     story: [
-      'Dmitri arrives before opening with a dog-eared monograph under his arm. It describes a machine that needs no wires, gears or silicon — nothing at all except a pencil, an eraser and a strip of paper as long as you like. It reads one square at a time, looks up the rule for what it sees, writes, and steps left or right. Anything his ledgers can work out, he says quietly, a room of honest single-move croupiers can work out too.',
+      'Dmitri arrives before opening with a dog-eared monograph under his arm. It describes a machine that needs no wires, gears or silicon: nothing at all except a pencil, an eraser and a strip of paper as long as you like. It reads one square at a time, looks up the rule for what it sees, writes, and steps left or right. Anything his ledgers can work out, he says quietly, a room of honest single-move croupiers can work out too.',
       'Tonight he and Old Thursday sit side by side like old partners: Dmitri deals the program, borrowing a joker from the cage to mark where to stop, and Thursday deals the paper tape. You ask what happens if a program never stops; Dmitri promises to deal only programs that do.',
     ],
     brief: 'Two players, one hand each: a program, then a tape. The tape is a row of cells, the top card leftmost, each an ace (A♣, A♦, A♥ or A♠); every cell beyond either end starts at A♣. The machine starts in state A with its head on the top card. The program is a list of rules of three cards each: read, write, move. Read\'s rank is a state (A to K) and its suit the suit under the head; write is an ace (A♣, A♦, A♥ or A♠) written into that cell; move is a playing card (♣ or ♠ moves the head one cell right, ♦ or ♥ left, and its rank is the next state) or ? to halt instead. Each step uses the one rule matching the state and the cell under the head (there is always one), and every program halts. Pay the final tape as one hand, the leftmost cell on top: every cell the tape started with or the head visited.',
@@ -2540,7 +2540,7 @@ export const LEVELS = [
     title: 'Solitaire',
     difficulty: 10,
     story: [
-      'Now that your floor can count, remember and compute anything put before it, Dmitri unlocks his bank satchel after closing and hands you the last packet sealed in his vault: three pages of scrambled letters that read as nonsense, and no key. "Your father said he left the only key with you," Dmitri says quietly, "and told you never to shuffle it." You reach into your coat and unwrap the worn fifty-two-card deck you have carried since that rainy Tuesday night. Across the quiet room, Table 4 sits empty save for a single seven of hearts left face up on the baize. It is Solitaire — a cipher built for a coat pocket of playing cards, leaving no codebook to steal and no machine to tap, though tired hands cannot run fifty-four cards through hundreds of cuts without a slip.',
+      'Now that your floor can count, remember and compute anything put before it, Dmitri unlocks his bank satchel after closing and hands you the last packet sealed in his vault: three pages of scrambled letters that read as nonsense, and no key. "Your father said he left the only key with you," Dmitri says quietly, "and told you never to shuffle it." You reach into your coat and unwrap the worn fifty-two-card deck you have carried since that rainy Tuesday night. Across the quiet room, Table 4 sits empty save for a single seven of hearts left face up on the baize. It is Solitaire, a cipher built for a coat pocket of playing cards, leaving no codebook to steal and no machine to tap, though tired hands cannot run fifty-four cards through hundreds of cuts without a slip.',
       'Tonight one player plays the key, the whole deck at once, then the message, a card at a time. The house puts its two jokers under the key, the monochrome joker first, and pays back the plain message a letter at a time in its own cards: clubs (A to M) and diamonds (N to Z) for capitals, hearts (a to m) and spades (n to z) for small letters. The night is over when the letters stop coming.',
     ],
     brief: 'One player. The first hand is the key, a deck of 52 cards; the house puts ? and then ?? under it (54 cards, top first). Every later hand is one card, a letter of the message. A card\'s value is its rank (ace 1 to king 13), plus 13 for diamonds, 26 for hearts, 39 for spades (A♣ is 1, K♠ 52); a joker is 53. Values 1 to 26 are the capital letters A to Z (A♣ to K♣ are A to M, A♦ to K♦ N to Z), and 27 to 52 are the small letters a to z (A♥ to K♥ are a to m, A♠ to K♠ n to z). For each letter, step the key deck: move ? one card down, then ?? two (a joker moving down from the bottom card goes under the top card instead); swap the cards above the upper joker with the cards below the lower one; then, unless the bottom card is a joker, move as many cards as its value from the top to just above the bottom card. Count down as many cards as the top card\'s value (53 for a joker), counting the top card first: the card after them is the output. If it is a joker, step again. Pay the house card for the message card\'s value minus the output\'s value, round the 52 letters (A minus A is z, K♠). One card a letter, in order.',
