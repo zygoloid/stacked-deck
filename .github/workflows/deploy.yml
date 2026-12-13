@@ -1,19 +1,16 @@
-# Tests every push and pull request; on main, deploys the game's Cloud
-# Functions, then its database rules, then the site (GitHub Pages), in that
-# order. The site is main's build, with the beta branch's (if there is one)
-# built as the beta into /beta/; a push to beta tests it and redeploys the
-# site only (the beta has no online features). See "Deploying" and "The
-# beta" in docs/online.md, including the one-off setup.
+# Deploys Cloud Functions, database rules, and the GitHub Pages site after the
+# `Test` workflow succeeds on a push to main or beta — or on demand via
+# `workflow_dispatch` without rerunning tests.
+# See "Deploying" and "The beta" in docs/online.md.
 # Actions are pinned by commit (Dependabot keeps them current:
 # .github/dependabot.yml).
-name: Test and deploy
+name: Deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Test"]
+    types: [completed]
     branches: [main, beta]
-  pull_request:
-  schedule:
-    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -25,95 +22,16 @@ permissions:
   contents: read
 
 jobs:
-  unit:
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    concurrency:
-      group: unit-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - run: npm test
-      - run: node tools/build-site.js
-
-  ui-smoke:
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    concurrency:
-      group: ui-smoke-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - name: Install Playwright headless shell
-        # Install scripts are skipped: nothing here needs them.
-        run: |
-          npm install --no-save --ignore-scripts playwright@1.63.0
-          npx playwright install --with-deps --only-shell chromium
-      - run: node tools/ui-smoke.js
-
-  emulator:
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    concurrency:
-      group: emulator-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 21
-      - name: Install emulator and browser test tools
-        # Install scripts are skipped: nothing here needs them.
-        run: |
-          (cd functions && npm ci --ignore-scripts) & p1=$!
-          (cd test/emulator && npm ci --ignore-scripts) & p2=$!
-          npm install --no-save --ignore-scripts playwright@1.63.0 & p3=$!
-          wait $p1 && wait $p2 && wait $p3
-          npx playwright install --with-deps --only-shell chromium
-      - name: Emulator tests
-        working-directory: test/emulator
-        run: npm run test:all
-
-  # Required status check on main ("Live site protection" ruleset) and single
-  # upstream gate for firebase and pages.
-  test:
-    needs: [unit, ui-smoke, emulator]
-    if: always() && github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Check all test suites passed
-        run: |
-          if [ "${{ needs.unit.result }}" != "success" ] || [ "${{ needs.ui-smoke.result }}" != "success" ] || [ "${{ needs.emulator.result }}" != "success" ]; then
-            echo "Suite results: unit=${{ needs.unit.result }} ui-smoke=${{ needs.ui-smoke.result }} emulator=${{ needs.emulator.result }}" >&2
-            exit 1
-          fi
-
-  # Only this job (and `frontiers` on schedule) can get Google credentials: the
-  # Workload Identity Federation provider accepts tokens only from this workflow
-  # on main, in the production environment (docs/online.md).
+  # Only this job (and `frontiers` in frontiers.yml) can get Google credentials:
+  # the Workload Identity Federation provider accepts tokens only from these
+  # workflows on main, in the production environment (docs/online.md).
   firebase:
-    needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule'
+    if: >-
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -149,6 +67,7 @@ jobs:
             zygoloid.github.io:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -201,87 +120,20 @@ jobs:
           node tools/copy-game.js
           node functions/tools/rescore.js $DRY_RUN
 
-  # Scheduled refresh of the public frontiers.json snapshot: reads /stats/v{N}
-  # directly via the RTDB REST API (no npm install, no Firebase deploy) and
-  # triggers `pages` only if the frontier actually changed.
-  frontiers:
-    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: production
-    concurrency:
-      group: deploy
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      deployments: read
-      id-token: write
-    outputs:
-      changed: ${{ steps.fetch.outputs.changed }}
-      moved: ${{ steps.fetch.outputs.moved }}
-      frontiers_b64: ${{ steps.fetch.outputs.frontiers_b64 }}
-      diff_b64: ${{ steps.fetch.outputs.diff_b64 }}
-    steps:
-      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: block
-          allowed-endpoints: >
-            *.googleapis.com:443
-            api.github.com:443
-            github.com:443
-            zygoloid-stacked-deck.firebaseio.com:443
-            zygoloid.github.io:443
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - name: Resolve live site commit
-        id: refs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/ci-pages.js resolve-refs
-      - name: Check out live site commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.refs.outputs.live_ref }}
-          path: live-src
-          persist-credentials: false
-      - id: auth
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
-        with:
-          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
-          service_account: stacked-deck-deploy@zygoloid-github-io.iam.gserviceaccount.com
-          token_format: access_token
-          access_token_scopes: 'https://www.googleapis.com/auth/firebase.database,https://www.googleapis.com/auth/userinfo.email'
-      - name: Fetch and diff public frontier snapshot
-        id: fetch
-        env:
-          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
-        run: |
-          node live-src/tools/frontiers.js fetch "$RUNNER_TEMP/frontiers.json" \
-            --live-url https://zygoloid.github.io/stacked-deck/frontiers.json \
-            --diff-out "$RUNNER_TEMP/frontier-diff.md"
-          if [ -s "$RUNNER_TEMP/frontiers.json" ]; then
-            echo "frontiers_b64=$(base64 -w0 "$RUNNER_TEMP/frontiers.json")" >> "$GITHUB_OUTPUT"
-          fi
-          if [ -s "$RUNNER_TEMP/frontier-diff.md" ]; then
-            echo "diff_b64=$(base64 -w0 "$RUNNER_TEMP/frontier-diff.md")" >> "$GITHUB_OUTPUT"
-          fi
-
-  # After a deploy from main (its Firebase job done), on beta (no Firebase job:
-  # the beta talks to no server), or on a scheduled frontier refresh when the
-  # frontier changed.
+  # Publishes GitHub Pages after a main Firebase deploy, or on a beta push /
+  # manual beta deploy (no Firebase job: the beta talks to no server).
   pages:
-    needs: [test, firebase, frontiers]
+    needs: [firebase]
     if: >-
       always() && (
-        (github.event_name == 'schedule' && needs.frontiers.result == 'success' && needs.frontiers.outputs.changed == 'true') ||
-        (needs.test.result == 'success' &&
-          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) &&
-          (needs.firebase.result == 'success' ||
-            (needs.firebase.result == 'skipped' && github.ref == 'refs/heads/beta')))
+        (needs.firebase.result == 'success' && (github.event_name != 'workflow_dispatch' || !inputs.dry_run)) ||
+        (needs.firebase.result == 'skipped' && (
+          (github.event_name == 'workflow_run' &&
+            github.event.workflow_run.event == 'push' &&
+            github.event.workflow_run.conclusion == 'success' &&
+            github.event.workflow_run.head_branch == 'beta') ||
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/beta' && !inputs.dry_run)
+        ))
       )
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -304,14 +156,16 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      # On main, publish this run's commit at / and the last published beta at
-      # /beta/ (if refs/heads/beta exists); on beta or schedule, keep / at the
-      # commit main last published to github-pages (never an unmigrated main
-      # commit whose firebase job failed).
+      # On main, publish the tested/dispatched commit at / and the last
+      # published beta at /beta/ (if refs/heads/beta exists); on beta, keep /
+      # at the commit main last published to github-pages (never an unmigrated
+      # main commit whose firebase job failed).
       - name: Resolve live and beta commits
         id: refs
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_REF: ${{ github.event_name == 'workflow_run' && format('refs/heads/{0}', github.event.workflow_run.head_branch) || github.ref }}
+          GITHUB_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: node tools/ci-pages.js resolve-refs
       - name: Check out live site commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -322,7 +176,7 @@ jobs:
       - name: Check out beta commit
         id: beta
         if: steps.refs.outputs.beta_ref != ''
-        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
+        continue-on-error: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.refs.outputs.beta_ref }}
@@ -330,7 +184,7 @@ jobs:
           persist-credentials: false
       - name: Prepare public frontier snapshot
         env:
-          FRONTIERS_B64: ${{ needs.firebase.outputs.frontiers_b64 || needs.frontiers.outputs.frontiers_b64 }}
+          FRONTIERS_B64: ${{ needs.firebase.outputs.frontiers_b64 }}
         run: |
           if [ -n "$FRONTIERS_B64" ]; then
             printf '%s' "$FRONTIERS_B64" | base64 -d > "$RUNNER_TEMP/frontiers.json"
@@ -341,7 +195,7 @@ jobs:
         run: node live-src/tools/build-site.js --out _site --frontiers "$RUNNER_TEMP/frontiers.json"
       - name: Build the beta into _site/beta
         if: steps.refs.outputs.beta_ref != '' && steps.beta.outcome == 'success'
-        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
+        continue-on-error: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' }}
         run: node beta-src/tools/build-site.js --beta --out _site/beta
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -364,10 +218,8 @@ jobs:
   # Post a comment to the "Frontier updates" tracking issue whenever a published
   # snapshot moves one or more floors' Pareto frontiers.
   notify-frontier:
-    needs: [firebase, frontiers, pages]
-    if: >-
-      always() && needs.pages.result == 'success' &&
-      (needs.firebase.outputs.diff_b64 != '' || needs.frontiers.outputs.diff_b64 != '')
+    needs: [firebase, pages]
+    if: always() && needs.pages.result == 'success' && needs.firebase.outputs.diff_b64 != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -383,7 +235,7 @@ jobs:
       - name: Post frontier move notification
         env:
           GH_TOKEN: ${{ github.token }}
-          DIFF_B64: ${{ needs.firebase.outputs.diff_b64 || needs.frontiers.outputs.diff_b64 }}
+          DIFF_B64: ${{ needs.firebase.outputs.diff_b64 }}
           FRONTIER_NOTIFY_ISSUE: ${{ vars.FRONTIER_NOTIFY_ISSUE }}
         run: |
           printf '%s' "$DIFF_B64" | base64 -d > "$RUNNER_TEMP/frontier-diff.md"

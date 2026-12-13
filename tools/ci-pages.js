@@ -151,7 +151,7 @@ async function main() {
       repo: env.GITHUB_REPOSITORY,
       apiUrl: env.GITHUB_API_URL,
       token: env.GH_TOKEN || env.GITHUB_TOKEN,
-      keepLive: env.GITHUB_EVENT_NAME === 'schedule',
+      keepLive: env.GITHUB_EVENT_NAME === 'schedule' || process.argv.includes('--keep-live'),
     });
     console.log(`Resolved Pages refs: live=${liveRef} beta=${betaRef || '(none)'}`);
     if (env.GITHUB_OUTPUT) {
