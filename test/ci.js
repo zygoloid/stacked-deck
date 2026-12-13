@@ -149,21 +149,29 @@ const B_NEW = 'bbbb222222222222222222222222222222222222';
   );
 }
 
-// 5. Workflow invariants (.github/workflows/deploy.yml): SHA-pinned actions,
-// persist-credentials: false on every checkout, no cache or pull_request_target,
-// the `test` status-check job required by the main branch ruleset, and a retry
-// step for actions/deploy-pages against Twirp ListArtifacts lag.
+// 5. Workflow invariants (.github/workflows/test.yml, deploy.yml, frontiers.yml):
+// SHA-pinned actions, persist-credentials: false on every checkout, no cache or
+// pull_request_target, the `test` status-check job required by the main branch
+// ruleset in test.yml, and a retry step for actions/deploy-pages against Twirp
+// ListArtifacts lag in both Pages-deploying workflows.
 {
-  const yml = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
-  assert.doesNotMatch(yml, /pull_request_target|actions\/cache/);
-  assert.match(yml, /^  test:\n    needs: \[unit, ui-smoke, emulator\]/m);
-  assert.match(yml, /id:\s*deployment\n\s+continue-on-error:\s*true/);
-  assert.match(yml, /id:\s*deployment_retry\n\s+if:\s*steps\.deployment\.outcome\s*!=\s*'success'/);
-  const uses = [...yml.matchAll(/\buses:\s*([^\s#]+)/g)].map((m) => m[1]);
-  assert(uses.length > 0 && uses.every((u) => /^[^@]+@[0-9a-f]{40}$/.test(u)), `unpinned action: ${uses}`);
-  const checkouts = yml.split(/\buses:\s*actions\/checkout@/).slice(1);
-  assert(checkouts.length > 0 && checkouts.every((chunk) => /^\S+[^\n]*\n\s+with:\n(?:\s+\S+:.*\n)*?\s+persist-credentials:\s*false\b/.test(chunk)),
-    'every actions/checkout must set persist-credentials: false');
+  const readWf = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
+  const testYml = readWf('test.yml');
+  const deployYml = readWf('deploy.yml');
+  const frontiersYml = readWf('frontiers.yml');
+  for (const [name, yml] of [['test.yml', testYml], ['deploy.yml', deployYml], ['frontiers.yml', frontiersYml]]) {
+    assert.doesNotMatch(yml, /pull_request_target|actions\/cache/, `${name} must not use pull_request_target or actions/cache`);
+    const uses = [...yml.matchAll(/\buses:\s*([^\s#]+)/g)].map((m) => m[1]);
+    assert(uses.length > 0 && uses.every((u) => /^[^@]+@[0-9a-f]{40}$/.test(u)), `unpinned action in ${name}: ${uses}`);
+    const checkouts = yml.split(/\buses:\s*actions\/checkout@/).slice(1);
+    assert(checkouts.length > 0 && checkouts.every((chunk) => /^\S+[^\n]*\n\s+with:\n(?:\s+\S+:.*\n)*?\s+persist-credentials:\s*false\b/.test(chunk)),
+      `every actions/checkout in ${name} must set persist-credentials: false`);
+  }
+  assert.match(testYml, /^  test:\n    needs: \[unit, ui-smoke, emulator\]/m);
+  for (const [name, yml] of [['deploy.yml', deployYml], ['frontiers.yml', frontiersYml]]) {
+    assert.match(yml, /id:\s*deployment\n\s+continue-on-error:\s*true/, `${name} missing deploy-pages primary step`);
+    assert.match(yml, /id:\s*deployment_retry\n\s+if:\s*steps\.deployment\.outcome\s*!=\s*'success'/, `${name} missing deploy-pages retry step`);
+  }
 }
 
 // 6. Scheduled keepLive resolveRefs: pins liveRef to the last successful main
