@@ -1,0 +1,131 @@
+# Builds and publishes the GitHub Pages site (`/` from main, `/beta/` from
+# beta) and posts frontier-move notifications when `diff_b64` is supplied.
+# Called by `.github/workflows/deploy.yml` and `.github/workflows/frontiers.yml`,
+# or run directly via `workflow_dispatch` without rerunning tests or Firebase.
+# Actions are pinned by commit (Dependabot keeps them current:
+# .github/dependabot.yml).
+name: Deploy Pages
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      keep_live:
+        type: boolean
+        default: false
+      frontiers_b64:
+        type: string
+        default: ''
+      diff_b64:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # On main, publish this run's commit at / and the last published beta at
+      # /beta/ (if refs/heads/beta exists); on beta or when keep_live is set,
+      # keep / at the commit main last published to github-pages (never an
+      # unmigrated main commit whose firebase job failed).
+      - name: Resolve live and beta commits
+        id: refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_LIVE: ${{ inputs.keep_live && '--keep-live' || '' }}
+        run: node tools/ci-pages.js resolve-refs $KEEP_LIVE
+      - name: Check out live site commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.refs.outputs.live_ref }}
+          path: live-src
+          persist-credentials: false
+      - name: Check out beta commit
+        id: beta
+        if: steps.refs.outputs.beta_ref != ''
+        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.refs.outputs.beta_ref }}
+          path: beta-src
+          persist-credentials: false
+      - name: Prepare public frontier snapshot
+        env:
+          FRONTIERS_B64: ${{ inputs.frontiers_b64 }}
+        run: |
+          if [ -n "$FRONTIERS_B64" ]; then
+            printf '%s' "$FRONTIERS_B64" | base64 -d > "$RUNNER_TEMP/frontiers.json"
+          else
+            node live-src/tools/frontiers.js preserve https://zygoloid.github.io/stacked-deck/frontiers.json "$RUNNER_TEMP/frontiers.json"
+          fi
+      - name: Build live site into _site
+        run: node live-src/tools/build-site.js --out _site --frontiers "$RUNNER_TEMP/frontiers.json"
+      - name: Build the beta into _site/beta
+        if: steps.refs.outputs.beta_ref != '' && steps.beta.outcome == 'success'
+        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
+        run: node beta-src/tools/build-site.js --beta --out _site/beta
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+      - name: Wait for Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci-pages.js wait-artifact
+      - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Wait before retrying Pages deployment
+        if: steps.deployment.outcome != 'success'
+        run: sleep 10
+      - id: deployment_retry
+        if: steps.deployment.outcome != 'success'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Post a comment to the "Frontier updates" tracking issue whenever a published
+  # snapshot moves one or more floors' Pareto frontiers.
+  notify-frontier:
+    needs: [pages]
+    if: needs.pages.result == 'success' && inputs.diff_b64 != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Post frontier move notification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIFF_B64: ${{ inputs.diff_b64 }}
+          FRONTIER_NOTIFY_ISSUE: ${{ vars.FRONTIER_NOTIFY_ISSUE }}
+        run: |
+          printf '%s' "$DIFF_B64" | base64 -d > "$RUNNER_TEMP/frontier-diff.md"
+          node tools/frontiers.js notify "$RUNNER_TEMP/frontier-diff.md"

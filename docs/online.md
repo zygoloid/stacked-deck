@@ -768,60 +768,45 @@ game's rules and functions.
 
 ### Deploying (GitHub Actions)
 
-Three workflows split testing, deploying, and frontier refreshes so each can be
-run on its own from the GitHub Actions UI (nothing is deployed by hand except a
-rules version change below and the kill switch from its own repository):
+Five small workflows separate testing, Firebase deploys, GitHub Pages deploys,
+and scheduled frontier refreshes via reusable workflows (`workflow_call`), so
+each piece can be launched independently from the GitHub Actions UI without
+`workflow_run` chaining (nothing is deployed by hand except a rules version
+change below and the kill switch from its own repository):
 
 * **Test** (`.github/workflows/test.yml`): runs **unit**, **ui-smoke**, and
   **emulator** (gated together as **test**, the required check on `main`), on
-  every push to `main`/`beta`, every pull request, and `workflow_dispatch`, in
-  parallel and with no credentials: `npm test` + `tools/build-site.js`,
-  `tools/ui-smoke.js`, and both emulator suites under a single emulator boot
-  (`npm run test:all`).
-* **Deploy** (`.github/workflows/deploy.yml`): runs automatically via
-  `workflow_run` when **Test** succeeds on a push to `main` or `beta`, or on
-  demand via `workflow_dispatch` without rerunning tests (defaulting to a
-  **dry run**: `firebase deploy --dry-run` and no Pages deploy).
-  * **firebase** (on `main`, in the `production` environment): checks that the
-    server's `config/rulesVersion` equals `RULES_VERSION` (if not, it is a
-    rules version change: it stops, deploying nothing) and that the database
-    has not been locked down by the kill switch
-    (`functions/tools/check-lockdown.js`, so a routine push never silently
-    unlocks `DENY_ALL`), then deploys the functions, then the database rules:
-    in that order, so the functions know every floor and feature the new rules
-    accept. Unchanged functions are skipped by the Firebase CLI. Then it fills
-    in and repairs each floor's best known score (`tools/repair-best.js`,
-    above), builds `frontiers.json` from the `/stats/v{N}` download it already
-    made, and last scores any submission the trigger missed (`rescore.js`, a
-    sweep: normally there are none). A dry run only reports what they would
-    write.
-  * **pages**, after that: builds `_site/` from the exact `main` commit that
-    passed (`tools/build-site.js` checks every import stays inside it), and the
-    last published `beta` commit (if `refs/heads/beta` exists) into
-    `_site/beta/` (see "The beta" below), waits for GitHub's REST API to index
-    the uploaded artifact (`tools/ci-pages.js`), and publishes it. The site
-    goes live last, after the server can handle it, and not at all if anything
-    before failed. On `beta`, it runs with no Firebase job: it rebuilds `/`
-    from the commit `main` last published to `github-pages` (preserving its
-    live `frontiers.json`) together with the newly tested `beta` commit.
-  * **notify-frontier**: after `pages` succeeds, if one or more floors'
-    frontiers moved compared to the previously published snapshot for the same
-    rules version, posts a summary comment to the open `"Frontier updates"`
-    issue (creating it if absent, or using the `FRONTIER_NOTIFY_ISSUE`
-    repository variable if set).
+  pull requests, `workflow_dispatch`, and `workflow_call`, in parallel and with
+  no credentials: `npm test` + `tools/build-site.js`, `tools/ui-smoke.js`, and
+  both emulator suites under a single emulator boot (`npm run test:all`).
+  Running **Test** never triggers a deploy.
+* **Deploy Firebase** (`.github/workflows/firebase.yml`): reusable workflow
+  (and directly runnable via `workflow_dispatch`, defaulting to a **dry run**
+  without rerunning tests). Runs in the `production` environment on `main`:
+  checks `config/rulesVersion` and `functions/tools/check-lockdown.js`, deploys
+  functions then database rules, repairs `best/v{N}` (`tools/repair-best.js`),
+  builds `frontiers.json` from that `/stats/v{N}` download, and sweeps any
+  unscored submissions (`rescore.js`).
+* **Deploy Pages** (`.github/workflows/pages.yml`): reusable workflow (and
+  directly runnable via `workflow_dispatch` without rerunning tests or
+  Firebase). Builds `_site/` from `main` (with `frontiers.json` passed from a
+  caller, or preserved from the live site when run on `beta` or by hand) and
+  `_site/beta/` from the last published `beta` commit, waits for GitHub's REST
+  API to index the artifact (`tools/ci-pages.js`), and publishes it. When a
+  caller passes `diff_b64`, its **notify-frontier** job posts the floor diffs
+  to the open `"Frontier updates"` issue (creating it if absent, or using
+  `vars.FRONTIER_NOTIFY_ISSUE` if set).
+* **Deploy** (`.github/workflows/deploy.yml`): runs on `push` to `main` or
+  `beta` only, calling **Test** → (**Deploy Firebase** on `main`) → **Deploy
+  Pages** via `workflow_call`.
 * **Update frontiers** (`.github/workflows/frontiers.yml`): runs every 6 hours
   on `schedule` (`17 */6 * * *`) and on demand via `workflow_dispatch` (with an
   optional `force_publish` input). Runs in the `production` environment without
-  installing `firebase-tools` or deploying functions: resolves the last
-  published `main` commit (`resolve-refs --keep-live`), reads
-  `/config/rulesVersion` and `/stats/v{N}` directly via the RTDB REST API using
-  the WIF access token (`tools/frontiers.js fetch`), computes `frontiers.json`
-  (each floor's Pareto-optimal `(croupiers, rounds)` pairs only), and compares
-  it against the live site. If unchanged (or during a rules version mismatch),
-  the run stops without deploying Pages; if changed (or `force_publish`),
-  `pages` republishes the last live `main` commit with the new `frontiers.json`
-  and `notify-frontier` posts any floor moves to the `"Frontier updates"`
-  issue.
+  installing `firebase-tools`: resolves the last published `main` commit
+  (`resolve-refs --keep-live`), reads `/config/rulesVersion` and `/stats/v{N}`
+  directly via the RTDB REST API using the WIF access token
+  (`tools/frontiers.js fetch`), and calls **Deploy Pages** (`keep_live: true`)
+  only if the frontier changed (or `force_publish` is set).
 
 ### The beta
 
@@ -982,7 +967,7 @@ gcloud iam workload-identity-pools providers create-oidc stacked-deck --project=
   --location=global --workload-identity-pool=github --display-name='zygoloid/stacked-deck' \
   --issuer-uri=https://token.actions.githubusercontent.com \
   --attribute-mapping='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id' \
-  --attribute-condition="assertion.repository_id == '1427703511' && assertion.repository_owner_id == '232783' && assertion.ref == 'refs/heads/main' && assertion.environment == 'production' && (assertion.job_workflow_ref == 'zygoloid/stacked-deck/.github/workflows/deploy.yml@refs/heads/main' || assertion.job_workflow_ref == 'zygoloid/stacked-deck/.github/workflows/frontiers.yml@refs/heads/main')"
+  --attribute-condition="assertion.repository_id == '1427703511' && assertion.repository_owner_id == '232783' && assertion.ref == 'refs/heads/main' && assertion.environment == 'production' && (assertion.job_workflow_ref == 'zygoloid/stacked-deck/.github/workflows/firebase.yml@refs/heads/main' || assertion.job_workflow_ref == 'zygoloid/stacked-deck/.github/workflows/frontiers.yml@refs/heads/main')"
 gcloud iam service-accounts add-iam-policy-binding $SA --project=$PROJECT \
   --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/github/attribute.repository_id/1427703511"

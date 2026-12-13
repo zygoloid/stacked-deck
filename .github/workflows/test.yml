@@ -1,16 +1,14 @@
-# Runs unit, browser UI smoke, and Firebase emulator tests on every push to
-# main/beta and on every pull request. The `test` job is the required status
-# check on main; when it succeeds on a push to main or beta, `.github/workflows/deploy.yml`
-# runs automatically via `workflow_run`.
+# Runs unit, browser UI smoke, and Firebase emulator tests on pull requests,
+# manual runs, and when called by `.github/workflows/deploy.yml` on pushes to
+# main or beta. Running this workflow never triggers a deploy.
 # Actions are pinned by commit (Dependabot keeps them current:
 # .github/dependabot.yml).
 name: Test
 
 on:
-  push:
-    branches: [main, beta]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
