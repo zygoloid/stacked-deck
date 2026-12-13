@@ -17,7 +17,7 @@ import {
 } from '../firebase-config.js';
 import { validateCells, scoreMachine, countCroupiers } from '../score.js';
 import {
-  uploadCandidates, prepareUpload, submission, readStats, readFrontier, colourFriends, recordOf, readRecord, cleanName, planMerge, withTimeout, maxWorkChars,
+  uploadCandidates, prepareUpload, submission, readStats, readFrontier, readFrontiersSnapshot, colourFriends, recordOf, readRecord, cleanName, planMerge, withTimeout, maxWorkChars,
 } from '../online.js';
 import { solutionsOf, recomputeBest, floorPrint } from './model.js';
 
@@ -73,6 +73,8 @@ export function createCloud({ save, persist, levels, ui }) {
   let retrying = null;           // retry(), while it runs
   let settle;                    // resolves once the first sign-in state is known
   const settled = new Promise((r) => { settle = r; });
+  let publicFrontiers = undefined; // undefined: unread, null: unavailable, Map: level id -> [{ croupiers, rounds }]
+  let publicFrontiersLoad = null;
 
   // A floor's stats and friends' frontiers are read when a plot first needs
   // them, again after the account uploads a solution there, and at most every
@@ -702,6 +704,19 @@ export function createCloud({ save, persist, levels, ui }) {
       await fb.authM.reauthenticateWithPopup(u, new fb.authM.GoogleAuthProvider());
       await fb.authM.deleteUser(u);
       forgetAccount(pendingClear);
+    },
+    // Public Pareto frontier snapshot (frontiers.json, same origin): loaded
+    // lazily once per session for signed-out players, with no Firebase SDK or
+    // third-party requests. Returns null while unread, else [{ croupiers, rounds }].
+    cachedFrontier: (levelId) => (publicFrontiers === undefined ? null : (publicFrontiers?.get(levelId) ?? [])),
+    publicFrontierFor(levelId) {
+      if (publicFrontiers !== undefined) return Promise.resolve(publicFrontiers?.get(levelId) ?? []);
+      publicFrontiersLoad ??= fetch('./frontiers.json')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((raw) => { publicFrontiers = readFrontiersSnapshot(raw, RULES_VERSION); })
+        .catch(() => { publicFrontiers = null; })
+        .finally(() => { publicFrontiersLoad = null; });
+      return publicFrontiersLoad.then(() => publicFrontiers?.get(levelId) ?? []);
     },
     // A floor's stats for this rules version: { points, players }, fetched
     // once per session (and again after one of our uploads or deletions on that floor).

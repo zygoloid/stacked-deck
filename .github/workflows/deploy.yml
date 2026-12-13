@@ -12,6 +12,8 @@ on:
   push:
     branches: [main, beta]
   pull_request:
+  schedule:
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -24,10 +26,11 @@ permissions:
 
 jobs:
   unit:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
-      group: unit-${{ github.event.pull_request.number || github.ref }}
+      group: unit-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,6 +43,7 @@ jobs:
       - run: node tools/build-site.js
 
   ui-smoke:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -60,6 +64,7 @@ jobs:
       - run: node tools/ui-smoke.js
 
   emulator:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     concurrency:
@@ -92,7 +97,7 @@ jobs:
   # upstream gate for firebase and pages.
   test:
     needs: [unit, ui-smoke, emulator]
-    if: always()
+    if: always() && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -103,15 +108,19 @@ jobs:
             exit 1
           fi
 
-  # Only this job can get Google credentials: the Workload Identity
-  # Federation provider accepts tokens only from this workflow on main, in
-  # the production environment (docs/online.md).
+  # Only this job (and `frontiers` on schedule) can get Google credentials: the
+  # Workload Identity Federation provider accepts tokens only from this workflow
+  # on main, in the production environment (docs/online.md).
   firebase:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
+    outputs:
+      frontiers_b64: ${{ steps.frontiers.outputs.frontiers_b64 }}
+      diff_b64: ${{ steps.frontiers.outputs.diff_b64 }}
+      moved: ${{ steps.frontiers.outputs.moved }}
     concurrency:
       group: deploy
       cancel-in-progress: false
@@ -137,6 +146,7 @@ jobs:
             github.com:443
             registry.npmjs.org:443
             zygoloid-stacked-deck.firebaseio.com:443
+            zygoloid.github.io:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -173,6 +183,16 @@ jobs:
           if [ -z "$DRY_RUN" ] && [ "$(cat "$RUNNER_TEMP/update.json")" != '{}' ]; then
             $FIREBASE database:update /best/v$V "$RUNNER_TEMP/update.json" $DB --force
           fi
+      - name: Build public frontier snapshot
+        id: frontiers
+        run: |
+          node tools/frontiers.js build "$RUNNER_TEMP/stats.json" "$RUNNER_TEMP/frontiers.json" \
+            --live-url https://zygoloid.github.io/stacked-deck/frontiers.json \
+            --diff-out "$RUNNER_TEMP/frontier-diff.md"
+          echo "frontiers_b64=$(base64 -w0 "$RUNNER_TEMP/frontiers.json")" >> "$GITHUB_OUTPUT"
+          if [ -s "$RUNNER_TEMP/frontier-diff.md" ]; then
+            echo "diff_b64=$(base64 -w0 "$RUNNER_TEMP/frontier-diff.md")" >> "$GITHUB_OUTPUT"
+          fi
       # The scoring trigger doesn't retry, so a submission it failed on (a
       # crash, a timeout, scoring paused) stays unscored: score any such now.
       # Normally there are none. (A dry run only lists them.)
@@ -181,16 +201,88 @@ jobs:
           node tools/copy-game.js
           node functions/tools/rescore.js $DRY_RUN
 
-  # After a deploy from main (its Firebase job done), or on beta (no Firebase
-  # job: the beta talks to no server): on a push, or a run by hand that
-  # isn't a dry run.
+  # Scheduled refresh of the public frontiers.json snapshot: reads /stats/v{N}
+  # directly via the RTDB REST API (no npm install, no Firebase deploy) and
+  # triggers `pages` only if the frontier actually changed.
+  frontiers:
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      deployments: read
+      id-token: write
+    outputs:
+      changed: ${{ steps.fetch.outputs.changed }}
+      moved: ${{ steps.fetch.outputs.moved }}
+      frontiers_b64: ${{ steps.fetch.outputs.frontiers_b64 }}
+      diff_b64: ${{ steps.fetch.outputs.diff_b64 }}
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            *.googleapis.com:443
+            api.github.com:443
+            github.com:443
+            zygoloid-stacked-deck.firebaseio.com:443
+            zygoloid.github.io:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Resolve live site commit
+        id: refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci-pages.js resolve-refs
+      - name: Check out live site commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.refs.outputs.live_ref }}
+          path: live-src
+          persist-credentials: false
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: stacked-deck-deploy@zygoloid-github-io.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: 'https://www.googleapis.com/auth/firebase.database,https://www.googleapis.com/auth/userinfo.email'
+      - name: Fetch and diff public frontier snapshot
+        id: fetch
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          node live-src/tools/frontiers.js fetch "$RUNNER_TEMP/frontiers.json" \
+            --live-url https://zygoloid.github.io/stacked-deck/frontiers.json \
+            --diff-out "$RUNNER_TEMP/frontier-diff.md"
+          if [ -s "$RUNNER_TEMP/frontiers.json" ]; then
+            echo "frontiers_b64=$(base64 -w0 "$RUNNER_TEMP/frontiers.json")" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -s "$RUNNER_TEMP/frontier-diff.md" ]; then
+            echo "diff_b64=$(base64 -w0 "$RUNNER_TEMP/frontier-diff.md")" >> "$GITHUB_OUTPUT"
+          fi
+
+  # After a deploy from main (its Firebase job done), on beta (no Firebase job:
+  # the beta talks to no server), or on a scheduled frontier refresh when the
+  # frontier changed.
   pages:
-    needs: [test, firebase]
+    needs: [test, firebase, frontiers]
     if: >-
-      always() && needs.test.result == 'success' &&
-      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) &&
-      (needs.firebase.result == 'success' ||
-        (needs.firebase.result == 'skipped' && github.ref == 'refs/heads/beta'))
+      always() && (
+        (github.event_name == 'schedule' && needs.frontiers.result == 'success' && needs.frontiers.outputs.changed == 'true') ||
+        (needs.test.result == 'success' &&
+          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) &&
+          (needs.firebase.result == 'success' ||
+            (needs.firebase.result == 'skipped' && github.ref == 'refs/heads/beta')))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -213,9 +305,9 @@ jobs:
         with:
           node-version: 22
       # On main, publish this run's commit at / and the last published beta at
-      # /beta/ (if refs/heads/beta exists); on beta, keep / at the commit main
-      # last published to github-pages (never an unmigrated main commit whose
-      # firebase job failed) and publish this run's commit at /beta/.
+      # /beta/ (if refs/heads/beta exists); on beta or schedule, keep / at the
+      # commit main last published to github-pages (never an unmigrated main
+      # commit whose firebase job failed).
       - name: Resolve live and beta commits
         id: refs
         env:
@@ -236,8 +328,17 @@ jobs:
           ref: ${{ steps.refs.outputs.beta_ref }}
           path: beta-src
           persist-credentials: false
+      - name: Prepare public frontier snapshot
+        env:
+          FRONTIERS_B64: ${{ needs.firebase.outputs.frontiers_b64 || needs.frontiers.outputs.frontiers_b64 }}
+        run: |
+          if [ -n "$FRONTIERS_B64" ]; then
+            printf '%s' "$FRONTIERS_B64" | base64 -d > "$RUNNER_TEMP/frontiers.json"
+          else
+            node live-src/tools/frontiers.js preserve https://zygoloid.github.io/stacked-deck/frontiers.json "$RUNNER_TEMP/frontiers.json"
+          fi
       - name: Build live site into _site
-        run: node live-src/tools/build-site.js --out _site
+        run: node live-src/tools/build-site.js --out _site --frontiers "$RUNNER_TEMP/frontiers.json"
       - name: Build the beta into _site/beta
         if: steps.refs.outputs.beta_ref != '' && steps.beta.outcome == 'success'
         continue-on-error: ${{ github.ref == 'refs/heads/main' }}
@@ -259,3 +360,31 @@ jobs:
       - id: deployment_retry
         if: steps.deployment.outcome != 'success'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Post a comment to the "Frontier updates" tracking issue whenever a published
+  # snapshot moves one or more floors' Pareto frontiers.
+  notify-frontier:
+    needs: [firebase, frontiers, pages]
+    if: >-
+      always() && needs.pages.result == 'success' &&
+      (needs.firebase.outputs.diff_b64 != '' || needs.frontiers.outputs.diff_b64 != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Post frontier move notification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIFF_B64: ${{ needs.firebase.outputs.diff_b64 || needs.frontiers.outputs.diff_b64 }}
+          FRONTIER_NOTIFY_ISSUE: ${{ vars.FRONTIER_NOTIFY_ISSUE }}
+        run: |
+          printf '%s' "$DIFF_B64" | base64 -d > "$RUNNER_TEMP/frontier-diff.md"
+          node tools/frontiers.js notify "$RUNNER_TEMP/frontier-diff.md"

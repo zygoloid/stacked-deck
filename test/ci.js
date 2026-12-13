@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { RULES_VERSION } from '../src/engine.js';
 import { isLockedDown, resolveRefs, waitForArtifact } from '../tools/ci-pages.js';
+import { fetchFrontiers, preserveFrontiers, notifyFrontierChanges } from '../tools/frontiers.js';
 
 // 1. Kill-switch DENY_ALL detection.
 assert.strictEqual(isLockedDown({ rules: { '.read': false, '.write': false } }), true);
@@ -163,6 +164,117 @@ const B_NEW = 'bbbb222222222222222222222222222222222222';
   const checkouts = yml.split(/\buses:\s*actions\/checkout@/).slice(1);
   assert(checkouts.length > 0 && checkouts.every((chunk) => /^\S+[^\n]*\n\s+with:\n(?:\s+\S+:.*\n)*?\s+persist-credentials:\s*false\b/.test(chunk)),
     'every actions/checkout must set persist-credentials: false');
+}
+
+// 6. Scheduled keepLive resolveRefs: pins liveRef to the last successful main
+// Pages deployment instead of an unmigrated main tip.
+{
+  const fetchFn = makeFetch({
+    '/repos/o/r/deployments?environment=github-pages&ref=main&per_page=30': {
+      body: [
+        { id: 102, sha: M_V11_FAILED, created_at: '2026-11-27T10:00:00Z' },
+        { id: 101, sha: M_V10, created_at: '2026-11-25T10:00:00Z' },
+      ],
+    },
+    '/repos/o/r/deployments/102/statuses?per_page=30': { body: [{ state: 'failure' }] },
+    '/repos/o/r/deployments/101/statuses?per_page=30': { body: [{ state: 'success' }] },
+  });
+  const got = await resolveRefs({
+    ref: 'refs/heads/main', sha: M_V11_FAILED, repo: 'o/r', fetchFn, keepLive: true,
+  });
+  assert.deepStrictEqual(got, { liveRef: M_V10, betaRef: '' });
+}
+
+// 7. tools/frontiers.js: fetchFrontiers, preserveFrontiers, notifyFrontierChanges.
+{
+  // Skips cleanly when server rulesVersion disagrees with code RULES_VERSION.
+  const mismatch = await fetchFrontiers({
+    databaseUrl: 'https://db.example',
+    accessToken: 'tok',
+    rulesVersion: 9,
+    fetchFn: async (url) => {
+      if (url.endsWith('/config/rulesVersion.json')) return { ok: true, status: 200, json: async () => 10 };
+      throw new Error(`unexpected ${url}`);
+    },
+  });
+  assert.strictEqual(mismatch.skipped, true);
+  assert.strictEqual(mismatch.changed, false);
+
+  // First publish (404 on live URL): changed=true, but no move notification spam.
+  const first = await fetchFrontiers({
+    databaseUrl: 'https://db.example',
+    accessToken: 'tok',
+    rulesVersion: 9,
+    liveUrl: 'https://site.example/frontiers.json',
+    fetchFn: async (url) => {
+      if (url.endsWith('/config/rulesVersion.json')) return { ok: true, status: 200, json: async () => 9 };
+      if (url.endsWith('/stats/v9.json')) return { ok: true, status: 200, json: async () => ({ 'opening-night': { points: { '2_14': 1 }, players: 1 } }) };
+      if (url === 'https://site.example/frontiers.json') return { ok: false, status: 404, text: async () => 'not found' };
+      throw new Error(`unexpected ${url}`);
+    },
+  });
+  assert.strictEqual(first.changed, true);
+  assert.strictEqual(first.diffMarkdown, '');
+
+  // Unchanged live snapshot: changed=false.
+  const same = await fetchFrontiers({
+    databaseUrl: 'https://db.example',
+    accessToken: 'tok',
+    rulesVersion: 9,
+    liveUrl: 'https://site.example/frontiers.json',
+    fetchFn: async (url) => {
+      if (url.endsWith('/config/rulesVersion.json')) return { ok: true, status: 200, json: async () => 9 };
+      if (url.endsWith('/stats/v9.json')) return { ok: true, status: 200, json: async () => ({ 'opening-night': { points: { '2_14': 1 }, players: 1 } }) };
+      if (url === 'https://site.example/frontiers.json') {
+        return { ok: true, status: 200, json: async () => ({ rulesVersion: 9, levels: { 'opening-night': [[2, 14]] } }) };
+      }
+      throw new Error(`unexpected ${url}`);
+    },
+  });
+  assert.strictEqual(same.changed, false);
+  assert.strictEqual(same.diffMarkdown, '');
+
+  // Frontier moved: changed=true and diffMarkdown formatted.
+  const moved = await fetchFrontiers({
+    databaseUrl: 'https://db.example',
+    accessToken: 'tok',
+    rulesVersion: 9,
+    liveUrl: 'https://site.example/frontiers.json',
+    levelTitles: { 'opening-night': 'Opening Night' },
+    fetchFn: async (url) => {
+      if (url.endsWith('/config/rulesVersion.json')) return { ok: true, status: 200, json: async () => 9 };
+      if (url.endsWith('/stats/v9.json')) return { ok: true, status: 200, json: async () => ({ 'opening-night': { points: { '2_12': 1 }, players: 2 } }) };
+      if (url === 'https://site.example/frontiers.json') {
+        return { ok: true, status: 200, json: async () => ({ rulesVersion: 9, levels: { 'opening-night': [[2, 14]] } }) };
+      }
+      throw new Error(`unexpected ${url}`);
+    },
+  });
+  assert.strictEqual(moved.changed, true);
+  assert.match(moved.diffMarkdown, /\*\*Opening Night\*\* \(`opening-night`\): \(2c, 14r\) → \(2c, 12r\)/);
+
+  // preserveFrontiers returns null on 404 and the object on 200.
+  assert.strictEqual(await preserveFrontiers({ liveUrl: 'https://site.example/frontiers.json', fetchFn: async () => ({ ok: false, status: 404, text: async () => '' }) }), null);
+
+  // notifyFrontierChanges creates the tracking issue when absent, then comments.
+  const calls = [];
+  const res = await notifyFrontierChanges({
+    repo: 'o/r',
+    token: 't',
+    diffMarkdown: moved.diffMarkdown,
+    rulesVersion: 9,
+    fetchFn: async (url, opts) => {
+      calls.push({ url, method: opts?.method ?? 'GET', body: opts?.body ? JSON.parse(opts.body) : null });
+      if (url.includes('/issues?')) return { ok: true, status: 200, json: async () => [] };
+      if (url.endsWith('/issues')) return { ok: true, status: 201, json: async () => ({ number: 7 }) };
+      if (url.endsWith('/issues/7/comments')) return { ok: true, status: 201, json: async () => ({ html_url: 'https://github.com/o/r/issues/7#issuecomment-1' }) };
+      throw new Error(`unexpected ${url}`);
+    },
+  });
+  assert.strictEqual(res.notified, true);
+  assert.strictEqual(res.issueNumber, 7);
+  assert.strictEqual(calls.length, 3);
+  assert.match(calls[2].body.body, /Public frontier updated \(rules v9\)/);
 }
 
 console.log('ci helpers ok');

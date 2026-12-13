@@ -73,7 +73,7 @@ async function latestSuccessfulPagesDeploy(fetchFn, apiBase, repo, branch, token
 }
 
 export async function resolveRefs({
-  ref, sha, repo, apiUrl = 'https://api.github.com', token = '', fetchFn = fetch,
+  ref, sha, repo, apiUrl = 'https://api.github.com', token = '', fetchFn = fetch, keepLive = false,
 }) {
   if (!repo || !sha) throw new Error('resolveRefs requires repo and sha');
   const apiBase = apiUrl.replace(/\/+$/, '');
@@ -87,17 +87,25 @@ export async function resolveRefs({
   }
 
   if (ref === 'refs/heads/main') {
+    let liveRef = sha;
+    if (keepLive) {
+      const mainDeploy = await latestSuccessfulPagesDeploy(fetchFn, apiBase, repo, 'main', token);
+      if (!mainDeploy) {
+        throw new Error('No successful github-pages deployment found for main; deploy main before refreshing frontiers.');
+      }
+      liveRef = mainDeploy.sha;
+    }
     const betaBranch = await ghGet(fetchFn, `${apiBase}/repos/${repo}/git/ref/heads/beta`, token, { allow404: true });
     const betaHead = betaBranch?.object?.sha ?? '';
-    if (!betaHead) return { liveRef: sha, betaRef: '' };
+    if (!betaHead) return { liveRef, betaRef: '' };
 
     const [mainDeploy, betaDeploy] = await Promise.all([
       latestSuccessfulPagesDeploy(fetchFn, apiBase, repo, 'main', token),
       latestSuccessfulPagesDeploy(fetchFn, apiBase, repo, 'beta', token),
     ]);
-    if (!betaDeploy) return { liveRef: sha, betaRef: betaHead };
+    if (!betaDeploy) return { liveRef, betaRef: betaHead };
     if (!mainDeploy || betaDeploy.created_at >= mainDeploy.created_at) {
-      return { liveRef: sha, betaRef: betaDeploy.sha };
+      return { liveRef, betaRef: betaDeploy.sha };
     }
     // `main` deployed more recently than `beta`: keep `betaDeploy.sha` if it is
     // still an ancestor of `refs/heads/beta`; if `beta` was deleted and later
@@ -109,7 +117,7 @@ export async function resolveRefs({
       { allow404: true },
     );
     const onBranch = cmp && (cmp.status === 'identical' || cmp.status === 'ahead');
-    return { liveRef: sha, betaRef: onBranch ? betaDeploy.sha : betaHead };
+    return { liveRef, betaRef: onBranch ? betaDeploy.sha : betaHead };
   }
 
   throw new Error(`Unexpected ref for Pages deployment: ${ref}`);
@@ -143,6 +151,7 @@ async function main() {
       repo: env.GITHUB_REPOSITORY,
       apiUrl: env.GITHUB_API_URL,
       token: env.GH_TOKEN || env.GITHUB_TOKEN,
+      keepLive: env.GITHUB_EVENT_NAME === 'schedule',
     });
     console.log(`Resolved Pages refs: live=${liveRef} beta=${betaRef || '(none)'}`);
     if (env.GITHUB_OUTPUT) {

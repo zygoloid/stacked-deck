@@ -915,10 +915,14 @@ export function openEditor(root, ctx, level) {
   function comparePlot(opts) {
     const cloud = ctx.cloud;
     const box = h('div', { class: 'compare' });
+    let pubFrontier = [];
     const note = (st) => {
       if (!cloud) return null;
       if (cloud.state() !== 'signed-in') {
-        return h('p', { class: 'compare-note' }, 'Sign in to see how everyone else scored on this floor. ',
+        const msg = pubFrontier.length
+          ? 'Dashed line: everyone\'s best frontier (updated periodically). Sign in for the full score heatmap, friends, and cloud save. '
+          : 'Sign in to see how everyone else scored on this floor. ';
+        return h('p', { class: 'compare-note' }, msg,
           h('button', { class: 'btn ghost small', onclick: () => signInDialog(cloud) }, 'Sign in…'));
       }
       if (st === undefined) return h('p', { class: 'compare-note muted' }, 'Loading everyone\'s scores…');
@@ -933,13 +937,26 @@ export function openEditor(root, ctx, level) {
     const plotState = {};
     const draw = (st) => {
       shown = st;
-      box.replaceChildren(scatterPlot({ ...opts, others: st?.points ?? [], friends, state: plotState }), note(st) ?? '',
+      const signedIn = cloud?.state() === 'signed-in';
+      box.replaceChildren(
+        scatterPlot({ ...opts, others: st?.points ?? [], frontier: signedIn ? [] : pubFrontier, friends, state: plotState }),
+        note(st) ?? '',
         friendsLoading ? h('p', { class: 'compare-note muted' }, 'Loading friends\' scores…') : '');
     };
     const refresh = () => {
       const cached = cloud?.cachedStats(level.id);
       const signedIn = cloud?.state() === 'signed-in';
-      if (!signedIn) friends = [];
+      if (!signedIn) {
+        friends = [];
+        const cachedPub = cloud?.cachedFrontier(level.id);
+        pubFrontier = cachedPub ?? [];
+        if (cloud && cachedPub === null) {
+          cloud.publicFrontierFor(level.id).then((fr) => {
+            pubFrontier = fr ?? [];
+            if (box.isConnected && cloud.state() !== 'signed-in' && pubFrontier.length) draw(null);
+          }, () => {});
+        }
+      }
       friendsLoading = false;
       // While re-reading, keep showing what was read before.
       draw(cached ?? (signedIn ? shown : null));
