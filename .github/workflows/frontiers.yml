@@ -1,8 +1,7 @@
 # Scheduled (and manually runnable) refresh of the public frontiers.json
 # snapshot published to GitHub Pages: reads /stats/v{N} directly via the RTDB
-# REST API (no npm install, no Firebase deploy), republishes the last live main
-# commit only when the frontier changed (or force_publish is set), and posts a
-# summary comment to the "Frontier updates" issue when any floor moved.
+# REST API (no npm install, no Firebase deploy), and calls pages.yml only when
+# the frontier changed (or force_publish is set).
 # Actions are pinned by commit (Dependabot keeps them current:
 # .github/dependabot.yml).
 name: Update frontiers
@@ -94,97 +93,15 @@ jobs:
       needs.frontiers.outputs.frontiers_b64 != '' &&
       (needs.frontiers.outputs.changed == 'true' ||
         (github.event_name == 'workflow_dispatch' && inputs.force_publish))
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
+    uses: ./.github/workflows/pages.yml
+    with:
+      keep_live: true
+      frontiers_b64: ${{ needs.frontiers.outputs.frontiers_b64 }}
+      diff_b64: ${{ needs.frontiers.outputs.diff_b64 }}
     permissions:
       contents: read
       actions: read
       deployments: read
       pages: write
       id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      # Keep / at the commit main last published to github-pages (never an
-      # unmigrated main commit whose firebase job failed).
-      - name: Resolve live and beta commits
-        id: refs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/ci-pages.js resolve-refs --keep-live
-      - name: Check out live site commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.refs.outputs.live_ref }}
-          path: live-src
-          persist-credentials: false
-      - name: Check out beta commit
-        id: beta
-        if: steps.refs.outputs.beta_ref != ''
-        continue-on-error: true
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.refs.outputs.beta_ref }}
-          path: beta-src
-          persist-credentials: false
-      - name: Decode public frontier snapshot
-        env:
-          FRONTIERS_B64: ${{ needs.frontiers.outputs.frontiers_b64 }}
-        run: printf '%s' "$FRONTIERS_B64" | base64 -d > "$RUNNER_TEMP/frontiers.json"
-      - name: Build live site into _site
-        run: node live-src/tools/build-site.js --out _site --frontiers "$RUNNER_TEMP/frontiers.json"
-      - name: Build the beta into _site/beta
-        if: steps.refs.outputs.beta_ref != '' && steps.beta.outcome == 'success'
-        continue-on-error: true
-        run: node beta-src/tools/build-site.js --beta --out _site/beta
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: _site
-      - name: Wait for Pages artifact metadata
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/ci-pages.js wait-artifact
-      - id: deployment
-        continue-on-error: true
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      - name: Wait before retrying Pages deployment
-        if: steps.deployment.outcome != 'success'
-        run: sleep 10
-      - id: deployment_retry
-        if: steps.deployment.outcome != 'success'
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
-  notify-frontier:
-    needs: [frontiers, pages]
-    if: needs.pages.result == 'success' && needs.frontiers.outputs.diff_b64 != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
       issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - name: Post frontier move notification
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DIFF_B64: ${{ needs.frontiers.outputs.diff_b64 }}
-          FRONTIER_NOTIFY_ISSUE: ${{ vars.FRONTIER_NOTIFY_ISSUE }}
-        run: |
-          printf '%s' "$DIFF_B64" | base64 -d > "$RUNNER_TEMP/frontier-diff.md"
-          node tools/frontiers.js notify "$RUNNER_TEMP/frontier-diff.md"
