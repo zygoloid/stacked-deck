@@ -646,8 +646,11 @@ deletions on that floor (open plots then redraw), and at most every five
 minutes otherwise; it
 is drawn behind the player's solutions: a kernel-density heatmap clipped to
 everyone's frontier, a dashed staircase for that frontier, and a note
-counting the players. Signed-out players see their own solutions only, with a
-line inviting them to sign in; signing in from there redraws the plot. Plots
+counting the players. Signed-out players see their own solutions and
+everyone's dashed frontier line (loaded lazily from a static same-origin
+`frontiers.json` snapshot published to GitHub Pages, with no heatmap, no
+player count, and no requests to Firebase), with a line inviting them to sign
+in; signing in from there redraws the plot. Plots
 can also be zoomed and panned to inspect crowded score clusters.
 
 Friends (built): the client reads `/friends/$uid` and each friend's
@@ -796,6 +799,24 @@ deployed by hand except a rules version change (below) and the kill switch
   no Firebase job: it rebuilds `/` from the commit `main` last published to
   `github-pages` (never an unmigrated `main` commit whose `firebase` job
   stopped or failed) together with the newly tested `beta` commit.
+
+* **frontiers** (every 6 hours on `schedule`, `17 */6 * * *`): runs in the
+  `production` environment without installing `firebase-tools` or deploying
+  functions. It resolves the last published `main` commit (`resolve-refs` with
+  `keepLive`), reads `/config/rulesVersion` and `/stats/v{N}` directly via the
+  RTDB REST API using the WIF access token (`tools/frontiers.js fetch`),
+  computes `frontiers.json` (each floor's Pareto-optimal `(croupiers, rounds)`
+  pairs only), and compares it against the live site. If unchanged (or during
+  a rules version mismatch), the run stops without deploying Pages; if
+  changed, `pages` republishes the last live `main` commit with the new
+  `frontiers.json`. Normal `main` deploys build `frontiers.json` from the
+  `/stats/v{N}` download they already do for `repair-best.js`, and `beta`
+  deploys preserve the currently live `frontiers.json`.
+* **notify-frontier**: after `pages` succeeds, if one or more floors'
+  frontiers moved compared to the previously published snapshot for the same
+  rules version, posts a summary comment to the open `"Frontier updates"`
+  issue (creating it if absent, or using the `FRONTIER_NOTIFY_ISSUE`
+  repository variable if set).
 
 Running the workflow by hand (Actions → Test and deploy → Run workflow, on
 `main`) defaults to a **dry run**: `firebase deploy --dry-run` for both

@@ -17,6 +17,8 @@ const repo = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const args = process.argv.slice(2);
 const beta = args.includes('--beta');
 const outAt = args.indexOf('--out');
+const frontiersAt = args.indexOf('--frontiers');
+const frontiersFile = frontiersAt >= 0 ? resolve(args[frontiersAt + 1]) : null;
 const site = outAt >= 0 ? resolve(args[outAt + 1]) : join(repo, '_site');
 const FILES = ['index.html', 'privacy.html', 'style.css', 'preview.png', 'src', ...(beta ? ['solutions'] : [])];
 // The ?testlevels hook loads test fixtures that the live site doesn't have.
@@ -25,6 +27,7 @@ const TEST_ONLY = ['../../test/ui-levels.js'];
 rmSync(site, { recursive: true, force: true });
 mkdirSync(site);
 for (const f of FILES) cpSync(join(repo, f), join(site, f), { recursive: true });
+if (!beta && frontiersFile && existsSync(frontiersFile)) cpSync(frontiersFile, join(site, 'frontiers.json'));
 writeFileSync(join(site, 'src/build.js'), `// Written by tools/build-site.js (see src/build.js in the repository).
 export const CHANNEL = '${beta ? 'beta' : 'live'}';
 `);

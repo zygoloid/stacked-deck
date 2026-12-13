@@ -15,6 +15,9 @@
 //            player's frontier points), drawn as a kernel-density background
 //            heatmap clipped to everyone's frontier, with a dashed staircase
 //            for that frontier
+// frontier:  optional [{ croupiers, rounds }]: everyone's Pareto frontier
+//            without the full heatmap (signed-out snapshot); ignored when
+//            `others` is non-empty
 // friends:   optional [{ uid?, name, colour?, points: [{ croupiers, rounds }] }]:
 //            each friend's frontier, a coloured staircase labelled with their
 //            nickname; clicking a friend in the legend highlights their line
@@ -373,7 +376,7 @@ function axisBounds(values, heatHi, plotPx, minSpan) {
 }
 
 export function scatterPlot({
-  solutions, par = null, current = -1, fresh = -1, freshIsNew = true, others = [], friends = [], onPick, height = 300, width, state = {},
+  solutions, par = null, current = -1, fresh = -1, freshIsNew = true, others = [], frontier = [], friends = [], onPick, height = 300, width, state = {},
 }) {
   // A narrower drawing on phones, so the text isn't scaled down to nothing.
   const W = width ?? (window.innerWidth < 640 ? 360 : 520);
@@ -386,7 +389,8 @@ export function scatterPlot({
   const validSols = solutions.filter((p) => !p.broken);
   const hasPar = par?.croupiers != null && par?.rounds != null;
   const isPar = (p) => hasPar && p.croupiers === par.croupiers && p.rounds === par.rounds;
-  const pts = [...validSols, ...(hasPar ? [par] : []), ...others, ...friends.flatMap((f) => f.points)];
+  const overallPoints = others.length ? others : frontier;
+  const pts = [...validSols, ...(hasPar ? [par] : []), ...overallPoints, ...friends.flatMap((f) => f.points)];
 
   const heat = buildHeatModel(others, pts, pw, ph, 4);
   const heatRender = heat.render;
@@ -448,7 +452,7 @@ export function scatterPlot({
     current >= 0 ? h('span', {}, h('i', { class: 'lg-dot ring' }), 'loaded now') : null,
     par ? h('span', {}, h('i', { class: 'lg-par' }), 'par') : null,
     others.length ? h('span', {}, h('i', { class: 'lg-heat' }), 'everyone\'s scores') : null,
-    others.length ? h('span', {}, h('i', { class: 'lg-overall' }), 'everyone\'s frontier') : null,
+    overallPoints.length ? h('span', {}, h('i', { class: 'lg-overall' }), 'everyone\'s frontier') : null,
     friendBtns.map((b) => b.el));
 
   const wrap = h('div', { class: 'scatter' }, svg, zoomBar, tip, legend);
@@ -563,14 +567,16 @@ export function scatterPlot({
 
     // other players: kernel-density heatmap clipped to everyone's frontier, and
     // a dashed staircase through the scores nobody has beaten on both axes
-    if (others.length) {
-      const best = [...frontierOf(others)].map((i) => others[i]).sort((a, b) => a.croupiers - b.croupiers);
+    if (overallPoints.length) {
+      const best = [...frontierOf(overallPoints)].map((i) => overallPoints[i]).sort((a, b) => a.croupiers - b.croupiers);
       const { d, yTop } = stairInfo(best);
-      frontClipPath.setAttribute('d', `${d} V${yTop} Z`);
-      const url = heatRender?.(view);
-      if (url) {
-        clippedG.append(s('g', { class: 'sc-heat', 'clip-path': `url(#${frontClipId})` },
-          s('image', { class: 'sc-heat-img', x: M.l, y: M.t, width: pw, height: ph, preserveAspectRatio: 'none', href: url })));
+      if (others.length) {
+        frontClipPath.setAttribute('d', `${d} V${yTop} Z`);
+        const url = heatRender?.(view);
+        if (url) {
+          clippedG.append(s('g', { class: 'sc-heat', 'clip-path': `url(#${frontClipId})` },
+            s('image', { class: 'sc-heat-img', x: M.l, y: M.t, width: pw, height: ph, preserveAspectRatio: 'none', href: url })));
+        }
       }
       clippedG.append(s('path', { class: 'sc-overall', d }));
     }

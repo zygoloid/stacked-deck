@@ -653,6 +653,22 @@ try {
     check(heatCheck.markers === 0 && heatCheck.hasImg && heatCheck.clippedToFrontier &&
       heatCheck.hotAlpha > 70 && heatCheck.bridgeAlpha > 30,
       `everyone's scores draw a frontier-clipped kernel-density heatmap with no point markers (${JSON.stringify(heatCheck)})`);
+    const frontierOnly = await page.evaluate(async () => {
+      const { scatterPlot } = await import('/src/ui/scatter.js');
+      const el = scatterPlot({
+        solutions: [{ croupiers: 5, rounds: 20, at: 1 }],
+        par: { croupiers: 7, rounds: 24 },
+        frontier: [{ croupiers: 4, rounds: 22 }, { croupiers: 6, rounds: 16 }],
+      });
+      return {
+        hasOverall: !!el.querySelector('.sc-overall'),
+        hasHeat: !!el.querySelector('.sc-heat'),
+        hasFrontierLegend: !!el.querySelector('.lg-overall'),
+        hasHeatLegend: !!el.querySelector('.lg-heat'),
+      };
+    });
+    check(frontierOnly.hasOverall && !frontierOnly.hasHeat && frontierOnly.hasFrontierLegend && !frontierOnly.hasHeatLegend,
+      `frontier-only scatterPlot draws the dashed frontier line without a heatmap (${JSON.stringify(frontierOnly)})`);
     // Unhighlighted: a nearby friend point (Ben at 6,19) can be hovered directly,
     // while the shared point (5,20) prefers your own solution and tags Ann.
     const benBox = await page.locator('#test-scatter-host .sc-friends').nth(1).locator('.sc-friend-pt').boundingBox();

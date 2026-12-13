@@ -6,7 +6,7 @@ import { LEVELS, BONUS, ALL_LEVELS } from '../src/levels.js';
 import { RULES_VERSION } from '../src/engine.js';
 import { solutionHash } from '../src/score.js';
 import {
-  uploadCandidates, prepareUpload, submission, readStats, readFrontier, FRIEND_COLOURS, colourFriends, recordOf, readRecord, bestRepairs, standing, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS, MAX_LARGE_WORK_CHARS, isCloudScored, maxWorkChars,
+  uploadCandidates, prepareUpload, submission, readStats, readFrontier, buildFrontiers, readFrontiersSnapshot, diffFrontiers, formatFrontierDiff, FRIEND_COLOURS, colourFriends, recordOf, readRecord, bestRepairs, standing, cleanName, planMerge, withTimeout, MAX_MACHINE_CHARS, MAX_LARGE_WORK_CHARS, isCloudScored, maxWorkChars,
 } from '../src/online.js';
 
 const ALL = ALL_LEVELS;
@@ -179,3 +179,45 @@ console.log('best known records ok');
   assert.strictEqual(st.beatenBy[0].colour, c1[2].colour);
 }
 console.log('friend colours ok');
+{
+  // Public frontier snapshots: Pareto-only points, deterministic key order,
+  // version checking, and diffing/formatting.
+  const stats = {
+    'b-floor': { points: { '4_30': 2, '5_25': 1, '6_28': 4, '3_40': 0 }, players: 5 },
+    'a-floor': { points: { '2_14': 1, '3_9': 3, '3_12': 2 }, players: 4 },
+    'empty-floor': { points: { '2_10': 0 }, players: 0 },
+  };
+  const snap = buildFrontiers(stats, 9);
+  assert.deepStrictEqual(Object.keys(snap.levels), ['a-floor', 'b-floor']);
+  assert.deepStrictEqual(snap, {
+    rulesVersion: 9,
+    levels: {
+      'a-floor': [[2, 14], [3, 9]],
+      'b-floor': [[4, 30], [5, 25]],
+    },
+  });
+  const parsed = readFrontiersSnapshot(snap, 9);
+  assert.deepStrictEqual(parsed.get('a-floor'), [{ croupiers: 2, rounds: 14 }, { croupiers: 3, rounds: 9 }]);
+  assert.strictEqual(readFrontiersSnapshot(snap, 10), null, 'wrong rules version is ignored');
+  assert.strictEqual(readFrontiersSnapshot(null, 9), null);
+  const partial = readFrontiersSnapshot({ rulesVersion: 9, levels: { ok: [[2, 10], ['bad', 1], [-1, 5]] } }, 9);
+  assert.deepStrictEqual(partial.get('ok'), [{ croupiers: 2, rounds: 10 }]);
+
+  assert.deepStrictEqual(diffFrontiers(snap, snap), []);
+  const next = {
+    rulesVersion: 9,
+    levels: {
+      'a-floor': [[2, 14], [3, 8]],
+      'b-floor': [[4, 30], [5, 25]],
+      'c-floor': [[1, 20]],
+    },
+  };
+  const changes = diffFrontiers(snap, next);
+  assert.deepStrictEqual(changes, [
+    { level: 'a-floor', before: [[2, 14], [3, 9]], after: [[2, 14], [3, 8]] },
+    { level: 'c-floor', before: [], after: [[1, 20]] },
+  ]);
+  const md = formatFrontierDiff(changes, { 'a-floor': 'A Floor' });
+  assert.strictEqual(md, '- **A Floor** (`a-floor`): (2c, 14r), (3c, 9r) → (2c, 14r), (3c, 8r)\n- `c-floor`: — → (1c, 20r)');
+}
+console.log('public frontier snapshots ok');

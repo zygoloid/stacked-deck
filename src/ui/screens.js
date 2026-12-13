@@ -811,6 +811,13 @@ export function levelSelect(root, ctx, focus = null) {
           clampPop();
         }
       }, () => {});
+    } else if (cloud && !signedIn && cloud.cachedFrontier(lv.id) === null) {
+      cloud.publicFrontierFor(lv.id).then((fr) => {
+        if (fr.length && popFor === lv && !pop.classList.contains('hidden') && page.isConnected) {
+          pop.replaceChildren(...popContent(lv));
+          clampPop();
+        }
+      }, () => {});
     }
   }
   function hidePop() {
@@ -855,8 +862,13 @@ export function levelSelect(root, ctx, focus = null) {
       h('td', {}, lv.par?.[k] ?? '–'),
       sd.record ? h('td', {}, sd.record[k] ?? '–') : null));
     const n = sc.stats?.players;
+    const pubFrontier = !signedIn && cloud ? (cloud.cachedFrontier(lv.id) ?? []) : [];
     let note = null;
-    if (cloud && !signedIn) note = 'Sign in to compare with everyone else\'s scores.';
+    if (cloud && !signedIn) {
+      note = pubFrontier.length
+        ? 'Dashed line: everyone\'s frontier. Sign in for the full score heatmap, friends, and cloud save.'
+        : 'Sign in to compare with everyone else\'s scores.';
+    }
     else if (signedIn && !sc.stats) note = 'Loading everyone\'s scores…';
     else if (signedIn) note = n ? `Best known: the best of ${n} player${n === 1 ? '\'s' : 's\''} verified scores, par and yours.` : 'Nobody has a verified score here yet.';
     return [
@@ -869,7 +881,7 @@ export function levelSelect(root, ctx, focus = null) {
         AXES.filter((k) => b[k] !== null).map((k) => `${b[k]} ${k}`).join(', ')))) : null,
       // Clicking one of the player's points opens the floor with that machine.
       scatterPlot({
-        solutions: st.solutions ?? [], par: lv.par, others: sc.stats?.points ?? [], friends: sc.friends, width: 340, height: 230,
+        solutions: st.solutions ?? [], par: lv.par, others: sc.stats?.points ?? [], frontier: pubFrontier, friends: sc.friends, width: 340, height: 230,
         state: popPlotState,
         onPick: ctx.openSolution ? (i) => { hidePop(); ctx.openSolution(lv, i); } : undefined,
       }),
@@ -1007,13 +1019,14 @@ export function adventSelect(root, ctx) {
       h('td', { class: parMark(best?.[k], lv.par?.[k])?.cls ?? '' }, best?.[k] ?? '–', sd.top[k] ? h('span', { class: 'ts-top' }, ' ★') : null),
       h('td', {}, lv.par?.[k] ?? '–'),
       sd.record ? h('td', {}, sd.record[k] ?? '–') : null));
+    const pubFrontier = !signedIn && cloud ? (cloud.cachedFrontier(lv.id) ?? []) : [];
     return [
       h('div', { class: 'pop-head' }, floorBadge(lv), h('b', {}, lv.title), h('span', { class: 'muted small' }, `${lv.day} Dec`)),
       h('table', { class: 'pop-table' },
         h('thead', {}, h('tr', {}, h('th'), h('th', {}, 'You'), h('th', {}, 'Par'), sd.record ? h('th', {}, 'Best known') : null)),
         h('tbody', {}, rows)),
       scatterPlot({
-        solutions: st.solutions ?? [], par: lv.par, others: sc.stats?.points ?? [], friends: sc.friends, width: 340, height: 230,
+        solutions: st.solutions ?? [], par: lv.par, others: sc.stats?.points ?? [], frontier: pubFrontier, friends: sc.friends, width: 340, height: 230,
         state: popPlotState,
         onPick: ctx.openSolution ? (i) => { hidePop(); ctx.openSolution(lv, i); } : undefined,
       }),
@@ -1045,6 +1058,13 @@ export function adventSelect(root, ctx) {
     if (signedIn && !cloud.cachedStats(lv.id)) {
       cloud.statsFor(lv.id).then(() => {
         if (popFor === lv && !pop.classList.contains('hidden') && page.isConnected) {
+          pop.replaceChildren(...popContent(lv));
+          clampPop();
+        }
+      }, () => {});
+    } else if (cloud && !signedIn && cloud.cachedFrontier(lv.id) === null) {
+      cloud.publicFrontierFor(lv.id).then((fr) => {
+        if (fr.length && popFor === lv && !pop.classList.contains('hidden') && page.isConnected) {
           pop.replaceChildren(...popContent(lv));
           clampPop();
         }

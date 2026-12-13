@@ -2,7 +2,7 @@
 // tested in Node): what to upload, what a submission writes, how stats read.
 // The SDK side is src/ui/cloud.js; the design is docs/online.md.
 import { RULES_VERSION } from './engine.js';
-import { validateCells, solutionHash } from './score.js';
+import { validateCells, solutionHash, frontierOf } from './score.js';
 
 // The longest machine (as JSON) the database accepts (database.rules.json):
 // normal floors cap at 10 KB; Turing Machine and Solitaire (which aren't cloud
@@ -139,6 +139,73 @@ export function bestRepairs(stats, best) {
     if (!have || AXES.some((k) => want[k] !== have[k])) out[level] = want;
   }
   return out;
+}
+
+// ---------- public frontier snapshots (frontiers.json) ----------
+// Static snapshot of everyone's Pareto frontier on each floor, published to
+// GitHub Pages so signed-out players can see the frontier line without
+// contacting Firebase. Only the unbeaten (croupiers, rounds) pairs are stored
+// (no counts, no player totals, no user IDs).
+export function buildFrontiers(stats, rulesVersion = RULES_VERSION) {
+  const levels = {};
+  for (const level of Object.keys(stats ?? {}).sort()) {
+    const { points } = readStats(stats[level]);
+    if (!points.length) continue;
+    const best = [...frontierOf(points)]
+      .map((i) => points[i])
+      .sort((a, b) => a.croupiers - b.croupiers || a.rounds - b.rounds);
+    levels[level] = best.map((p) => [p.croupiers, p.rounds]);
+  }
+  return { rulesVersion, levels };
+}
+
+// Parse a published frontiers.json snapshot into Map<levelId, [{ croupiers,
+// rounds }]>, or null if malformed or for a different rules version.
+export function readFrontiersSnapshot(raw, rulesVersion = RULES_VERSION) {
+  if (!raw || typeof raw !== 'object' || raw.rulesVersion !== rulesVersion) return null;
+  if (!raw.levels || typeof raw.levels !== 'object' || Array.isArray(raw.levels)) return null;
+  const out = new Map();
+  for (const [level, list] of Object.entries(raw.levels)) {
+    if (!Array.isArray(list)) continue;
+    const pts = [];
+    for (const entry of list) {
+      if (!Array.isArray(entry) || entry.length !== 2) continue;
+      const [croupiers, rounds] = entry;
+      if (!Number.isInteger(croupiers) || croupiers < 0 || !Number.isInteger(rounds) || rounds < 0) continue;
+      pts.push({ croupiers, rounds });
+    }
+    if (pts.length) out.set(level, pts);
+  }
+  return out;
+}
+
+const frontierKey = (list) => (list ?? []).map(([c, r]) => `${c}_${r}`).join(',');
+
+// Floors whose frontier changed between two snapshots (as built by
+// buildFrontiers; `prev` may be null on the first publish or a rules version
+// change). Returns [{ level, before, after }] sorted by level id.
+export function diffFrontiers(prev, next) {
+  const prevLevels = prev?.rulesVersion === next?.rulesVersion ? (prev?.levels ?? {}) : {};
+  const nextLevels = next?.levels ?? {};
+  const ids = new Set([...Object.keys(prevLevels), ...Object.keys(nextLevels)]);
+  const out = [];
+  for (const level of [...ids].sort()) {
+    const before = prevLevels[level] ?? [];
+    const after = nextLevels[level] ?? [];
+    if (frontierKey(before) !== frontierKey(after)) out.push({ level, before, after });
+  }
+  return out;
+}
+
+const formatFrontierPoints = (pts) => (pts.length ? pts.map(([c, r]) => `(${c}c, ${r}r)`).join(', ') : '—');
+
+// Format diffFrontiers() output as a concise markdown list for notifications.
+export function formatFrontierDiff(changes, levelTitles = {}) {
+  return changes.map(({ level, before, after }) => {
+    const title = levelTitles[level];
+    const label = title ? `**${title}** (\`${level}\`)` : `\`${level}\``;
+    return `- ${label}: ${formatFrontierPoints(before)} → ${formatFrontierPoints(after)}`;
+  }).join('\n');
 }
 
 // How the player's best on a floor (`best`: the fewest croupiers and the
