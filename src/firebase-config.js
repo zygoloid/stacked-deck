@@ -17,7 +17,7 @@ export const DATABASE_URL = 'https://zygoloid-stacked-deck.firebaseio.com';
 export const FUNCTIONS_REGION = 'us-central1';
 
 // The Firebase JS SDK's browser modules, at an exact version.
-export const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/13.1.0';
+export const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/13.5.0';
 
 // The project the Firebase emulators run as in tests (`?emulator`; see
 // src/ui/cloud.js).

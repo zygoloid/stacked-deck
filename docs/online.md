@@ -518,7 +518,7 @@ comparison on the plot. The pieces:
 | `src/ui/account.js` | the dialogs (sign in, nickname, another account's progress, account menu, sign out) and the header's account button |
 
 Firebase's modular SDK is imported from
-`https://www.gstatic.com/firebasejs/13.1.0/…` as ES modules, **lazily**:
+`https://www.gstatic.com/firebasejs/13.5.0/…` as ES modules, **lazily**:
 nothing loads until the player opens the sign-in dialog, or until a player who
 was signed in last time starts the game (the save's `account.signedIn`). A
 signed-out session contacts no other site at all (`tools/ui-smoke.js` checks

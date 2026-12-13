@@ -121,6 +121,8 @@ export function createCloud({ save, persist, levels, ui }) {
     return loading;
   }
 
+  let dbActive = 0;
+
   // The database, connected while in use and disconnected once idle (the
   // project pays for connections and downloads, so none are kept open).
   // Reads give up after READ_TIMEOUT_MS: the SDK waits for a connection
@@ -134,16 +136,21 @@ export function createCloud({ save, persist, levels, ui }) {
       const asked = Date.now();
       return withTimeout(stalled() ? new Promise(() => {}) : dbM.get(query), READ_TIMEOUT_MS, 'no answer from the database').then(
         (snap) => { reached(true, asked); return snap; },
-        (e) => { reached(e?.code !== 'timeout', asked); throw e; });
+        (e) => {
+          const unanswered = e?.code === 'timeout' || /\boffline\b/i.test(e?.message ?? '');
+          reached(!unanswered, asked);
+          throw e;
+        });
     };
     const timed = { ...dbM, get };
     clearTimeout(idleTimer);
+    dbActive++;
     dbM.goOnline(db);
     try {
       return await fn(timed, db);
     } finally {
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => dbM.goOffline(db), IDLE_MS);
+      if (--dbActive === 0) idleTimer = setTimeout(() => dbM.goOffline(db), IDLE_MS);
     }
   }
 
@@ -636,7 +643,15 @@ export function createCloud({ save, persist, levels, ui }) {
     retry,
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     // On page load: reconnect if the player was signed in last time.
-    start() { if (save.account?.signedIn) load().catch((e) => console.warn('online:', e)); },
+    start() {
+      if (!save.account?.signedIn) return;
+      setState('starting', null);
+      load().catch((e) => {
+        console.warn('online:', e);
+        if (state === 'starting') setState('signed-out', null);
+        settle();
+      });
+    },
     // Start loading the SDK early (when the sign-in dialog opens), so that
     // signIn() can open Google's popup straight from the click.
     preload: () => load(),
