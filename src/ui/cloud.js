@@ -12,6 +12,7 @@
 // sessionStorage 'stacked-deck-test-stall' set to '1', its database reads
 // never answer (as when the database can't be reached).
 import { RULES_VERSION } from '../engine.js';
+import { CHANNEL } from '../build.js';
 import {
   firebaseConfig, DATABASE_URL, FIREBASE_SDK, FUNCTIONS_REGION, APP_CHECK_SITE_KEY, EMULATOR_PROJECT,
 } from '../firebase-config.js';
@@ -706,10 +707,12 @@ export function createCloud({ save, persist, levels, ui }) {
       forgetAccount(pendingClear);
     },
     // Public Pareto frontier snapshot (frontiers.json, same origin): loaded
-    // lazily once per session for signed-out players, with no Firebase SDK or
-    // third-party requests. Returns null while unread, else [{ croupiers, rounds }].
-    cachedFrontier: (levelId) => (publicFrontiers === undefined ? null : (publicFrontiers?.get(levelId) ?? [])),
+    // lazily once per session for signed-out players on the live site, with no
+    // Firebase SDK or third-party requests. Returns null while unread, else
+    // [{ croupiers, rounds }]. Local dev checkouts have no generated snapshot.
+    cachedFrontier: (levelId) => (CHANNEL !== 'live' ? [] : publicFrontiers === undefined ? null : (publicFrontiers?.get(levelId) ?? [])),
     publicFrontierFor(levelId) {
+      if (CHANNEL !== 'live') return Promise.resolve([]);
       if (publicFrontiers !== undefined) return Promise.resolve(publicFrontiers?.get(levelId) ?? []);
       publicFrontiersLoad ??= fetch('./frontiers.json')
         .then((res) => (res.ok ? res.json() : null))
