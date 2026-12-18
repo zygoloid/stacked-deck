@@ -48,7 +48,7 @@ export function buildable(level) {
 
 // The level's fixed cell a mover stands for (the one of its kind, with the
 // same seat or desk label), or undefined.
-const homeOf = (level, m) => level.fixed.find((f) => f.kind === m.kind && f.seat === m.seat && f.desk === m.desk);
+export const homeOf = (level, m) => level.fixed.find((f) => f.kind === m.kind && f.seat === m.seat && f.desk === m.desk);
 
 // The buildable hexes where mover `m` (or fixed cell `f`) may stand: the whole
 // buildable floor unless `level.stayInRoom` is set, in which case only the

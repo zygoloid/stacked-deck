@@ -17,6 +17,7 @@ const TASKS = [
   ['test/run.js'],
   ['test/transform.js'],
   ['test/listtext.js'],
+  ['test/clipboard.js'],
   ['test/title.js'],
   ['test/build.js'],
   ['test/ci.js'],

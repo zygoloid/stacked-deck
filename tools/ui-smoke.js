@@ -4005,6 +4005,179 @@ try {
     }
   }
     },
+    // Editor cut / copy / paste: keyboard shortcuts, mover dropping/moving,
+    // replacing an existing floating selection, floor filtering and toasts.
+    async (check) => {
+      const cctx = await browser.newContext({ viewport: { width: 1280, height: 820 }, permissions: ['clipboard-read', 'clipboard-write'] });
+      const cp = await cctx.newPage();
+      cp.on('pageerror', (e) => errors.push(e.message));
+      cp.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+      cp.on('dialog', (d) => d.accept());
+      const work = (id) => cp.evaluate((id) => JSON.parse(localStorage.getItem('stacked-deck-v1') || '{}').levels?.[id] ?? null, id);
+      const open = async (id) => {
+        await cp.goto(`${base}?unlockall#/level/${id}`);
+        await cp.waitForSelector('svg.board');
+      };
+      const clickHex = async (at) => {
+        const [x, y] = await cp.evaluate(([q, r]) => {
+          const R = 50, svg = document.querySelector('svg.board');
+          const p = new DOMPoint(R * Math.sqrt(3) * (q + r / 2), R * 1.5 * r).matrixTransform(svg.getScreenCTM());
+          return [p.x, p.y];
+        }, at);
+        await cp.mouse.click(x, y);
+      };
+      const readClip = () => cp.evaluate(() => navigator.clipboard.readText());
+      const writeClip = (text) => cp.evaluate((t) => navigator.clipboard.writeText(t), text);
+      try {
+        // 1. Copy & cut on a movable floor (Upper Hand): whole selection copied,
+        // cut deletes croupiers and drops player + desk, undo restores croupiers.
+        await open('upper-hand');
+        await cp.evaluate(() => {
+          const s = JSON.parse(localStorage.getItem('stacked-deck-v1') || '{"levels":{}}');
+          s.levels['upper-hand'] = {
+            cells: [
+              { at: [-1, 0], kind: 'croupier', fn: 'pass', out: { out: 0 } },
+              { at: [0, 0], kind: 'croupier', fn: 'cut', out: { top: 0 } },
+            ],
+          };
+          localStorage.setItem('stacked-deck-v1', JSON.stringify(s));
+        });
+        await cp.reload();
+        await cp.waitForSelector('svg.board');
+        await cp.keyboard.press('Control+a');
+        check(await cp.isVisible('.lift-bar') && /4 picked up/.test(await cp.textContent('.lift-bar')),
+          'clipboard: Ctrl+A picks up 2 croupiers, player and chip desk');
+        await cp.keyboard.press('Control+c');
+        const copied = JSON.parse(await readClip());
+        check(copied.format === 'stacked-deck-cells' && copied.version === 1 && copied.cells.length === 4 &&
+          copied.cells.some((c) => c.kind === 'source') && copied.cells.some((c) => c.kind === 'payout') &&
+          await cp.isVisible('.lift-bar'),
+          'clipboard: Ctrl+C writes JSON of the whole floating selection and keeps it floating');
+
+        // Move the floating selection 1 hex east, then Ctrl+X: croupiers deleted,
+        // player + desk dropped at their new positions (and whole moved selection copied).
+        await cp.keyboard.press('d');
+        await cp.keyboard.press('Control+x');
+        const cutJson = JSON.parse(await readClip());
+        const afterCut = await work('upper-hand');
+        check(!(await cp.isVisible('.lift-bar')) &&
+          cutJson.cells.length === 4 &&
+          afterCut.cells.filter((c) => c.kind === 'croupier').length === 0 &&
+          afterCut.cells.some((c) => c.kind === 'source' && c.at.join() === '-1,0'),
+          `clipboard: Ctrl+X copies all, deletes croupiers, and drops player & desk (${JSON.stringify(afterCut.cells)})`);
+        await cp.keyboard.press('Control+z');
+        check((await work('upper-hand')).cells.filter((c) => c.kind === 'croupier').length === 2,
+          'clipboard: Ctrl+Z undoes cut');
+
+        // 2. Paste from clipboard: lifts croupiers and moves matching player & desk to match JSON.
+        await writeClip(JSON.stringify(cutJson));
+        await cp.keyboard.press('Control+v');
+        check(await cp.isVisible('.lift-bar') && /4 picked up/.test(await cp.textContent('.lift-bar')) &&
+          await cp.locator('.toast:not(.hidden)').count() === 0,
+          'clipboard: Ctrl+V forms a floating selection cleanly with no toast');
+        await cp.keyboard.press('Enter');
+        const afterPaste = await work('upper-hand');
+        check(afterPaste.cells.some((c) => c.kind === 'source' && c.at.join() === '-1,0') &&
+          afterPaste.cells.some((c) => c.fn === 'pass' && c.at.join() === '0,0'),
+          `clipboard: putting pasted selection down moves matching player and places croupiers (${JSON.stringify(afterPaste.cells)})`);
+
+        // 3. Paste replacing an existing floating selection on Pot Luck:
+        // old croupier deleted, old unmatched movers dropped, newly matched mover lifted & moved.
+        await open('pot-luck');
+        await cp.evaluate(() => {
+          const s = JSON.parse(localStorage.getItem('stacked-deck-v1') || '{"levels":{}}');
+          s.levels['pot-luck'] = {
+            cells: [{ at: [0, 0], kind: 'croupier', fn: 'pass', out: { out: 0 } }],
+          };
+          localStorage.setItem('stacked-deck-v1', JSON.stringify(s));
+        });
+        await cp.reload();
+        await cp.waitForSelector('svg.board');
+        await cp.keyboard.press('Control+a'); // lifts pass@(0,0), Player A, Player B, Desk X, Desk Y
+        await cp.keyboard.press('d');         // shift all 1 hex east
+        await writeClip(JSON.stringify({
+          format: 'stacked-deck-cells',
+          version: 1,
+          cells: [
+            { at: [0, -1], kind: 'croupier', fn: 'cut', out: { top: 0 } },
+            { at: [-2, -1], kind: 'source', seat: 0, out: 1 }, // matches Player A only
+            { at: [0, 1], kind: 'source', seat: 3, out: 0 },   // unmatched seat -> ignored
+          ],
+        }));
+        await cp.keyboard.press('Control+v');
+        const repToast = await cp.textContent('.toast:not(.hidden)').catch(() => '');
+        check(await cp.isVisible('.lift-bar') && /2 picked up/.test(await cp.textContent('.lift-bar')) &&
+          /1 tile/.test(repToast),
+          `clipboard: paste replaces floating selection and notifies about ignored mover ("${repToast}")`);
+        await cp.keyboard.press('Enter');
+        const plAfter = await work('pot-luck');
+        check(!plAfter.cells.some((c) => c.fn === 'pass') &&
+          plAfter.cells.some((c) => c.fn === 'cut' && c.at.join() === '0,-1') &&
+          plAfter.cells.some((c) => c.kind === 'source' && c.seat === 0 && c.at.join() === '-2,-1' && c.out === 1) &&
+          plAfter.cells.some((c) => c.kind === 'source' && c.seat === 1),
+          `clipboard: old floating croupier deleted, old unmatched movers dropped, matched Player A moved (${JSON.stringify(plAfter.cells)})`);
+
+        // 4. Cross-floor filtering & shoe card filtering notifications.
+        await open('opening-night');
+        await writeClip(JSON.stringify({
+          format: 'stacked-deck-cells',
+          version: 1,
+          cells: [
+            { at: [0, -1], kind: 'croupier', fn: 'pass', out: { out: 0 } },
+            { at: [1, -1], kind: 'croupier', fn: 'war', rule: 'high', dealer: 4, out: {} },
+            { at: [-2, 0], kind: 'source', out: 0 },
+          ],
+        }));
+        await cp.keyboard.press('Control+v');
+        const boltToast = await cp.textContent('.toast:not(.hidden)').catch(() => '');
+        check(await cp.isVisible('.lift-bar') && /1 croupier/.test(await cp.textContent('.lift-bar')) &&
+          /2 tiles/.test(boltToast),
+          `clipboard: bolted floor ignores war and player with toast ("${boltToast}")`);
+
+        // Unrelated text on clipboard does not disturb the existing floating selection.
+        await writeClip('just some plain text');
+        await cp.keyboard.press('Control+v');
+        check(await cp.isVisible('.lift-bar') && /1 croupier/.test(await cp.textContent('.lift-bar')),
+          'clipboard: pasting non-JSON text leaves existing floating selection untouched');
+
+        // All-invalid clipboard JSON shows error toast and keeps existing floating selection.
+        await writeClip(JSON.stringify({
+          format: 'stacked-deck-cells',
+          version: 1,
+          cells: [{ at: [0, -1], kind: 'croupier', fn: 'war', rule: 'high', dealer: 4, out: {} }],
+        }));
+        await cp.keyboard.press('Control+v');
+        const noneToast = await cp.textContent('.toast.bad:not(.hidden)').catch(() => '');
+        check(/Nothing pasted/.test(noneToast) && await cp.isVisible('.lift-bar') && /1 croupier/.test(await cp.textContent('.lift-bar')),
+          `clipboard: pasting only invalid tiles notifies and preserves current selection ("${noneToast}")`);
+        await cp.keyboard.press('Enter');
+
+        // Shoe card filtering on High Card (has shoe, no special cards).
+        await open('high-card');
+        await cp.click('.coach .coach-skip').catch(() => {});
+        await writeClip(JSON.stringify({
+          format: 'stacked-deck-cells',
+          version: 1,
+          cells: [{ at: [-1, 0], kind: 'shoe', out: 0, deck: ['AS', '?', '1S', 'KH'] }],
+        }));
+        await cp.keyboard.press('Control+v');
+        const shoeToast = await cp.textContent('.toast:not(.hidden)').catch(() => '');
+        check(/2 shoe cards/.test(shoeToast) && await cp.isVisible('.lift-bar'),
+          `clipboard: invalid shoe cards are filtered out with toast ("${shoeToast}")`);
+        await cp.keyboard.press('Enter');
+        const hcAfter = await work('high-card');
+        check(JSON.stringify(hcAfter.cells.find((c) => c.kind === 'shoe')?.deck) === JSON.stringify(['AS', 'KH']),
+          `clipboard: pasted shoe keeps only valid cards (${JSON.stringify(hcAfter.cells.find((c) => c.kind === 'shoe')?.deck)})`);
+
+        // Copying with no floating selection does not overwrite clipboard with JSON.
+        await writeClip('keep me');
+        await clickHex([-1, 0]); // select shoe (not lifted)
+        await cp.keyboard.press('Control+c');
+        check((await readClip()) === 'keep me', 'clipboard: Ctrl+C without a floating selection does not copy cells');
+      } finally {
+        await cctx.close();
+      }
+    },
   ]);
 
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);

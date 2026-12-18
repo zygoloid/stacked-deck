@@ -18,7 +18,8 @@ import {
   unlockIds, solutionsOf, recordSolution, deleteSolution, findSolution,
   SAFE_COMBO, isBarMovable, unlockFloorSafe,
 } from './model.js';
-import { checkDeals, CHECK_DEALS, totalRounds, withMovers, isMover, desksMove, moverFloor, addDir } from '../score.js';
+import { checkDeals, CHECK_DEALS, totalRounds, withMovers, isMover, desksMove, homeOf, moverFloor, addDir } from '../score.js';
+import { serializeClipboardCells, parseClipboardCells, pasteNotice } from './clipboard.js';
 import { signInDialog, dialogOpen } from './account.js';
 import { Sim, DESK_NAMES, placesText } from './sim.js';
 import { devMode, devPanel, parMachine, measureTest, channelBadge } from './dev.js';
@@ -2326,22 +2327,24 @@ export function openEditor(root, ctx, level) {
   }
   // The same cells, in any order.
   const sameCells = (a, b) => JSON.stringify(a.map((c) => JSON.stringify(c)).sort()) === JSON.stringify(b.map((c) => JSON.stringify(c)).sort());
-  // Put down `items` where they are, as one undo step (none if nothing
-  // changes): items on a buildable hex with no stationary mover take that hex
-  // (replacing any croupier under them; off-floor croupiers are deleted), then
-  // any movers that couldn't land (off the floor, out of their room, or over a
-  // stationary mover) settle onto the nearest empty hex where they may stand.
-  // The rest stay up; one put down where another of the group was picked up
-  // from takes that hex (a floating croupier whose hex was taken becomes a copy).
-  function putDown(items) {
-    const rest = lift.items.filter((i) => !items.includes(i));
-    const stay = staying();
+  // Put down `placeItems` where they are, discard any other items from the
+  // current floating selection (deleting their croupiers), and set the
+  // floating selection to `nextItems` (each `{ src, cell }`, where `src` is a
+  // cell currently in `cells` or null). Any change to `cells` is one undo step:
+  // items on a buildable hex with no stationary mover take that hex (replacing
+  // any croupier under them; off-floor croupiers are deleted), then any movers
+  // that couldn't land (off the floor, out of their room, or over a stationary
+  // mover) settle onto the nearest empty hex where they may stand.
+  function applyLift(placeItems, nextItems) {
+    const oldSrcs = new Set((lift?.items ?? []).map((i) => i.src).filter(Boolean));
+    const nextSrcs = new Set(nextItems.map((i) => i.src).filter(Boolean));
+    const stay = cells.filter((c) => !oldSrcs.has(c) && !nextSrcs.has(c));
     const stayMovers = stay.filter(isMover);
     const stayMoverHexes = new Set(stayMovers.map((c) => hexKey(c.at)));
     const stayCroupiers = stay.filter((c) => !isMover(c));
-    const croupierItems = items.filter((i) => !isMover(i.cell));
-    const moverItems = items.filter((i) => isMover(i.cell));
-    const restMovers = rest.filter((i) => isMover(i.cell));
+    const croupierItems = placeItems.filter((i) => !isMover(i.cell));
+    const moverItems = placeItems.filter((i) => isMover(i.cell));
+    const restMovers = nextItems.filter((i) => isMover(i.cell));
     const directMovers = [], displacedMovers = [], directMoverHexes = new Set();
     for (const m of moverItems) {
       const k = hexKey(m.cell.at);
@@ -2379,21 +2382,34 @@ export function openEditor(root, ctx, level) {
       nudgedMovers.push(m.cell);
     }
     const keptRestSrcs = [];
+    const srcUpdates = [];
     for (const r of restMovers) {
       if (!r.src) continue;
-      r.src.at = nearestFree(r.src.at, taken, undefined, moverFloor(level, r.src, board.floorKeys));
-      taken.add(hexKey(r.src.at));
-      keptRestSrcs.push(r.src);
+      const at = nearestFree(r.src.at, taken, undefined, moverFloor(level, r.src, board.floorKeys));
+      const nextSrc = hexKey(at) === hexKey(r.src.at) ? r.src : { ...structuredClone(r.src), at };
+      taken.add(hexKey(nextSrc.at));
+      keptRestSrcs.push(nextSrc);
+      if (nextSrc !== r.src) srcUpdates.push([r, nextSrc]);
     }
-    for (const r of rest) {
+    for (const r of nextItems) {
       if (isMover(r.cell) || !r.src) continue;
-      if (taken.has(hexKey(r.src.at))) r.src = null;
+      if (taken.has(hexKey(r.src.at))) srcUpdates.push([r, null]);
       else { taken.add(hexKey(r.src.at)); keptRestSrcs.push(r.src); }
     }
     const next = [...stayMovers, ...keptStayCroupiers, ...placedCroupiers, ...directMovers, ...nudgedMovers, ...keptRestSrcs];
-    lift = rest.length ? { items: rest } : null;
-    if (!sameCells(next, cells)) commit(() => { cells = next; });
-    else renderAll();
+    lift = nextItems.length ? { items: nextItems } : null;
+    if (!sameCells(next, cells)) {
+      commit(() => {
+        for (const [r, s] of srcUpdates) r.src = s;
+        cells = next;
+      });
+    } else {
+      for (const [r, s] of srcUpdates) r.src = s;
+      renderAll();
+    }
+  }
+  function putDown(items) {
+    applyLift(items, lift.items.filter((i) => !items.includes(i)));
   }
   // A tap on one of the group puts it down.
   function dropMember(item) { putDown([item]); }
@@ -2405,6 +2421,27 @@ export function openEditor(root, ctx, level) {
     lift = null;
     if (keep.length !== cells.length) commit(() => { cells = keep; });
     else renderAll();
+  }
+  // Cut: delete floating croupiers, drop any floating players and chip desks.
+  function cutLift() {
+    if (!lift) return;
+    applyLift(lift.items.filter((i) => isMover(i.cell)), []);
+  }
+  // Paste: replace the floating selection with `pasted` (matching players and
+  // chip desks are lifted from this floor and moved; any old floating players
+  // or chip desks without a new location are dropped).
+  function pasteCells(pasted) {
+    leavePlay(); resetSim(); closePicker(); closeRadial();
+    tool = null; selected = null; selectedProp = null; activePort = null; dropDrafts();
+    const nextItems = pasted.map((cell) => {
+      if (!isMover(cell)) return { src: null, cell };
+      const f = homeOf(level, cell);
+      const src = cells.find((c) => isMover(c) && homeOf(level, c) === f);
+      return { src, cell };
+    });
+    const nextSrcs = new Set(nextItems.map((i) => i.src).filter(Boolean));
+    const dropMovers = lift ? lift.items.filter((i) => isMover(i.cell) && !nextSrcs.has(i.src)) : [];
+    applyLift(dropMovers, nextItems);
   }
   const shiftLift = (dq, dr) => { for (const { cell } of lift.items) cell.at = [cell.at[0] + dq, cell.at[1] + dr]; };
   function moveLift(dq, dr) { shiftLift(dq, dr); renderAll(); }
@@ -2679,6 +2716,41 @@ export function openEditor(root, ctx, level) {
   }
   document.addEventListener('keydown', onKey);
 
+  // ---------- clipboard (cut / copy / paste) ----------
+  // Uses the browser's native copy, cut and paste events (Ctrl/Cmd+C/X/V and
+  // the Edit menu): synchronous access to clipboardData without permission
+  // prompts. Cut and copy act only on the floating selection; paste forms a
+  // new floating selection (replacing any existing one) when the clipboard
+  // holds one of our JSON objects.
+  function clipboardBlocked(e) {
+    return e.defaultPrevented || !!e.target?.closest?.('input, textarea, select, .list-field')
+      || !!e.target?.isContentEditable || dialogOpen() || coach.blocking()
+      || !!modal.firstChild || ctx.helpOpen() || running;
+  }
+  function onCopy(e) {
+    if (clipboardBlocked(e) || !lift || !e.clipboardData) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', serializeClipboardCells(lift.items.map((i) => i.cell)));
+  }
+  function onCut(e) {
+    if (clipboardBlocked(e) || !lift || !e.clipboardData) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', serializeClipboardCells(lift.items.map((i) => i.cell)));
+    cutLift();
+  }
+  function onPaste(e) {
+    if (clipboardBlocked(e) || !e.clipboardData) return;
+    const res = parseClipboardCells(e.clipboardData.getData('text/plain'), level, { specials });
+    if (!res) return;
+    e.preventDefault();
+    const notice = pasteNotice(res);
+    if (res.cells?.length) pasteCells(res.cells);
+    if (notice) showToast(notice.text, notice.kind);
+  }
+  document.addEventListener('copy', onCopy);
+  document.addEventListener('cut', onCut);
+  document.addEventListener('paste', onPaste);
+
   renderAll();
   // Opened to load one of the floor's saved solutions (a point clicked on
   // its chart in the floors list): loaded as from the solutions list, so the
@@ -2701,6 +2773,9 @@ export function openEditor(root, ctx, level) {
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('keydown', onCtrl, true);
     document.removeEventListener('keyup', onCtrl, true);
+    document.removeEventListener('copy', onCopy);
+    document.removeEventListener('cut', onCut);
+    document.removeEventListener('paste', onPaste);
     window.removeEventListener('blur', ctrlUp);
   };
 }
