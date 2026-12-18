@@ -3822,6 +3822,51 @@ try {
       await ap.click('.topbar .btn');
       await ap.waitForSelector('.advent-cal .cal-grid');
       check(ap.url().endsWith('#/advent'), 'editor Calendar button returns to #/advent');
+
+      // Hovering solved advent doors positions the score chart so both the
+      // left and right neighbouring doors stay partially visible and hoverable.
+      await ap.evaluate((doors) => {
+        const levels = {};
+        for (const d of doors) {
+          const c = d.par?.croupiers ?? 5, r = d.par?.rounds ?? 60;
+          levels[d.id] = {
+            solved: true, best: { croupiers: c, rounds: r },
+            solutions: [{ croupiers: c, rounds: r, cells: [], at: 1, rules: d.rules, floor: d.fp }],
+          };
+        }
+        localStorage.setItem('stacked-deck-v1', JSON.stringify({ version: 1, levels }));
+      }, ADVENT_LEVELS.slice(0, 6).map((l) => ({ id: l.id, par: l.par, fp: floorPrint(l), rules: RULES_VERSION })));
+      await ap.reload();
+      await ap.waitForSelector('.cal-door.solved[data-day="6"]');
+      await ap.hover('.cal-door.solved[data-day="2"]');
+      await ap.waitForSelector('.tile-pop:not(.hidden) .sc-svg', { timeout: 3000 });
+      const midAdj = await ap.evaluate(() => {
+        const pop = document.querySelector('.tile-pop:not(.hidden)')?.getBoundingClientRect();
+        const leftDoor = document.querySelector('.cal-door[data-day="1"]')?.getBoundingClientRect();
+        const rightDoor = document.querySelector('.cal-door[data-day="3"]')?.getBoundingClientRect();
+        if (!pop || !leftDoor || !rightDoor) return null;
+        const above = pop.top - rightDoor.top, below = rightDoor.bottom - pop.bottom;
+        const y = above >= below ? rightDoor.top + Math.min(24, above / 2) : rightDoor.bottom - Math.min(24, below / 2);
+        const rightHit = document.elementFromPoint(rightDoor.left + rightDoor.width / 2, y)?.closest('a.cal-door')?.dataset.day ?? null;
+        const leftHit = document.elementFromPoint(leftDoor.left + leftDoor.width / 2, leftDoor.top + leftDoor.height / 2)?.closest('a.cal-door')?.dataset.day ?? null;
+        return { freeRight: Math.round(Math.max(above, below)), leftUncovered: pop.left >= leftDoor.right, leftHit, rightHit };
+      });
+      check(midAdj && midAdj.leftUncovered && midAdj.leftHit === '1' && midAdj.freeRight >= 60 && midAdj.rightHit === '3',
+        `advent right-placed chart leaves left door uncovered (${midAdj?.leftHit}) and ${midAdj?.freeRight}px of right door visible (${midAdj?.rightHit})`);
+
+      await ap.hover('.cal-door.solved[data-day="6"]');
+      await ap.waitForFunction(() => document.querySelector('.tile-pop:not(.hidden) .pop-head')?.textContent?.includes('6 Dec'), { timeout: 3000 });
+      const rightEdgeAdj = await ap.evaluate(() => {
+        const pop = document.querySelector('.tile-pop:not(.hidden)')?.getBoundingClientRect();
+        const leftDoor = document.querySelector('.cal-door[data-day="5"]')?.getBoundingClientRect();
+        if (!pop || !leftDoor) return null;
+        const above = pop.top - leftDoor.top, below = leftDoor.bottom - pop.bottom;
+        const y = above >= below ? leftDoor.top + Math.min(24, above / 2) : leftDoor.bottom - Math.min(24, below / 2);
+        const leftHit = document.elementFromPoint(leftDoor.left + leftDoor.width / 2, y)?.closest('a.cal-door')?.dataset.day ?? null;
+        return { freeLeft: Math.round(Math.max(above, below)), leftHit };
+      });
+      check(rightEdgeAdj && rightEdgeAdj.freeLeft >= 60 && rightEdgeAdj.leftHit === '5',
+        `advent left-placed chart leaves ${rightEdgeAdj?.freeLeft}px of left door visible (${rightEdgeAdj?.leftHit})`);
     } finally {
       await actx.close();
     }

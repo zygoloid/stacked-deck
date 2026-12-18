@@ -760,13 +760,7 @@ export function levelSelect(root, ctx, focus = null) {
   // ---------- the chart beside a card ----------
   const POP_OPEN_MS = 250, POP_GRACE_MS = 400;
   let popFor = null, popPinned = false, popTimer = 0, popPlotState = {};
-  const clampPop = () => {
-    const pad = 8 * uiScale(), vw = innerWidth, vh = innerHeight;
-    const pw = pop.offsetWidth, ph = pop.offsetHeight;
-    const curL = parseFloat(pop.style.left) || pad, curT = parseFloat(pop.style.top) || pad;
-    pop.style.left = `${Math.max(pad, Math.min(vw - pw - pad, curL))}px`;
-    pop.style.top = `${Math.max(pad, Math.min(vh - ph - pad, curT))}px`;
-  };
+  const clampPop = () => clampTilePop(pop);
   function showPop(lv, anchor, pin = false) {
     clearTimeout(popTimer);
     popTimer = 0;
@@ -775,32 +769,7 @@ export function levelSelect(root, ctx, focus = null) {
     popPinned = pin;
     pop.replaceChildren(...popContent(lv));
     pop.classList.remove('hidden');
-    const k = uiScale(), gap = 10 * k, pad = 8 * k;
-    const r = anchor.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
-    const pw = pop.offsetWidth, ph = pop.offsetHeight;
-    let left, top;
-    // In a hand, beside the card would cover the cards after it (the ones
-    // the pointer moves on to): below it, else above it, if either fits.
-    const inHand = !!anchor.closest('.tiles.fan');
-    const below = r.bottom + gap + ph <= vh - pad, above = r.top - gap - ph >= pad;
-    if (inHand && (below || above)) {
-      left = r.left + r.width / 2 - pw / 2;
-      top = below ? r.bottom + gap : r.top - gap - ph;
-    } else if (r.right + gap + pw <= vw - pad || r.left - gap - pw >= pad) {
-      left = r.right + gap + pw <= vw - pad ? r.right + gap : r.left - gap - pw;
-      // Push as far vertically clear of the card's row as fits on screen, so
-      // part of the adjacent card stays visible to read and hover.
-      const keep = r.height * 0.35;
-      const topDown = Math.max(pad, Math.min(vh - pad - ph, r.bottom - keep));
-      const topUp = Math.max(pad, r.top + keep - ph);
-      const freeAbove = topDown - r.top, freeBelow = r.bottom - (topUp + ph);
-      top = freeAbove + 24 * k >= freeBelow ? topDown : topUp;
-    } else {
-      left = r.left + r.width / 2 - pw / 2;
-      top = below ? r.bottom + gap : r.top - gap - ph;
-    }
-    pop.style.left = `${Math.max(pad, Math.min(vw - pw - pad, left))}px`;
-    pop.style.top = `${Math.max(pad, Math.min(vh - ph - pad, top))}px`;
+    placeTilePop(pop, anchor);
     // Everyone's scores on this floor are read when its chart is first shown
     // (the floors list reads only each floor's best): redraw in place without
     // resetting any grace timer or jumping away from the pointer.
@@ -959,6 +928,43 @@ export function levelSelect(root, ctx, focus = null) {
 const AXES = ['croupiers', 'rounds'];
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+function clampTilePop(pop) {
+  const pad = 8 * uiScale(), vw = innerWidth, vh = innerHeight;
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const curL = parseFloat(pop.style.left) || pad, curT = parseFloat(pop.style.top) || pad;
+  pop.style.left = `${Math.max(pad, Math.min(vw - pw - pad, curL))}px`;
+  pop.style.top = `${Math.max(pad, Math.min(vh - ph - pad, curT))}px`;
+}
+
+function placeTilePop(pop, anchor) {
+  const k = uiScale(), gap = 10 * k, pad = 8 * k;
+  const r = anchor.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let left, top;
+  // In a hand, beside the card would cover the cards after it (the ones
+  // the pointer moves on to): below it, else above it, if either fits.
+  const inHand = !!anchor.closest('.tiles.fan');
+  const below = r.bottom + gap + ph <= vh - pad, above = r.top - gap - ph >= pad;
+  if (inHand && (below || above)) {
+    left = r.left + r.width / 2 - pw / 2;
+    top = below ? r.bottom + gap : r.top - gap - ph;
+  } else if (r.right + gap + pw <= vw - pad || r.left - gap - pw >= pad) {
+    left = r.right + gap + pw <= vw - pad ? r.right + gap : r.left - gap - pw;
+    // Push as far vertically clear of the card's row as fits on screen, so
+    // part of the adjacent card stays visible to read and hover.
+    const keep = r.height * 0.35;
+    const topDown = Math.max(pad, Math.min(vh - pad - ph, r.bottom - keep));
+    const topUp = Math.max(pad, r.top + keep - ph);
+    const freeAbove = topDown - r.top, freeBelow = r.bottom - (topUp + ph);
+    top = freeAbove + 24 * k >= freeBelow ? topDown : topUp;
+  } else {
+    left = r.left + r.width / 2 - pw / 2;
+    top = below ? r.bottom + gap : r.top - gap - ph;
+  }
+  pop.style.left = `${Math.max(pad, Math.min(vw - pw - pad, left))}px`;
+  pop.style.top = `${Math.max(pad, Math.min(vh - ph - pad, top))}px`;
+}
+
 // December 2026 calendar selector (#/advent): 1 December 2026 falls on a
 // Tuesday, so a Monday-first four-week sheet runs [30 Nov, 1..25 Dec, 26..27 Dec].
 export function adventSelect(root, ctx) {
@@ -1002,13 +1008,7 @@ export function adventSelect(root, ctx) {
   // Score scatter popup on calendar doors.
   const POP_OPEN_MS = 250, POP_GRACE_MS = 400;
   let popFor = null, popPinned = false, popTimer = 0, popPlotState = {};
-  const clampPop = () => {
-    const pad = 8 * uiScale(), vw = innerWidth, vh = innerHeight;
-    const pw = pop.offsetWidth, ph = pop.offsetHeight;
-    const curL = parseFloat(pop.style.left) || pad, curT = parseFloat(pop.style.top) || pad;
-    pop.style.left = `${Math.max(pad, Math.min(vw - pw - pad, curL))}px`;
-    pop.style.top = `${Math.max(pad, Math.min(vh - ph - pad, curT))}px`;
-  };
+  const clampPop = () => clampTilePop(pop);
   function popContent(lv) {
     const st = save.levels[lv.id] ?? {};
     const sc = scoresOf(lv);
@@ -1041,20 +1041,7 @@ export function adventSelect(root, ctx) {
     popPinned = pin;
     pop.replaceChildren(...popContent(lv));
     pop.classList.remove('hidden');
-    const k = uiScale(), gap = 10 * k, pad = 8 * k;
-    const r = anchor.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
-    const pw = pop.offsetWidth, ph = pop.offsetHeight;
-    const below = r.bottom + gap + ph <= vh - pad;
-    let left, top;
-    if (r.right + gap + pw <= vw - pad || r.left - gap - pw >= pad) {
-      left = r.right + gap + pw <= vw - pad ? r.right + gap : r.left - gap - pw;
-      top = Math.max(pad, Math.min(vh - pad - ph, r.top));
-    } else {
-      left = r.left + r.width / 2 - pw / 2;
-      top = below ? r.bottom + gap : r.top - gap - ph;
-    }
-    pop.style.left = `${Math.max(pad, Math.min(vw - pw - pad, left))}px`;
-    pop.style.top = `${Math.max(pad, Math.min(vh - ph - pad, top))}px`;
+    placeTilePop(pop, anchor);
     if (signedIn && !cloud.cachedStats(lv.id)) {
       cloud.statsFor(lv.id).then(() => {
         if (popFor === lv && !pop.classList.contains('hidden') && page.isConnected) {
@@ -1095,6 +1082,9 @@ export function adventSelect(root, ctx) {
   }
   pop.addEventListener('pointerenter', () => { if (!popPinned) { clearTimeout(popTimer); popTimer = 0; } });
   pop.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leavePop(); });
+  pop.addEventListener('focusout', (e) => {
+    if (!popPinned && !pop.contains(e.relatedTarget) && !pop.matches(':hover')) hidePop();
+  });
 
   function doorCell(lv, now, showAll, dec1Dow) {
     const day = lv.day;
@@ -1252,6 +1242,7 @@ export function adventSelect(root, ctx) {
   document.addEventListener('pointerdown', onDown, true);
   document.addEventListener('pointercancel', onCancel, true);
   document.addEventListener('click', onClick, true);
+  addEventListener('resize', onScroll);
   addEventListener('scroll', onScroll, { passive: true });
 
   root.replaceChildren(page);
@@ -1262,6 +1253,7 @@ export function adventSelect(root, ctx) {
     document.removeEventListener('pointerdown', onDown, true);
     document.removeEventListener('pointercancel', onCancel, true);
     document.removeEventListener('click', onClick, true);
+    removeEventListener('resize', onScroll);
     removeEventListener('scroll', onScroll);
     clearTimeout(popTimer);
   };
