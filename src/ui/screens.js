@@ -1408,7 +1408,7 @@ export function helpPanel(close, save, extraSpecials = []) {
   const unlocked = new Set([...(save ? specialCardsUnlocked(save) : []), ...extraSpecials]);
   const specials = SPECIALS.filter((c) => unlocked.has(c));
   const rows = Object.entries(CROUPIERS).map(([fn, c]) => h('tr', {},
-    h('td', {}, h('span', { class: 'pal-chip', style: { background: c.family } }, h('span', {}, chipLabel(sampleCell(fn))))),
+    h('td', {}, h('span', { class: 'pal-chip', style: { background: c.family } }, h('span', {}, chipLabel(fn === 'riffle' ? { kind: 'croupier', fn } : sampleCell(fn))))),
     h('td', {}, h('b', {}, c.name), h('div', { class: 'muted small' }, fn)),
     h('td', {}, c.desc, c.params ? h('div', { class: 'muted small' }, 'Options: ', Object.values(c.params).map(optionText).join(', ')) : null),
     h('td', { class: 'ports-cell' }, c.deal ? portTag('to') : null, c.ports.map(portTag), (c.sides ?? []).map(portTag))));

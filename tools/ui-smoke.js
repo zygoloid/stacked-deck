@@ -35,6 +35,7 @@ import { DIRS, RULES_VERSION } from '../src/engine.js';
 import { floorLabel } from '../src/ui/floors.js';
 import { floorPrint } from '../src/ui/model.js';
 import { dealLabel } from '../src/ui/board.js';
+import { paletteTools } from '../src/ui/croupiers.js';
 
 const { LEVELS } = L;
 const BONUS_LEVELS = Array.isArray(L.BONUS) ? L.BONUS : [];
@@ -573,12 +574,17 @@ try {
     });
     const d0 = await dotDist();
     check(await page.locator('.modal.solutions .sc-svg.zoomed').count() === 0 &&
-      await page.locator('.modal.solutions .sc-zoom button[aria-label="Reset zoom"].hidden').count() === 1, 'plot starts unzoomed');
-    await page.click('.modal.solutions .sc-zoom button[aria-label="Zoom in"]');
-    await page.click('.modal.solutions .sc-zoom button[aria-label="Zoom in"]');
+      await page.locator('.modal.solutions .sc-zoom button[aria-label="Reset zoom"]:disabled').count() === 1, 'plot starts unzoomed');
+    const zoomInBox0 = await page.locator('.modal.solutions .sc-zoom button[aria-label="Zoom in"]').boundingBox();
+    const zx = zoomInBox0.x + zoomInBox0.width / 2, zy = zoomInBox0.y + zoomInBox0.height / 2;
+    await page.mouse.click(zx, zy);
+    const zoomInBox1 = await page.locator('.modal.solutions .sc-zoom button[aria-label="Zoom in"]').boundingBox();
+    check(Math.abs(zoomInBox1.x - zoomInBox0.x) < 0.5 && Math.abs(zoomInBox1.y - zoomInBox0.y) < 0.5,
+      'zoom buttons stay in place when zoomed in');
+    await page.mouse.click(zx, zy);
     const d1 = await dotDist();
     check(await page.locator('.modal.solutions .sc-svg.zoomed').count() === 1 &&
-      await page.locator('.modal.solutions .sc-zoom button[aria-label="Reset zoom"]:not(.hidden)').count() === 1 &&
+      await page.locator('.modal.solutions .sc-zoom button[aria-label="Reset zoom"]:enabled').count() === 1 &&
       d1 > d0 * 1.4, `zooming in on the plot separates points (${d0.toFixed(1)} -> ${d1.toFixed(1)} px)`);
     const beforePan = await page.$eval('.modal.solutions .sc-pt[data-index="0"] .sc-dot', (d) => d.getBoundingClientRect().left);
     const svgBox = await page.locator('.modal.solutions .sc-svg').boundingBox();
@@ -1413,7 +1419,7 @@ try {
     await phone.click('.zoom button:last-child'); // fit
     const tapItem = async (tool) => { const r = await phone.locator(`.picker-item[data-tool="${tool}"]`).boundingBox(); await tap([r.x + r.width / 2, r.y + r.height / 2]); };
     await tap(await hexAt(free[0]));
-    check(await phone.isVisible('.picker') && await phone.locator('.picker-item').count() === ROOMY.croupiers.length,
+    check(await phone.isVisible('.picker') && await phone.locator('.picker-item').count() === paletteTools(ROOMY).length,
       'a tap on an empty hex opens the croupier picker');
     if (shots) await phone.screenshot({ path: join(shots, '7a-phone-picker.png') });
     // A long press on a croupier in it shows what it does, without placing it.
@@ -2047,7 +2053,7 @@ try {
     // a wide floor, away from the controls over the board's edges; else the
     // first floor that fits.)
     const lv = [L.ALL_LEVELS.find((l) => l.id === 'acey-deucey'), ...LEVELS].find((l) => l && ['straight', 'war', 'pass'].every((t) => l.croupiers.includes(t)) && freeRow(l));
-    const digit = (tool) => String(lv.croupiers.indexOf(tool) + 1);
+    const digit = (tool) => String(paletteTools(lv).indexOf(tool) + 1);
     await page.goto(base);
     await page.evaluate((id) => {
       const s = JSON.parse(localStorage.getItem('stacked-deck-v1') || '{"levels":{}}');
@@ -2067,7 +2073,7 @@ try {
     const deskText = await page.innerText('.inspector');
     check(/Click an empty hex/.test(deskText) && !/\btap/i.test(deskText), 'desktop: the floor panel says click, not tap');
     await clickHex(row[0]);
-    check(await page.isVisible('.picker') && await page.locator('.picker-item').count() === lv.croupiers.length, 'a click on an empty hex opens the croupier picker');
+    check(await page.isVisible('.picker') && await page.locator('.picker-item').count() === paletteTools(lv).length, 'a click on an empty hex opens the croupier picker');
     await page.hover('.picker-item[data-tool="straight"]');
     check(/Is the hand a straight\?/.test(await page.textContent('.peek.type-info').catch(() => '')), 'with a mouse over a croupier in the picker, what it does shows');
     if (shots) await page.screenshot({ path: join(shots, '13-picker.png') });
@@ -2383,12 +2389,24 @@ try {
     const lv = LEVELS.find((l) => l.croupiers.includes('hand'));
     await page.goto(`${base}?unlockall#/level/${lv.id}`);
     await page.waitForSelector('svg.board');
+    check(await page.locator('.pal-item').count() === 16 &&
+      (await page.textContent('.pal-item[data-tool="riffle"] .pal-chip')).trim() === 'RIFF',
+    'full palette has 16 croupiers with Riffle showing RIFF until picked');
+    await page.click('.pal-item[data-tool="riffle"]');
+    await page.click('.inspector [data-param="shuffle"] button:nth-child(2)');
+    check((await page.textContent('.pal-item[data-tool="riffle"] .pal-chip')).trim() === 'IN', 'setting Riffle to In before placing shows IN on the palette chip');
+    const at = lv.floor.find((x) => !lv.fixed.some((c) => c.at.join() === x.join()));
+    await clickHex(at);
+    const cellsFor = () => page.evaluate((id) => JSON.parse(localStorage.getItem('stacked-deck-v1')).levels[id].cells, lv.id);
+    check((await cellsFor()).find((c) => c.at.join() === at.join())?.fn === 'inshuffle', 'Riffle set to In is saved as fn: inshuffle');
+    await page.click('.inspector [data-param="shuffle"] button:nth-child(1)');
+    check((await cellsFor()).find((c) => c.at.join() === at.join())?.fn === 'outshuffle', 'toggling Riffle to Out updates saved fn to outshuffle');
+    await page.keyboard.press('Delete');
     await page.click('.pal-item[data-tool="hand"]');
     await page.click('.inspector [data-param="n"] button:nth-child(3)');
     check((await page.textContent('.pal-item[data-tool="hand"] .pal-chip')).trim() === 'HND3', 'setting n before placing a Hand shows on the palette chip');
-    const at = lv.floor.find((x) => !lv.fixed.some((c) => c.at.join() === x.join()));
     await clickHex(at);
-    const hc = (await page.evaluate((id) => JSON.parse(localStorage.getItem('stacked-deck-v1')).levels[id].cells, lv.id)).find((c) => c.fn === 'hand');
+    const hc = (await cellsFor()).find((c) => c.fn === 'hand');
     check(hc?.n === 3, `the Hand is placed with n = 3 (${JSON.stringify(hc)})`);
     await page.keyboard.press('Delete'); // it is selected
     // Play mode: stepping hides the palette and the inspector; Edit brings them back.

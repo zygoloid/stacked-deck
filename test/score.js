@@ -7,7 +7,7 @@ import {
 } from '../src/score.js';
 import { runTest } from '../src/engine.js';
 import { makeTests } from '../src/levels/shared.js';
-import { CROUPIERS } from '../src/ui/croupiers.js';
+import { CROUPIERS, toolFns, paletteTools, newCell, chipLabel, infoFor, arrowsOf, toolOf } from '../src/ui/croupiers.js';
 
 const ALL = ALL_LEVELS;
 const scoreTests = (level, cells) => level.tests.every((t) => runTest(toSpec(level, cells), t, level).ok);
@@ -18,14 +18,40 @@ const reference = async (level) => {
   return sol.cells ?? sol;
 };
 
-// PORTS matches the editor's table.
-for (const [fn, info] of Object.entries(CROUPIERS)) {
-  if (info.shoe) continue;
+// PORTS matches the editor's table (expanding merged tools like `riffle` to
+// their saved engine function names).
+const expanded = Object.entries(CROUPIERS)
+  .filter(([, info]) => !info.shoe)
+  .flatMap(([k, info]) => toolFns(k).map((fn) => [fn, info]));
+for (const [fn, info] of expanded) {
   assert.deepStrictEqual(PORTS[fn], info.deal ? ['to'] : info.ports, fn);
 }
-assert.deepStrictEqual(Object.keys(PORTS).sort(), Object.keys(CROUPIERS).filter((k) => k !== 'shoe').sort());
-assert.deepStrictEqual(REQUIRED, Object.fromEntries(Object.entries(CROUPIERS).filter(([k, c]) => k !== 'shoe' && c.required).map(([k, c]) => [k, c.required])));
+assert.strictEqual(Object.keys(CROUPIERS).length, 16, '16 croupier types in the UI');
+assert.deepStrictEqual(Object.keys(PORTS).sort(), expanded.map(([fn]) => fn).sort());
+assert.deepStrictEqual(REQUIRED, Object.fromEntries(expanded.filter(([, c]) => c.required).map(([fn, c]) => [fn, c.required])));
 assert.deepStrictEqual(CROUPIERS.shoe.required, ['out']);
+{
+  // Merged Riffle tool: 16 tools on a full-palette floor, valid out/in cells.
+  const full = ALL.find((l) => l.croupiers.length === Object.keys(PORTS).length + 1);
+  assert(full);
+  const tools = paletteTools(full);
+  assert.strictEqual(tools.length, 16);
+  assert.strictEqual(tools.filter((t) => t === 'riffle').length, 1);
+  const free = full.floor[0];
+  const outCell = newCell('riffle', free, 0);
+  assert.deepStrictEqual(outCell, { at: free, kind: 'croupier', fn: 'outshuffle', out: { out: 0 } });
+  const inCell = { ...outCell, fn: 'inshuffle' };
+  assert(validateCells(full, [outCell]).cells && validateCells(full, [inCell]).cells);
+  assert.strictEqual(chipLabel(outCell), 'OUT');
+  assert.strictEqual(chipLabel(inCell), 'IN');
+  assert.strictEqual(chipLabel({ kind: 'croupier', fn: 'riffle' }), 'RIFF');
+  assert.strictEqual(toolOf(outCell), 'riffle');
+  assert.strictEqual(toolOf(inCell), 'riffle');
+  assert.strictEqual(infoFor(outCell), CROUPIERS.riffle);
+  assert.strictEqual(infoFor(inCell), CROUPIERS.riffle);
+  assert.deepStrictEqual(arrowsOf(outCell), [[0, 'out']]);
+  assert.deepStrictEqual(arrowsOf(inCell), [[0, 'out']]);
+}
 console.log('ports ok');
 
 // Every reference solution is valid, unchanged by validation, and (via JSON,

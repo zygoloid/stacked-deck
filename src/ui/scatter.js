@@ -494,7 +494,7 @@ export function scatterPlot({
     svg.style.touchAction = z ? 'none' : 'pan-y';
     zoomInBtn.disabled = atMinZoom();
     zoomOutBtn.disabled = !z;
-    zoomFitBtn.classList.toggle('hidden', !z);
+    zoomFitBtn.disabled = !z;
   }
 
   function setView(next) {

@@ -55,13 +55,11 @@ export const CROUPIERS = {
     name: 'Cut', abbr: 'CUT', family: SHAPE, ports: ['top', 'bottom'],
     desc: 'Cuts the hand: the top half to top, the rest to bottom.',
   },
-  outshuffle: {
-    name: 'Out-shuffle', abbr: 'OUT', family: SHAPE, ports: ['out'], required: ['out'],
-    desc: 'A perfect riffle shuffle that keeps the top card on top.',
-  },
-  inshuffle: {
-    name: 'In-shuffle', abbr: 'IN', family: SHAPE, ports: ['out'], required: ['out'],
-    desc: 'A perfect riffle shuffle that moves the top card to second.',
+  riffle: {
+    name: 'Riffle', abbr: 'RIFF', family: SHAPE, ports: ['out'], required: ['out'],
+    fns: ['outshuffle', 'inshuffle'],
+    params: { shuffle: { label: 'shuffle', options: ['out', 'in'], default: 'out', virtual: true } },
+    desc: 'A perfect riffle shuffle: splits the hand in half and interleaves the halves. Out keeps the top card on top; in moves it to second.',
   },
   straight: {
     name: 'Straight', abbr: 'STR', family: TEST, ports: ['yes', 'no'],
@@ -153,17 +151,40 @@ export function infoFor(cell, level) {
       ? { ...FIXED_INFO[cell.kind], desc: FIXED_INFO[cell.kind].desc.replace('anywhere on the floor', scope) }
       : FIXED_INFO[cell.kind];
   }
-  return CROUPIERS[cell.fn];
+  return CROUPIERS[toolOf(cell)];
 }
+// Engine function name(s) a palette tool produces (`riffle` maps to
+// `outshuffle` and `inshuffle` in the save format).
+export const toolFns = (name) => (CROUPIERS[name]?.fns ?? [name]);
+
+// Which riffle functions a level allows (in display order: out, then in).
+export const riffleFns = (level) => CROUPIERS.riffle.fns.filter((fn) => level.croupiers.includes(fn));
+
+// Palette tools available on `level` (deduplicated UI tool names, collapsing
+// `inshuffle` and `outshuffle` into `riffle`).
+export function paletteTools(level) {
+  const seen = new Set();
+  const out = [];
+  for (const fn of level.croupiers) {
+    const t = fn === 'outshuffle' || fn === 'inshuffle' ? 'riffle' : fn;
+    if (CROUPIERS[t] && !seen.has(t)) { seen.add(t); out.push(t); }
+  }
+  return out;
+}
+
 // A cell for showing a palette entry or help row: every param at its default.
 export function sampleCell(tool) {
   if (tool === 'shoe') return { kind: 'shoe' };
-  const cell = { kind: 'croupier', fn: tool };
-  for (const [k, p] of Object.entries(CROUPIERS[tool]?.params ?? {})) cell[k] = p.default;
+  const cell = { kind: 'croupier', fn: tool === 'riffle' ? 'outshuffle' : tool };
+  for (const [k, p] of Object.entries(CROUPIERS[tool]?.params ?? {})) if (!p.virtual) cell[k] = p.default;
   return cell;
 }
 
-export const toolOf = (cell) => (cell.kind === 'shoe' ? 'shoe' : cell.fn);
+export function toolOf(cell) {
+  if (cell.kind === 'shoe') return 'shoe';
+  if (cell.fn === 'outshuffle' || cell.fn === 'inshuffle') return 'riffle';
+  return cell.fn;
+}
 
 // Short label drawn on the chip.
 export function chipLabel(cell) {
@@ -171,6 +192,8 @@ export function chipLabel(cell) {
   if (cell.kind === 'source' && cell.seat !== undefined) return `PLY·${'ABCDEF'[cell.seat] ?? cell.seat + 1}`;
   if (cell.kind === 'payout' && cell.desk !== undefined) return `DSK·${'XYZW'[cell.desk] ?? cell.desk + 1}`;
   if (FIXED_INFO[cell.kind]) return FIXED_INFO[cell.kind].abbr;
+  if (cell.fn === 'outshuffle') return 'OUT';
+  if (cell.fn === 'inshuffle') return 'IN';
   if (cell.fn === 'kind') return `K${cell.n ?? 2}`;
   if (cell.fn === 'hand') return `HND${cell.n ?? 5}`;
   if (cell.fn === 'war') return cell.rule === 'top' ? 'WAR·T' : cell.rule === 'high' ? 'WAR·H' : 'WAR';
@@ -187,10 +210,10 @@ export const isRequired = (cell, port) => !!infoFor(cell)?.required?.includes(po
 export function newCell(tool, at, primarySide = 0) {
   if (tool === 'shoe') return { at, kind: 'shoe', out: primarySide, deck: ['AS'] };
   const info = CROUPIERS[tool];
-  const cell = { at, kind: 'croupier', fn: tool, out: {} };
+  const cell = { at, kind: 'croupier', fn: tool === 'riffle' ? 'outshuffle' : tool, out: {} };
   if (info.deal) cell.out = { to: [] };
   for (const p of info.required ?? []) setPort(cell, p, p === 'dealer' ? (primarySide + 3) % 6 : primarySide);
-  for (const [k, p] of Object.entries(info.params ?? {})) cell[k] = p.default;
+  for (const [k, p] of Object.entries(info.params ?? {})) if (!p.virtual) cell[k] = p.default;
   return cell;
 }
 
@@ -233,7 +256,7 @@ export function arrowsOf(cell) {
   }
   if (cell.kind !== 'croupier') return [];
   if (cell.fn === 'deal') return (cell.out?.to ?? []).map((s, i) => [s, 'to', i + 1]);
-  const info = CROUPIERS[cell.fn];
+  const info = CROUPIERS[toolOf(cell)];
   if (!info) return [];
   return info.ports.filter((p) => cell.out?.[p] !== undefined).map((p) => [cell.out[p], p]);
 }
