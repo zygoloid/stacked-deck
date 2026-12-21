@@ -42,7 +42,7 @@ into chapter 1 (Flush now comes after War):
 | 4♦ | flush | Red Flush |
 | A♣ | duplicate | Upper Hand |
 | 3♣ | set | Top Pair |
-| 4♣ | inshuffle, outshuffle; expected payouts, `ordered` (the payouts are not the input hands) | Upside Down |
+| 4♣ | riffle (`outshuffle` / `inshuffle`); expected payouts, `ordered` (the payouts are not the input hands) | Upside Down |
 | 5♣ | top-card War (regulation: top only, 5♣–8♣) | Bottom Dealer |
 | 7♣ | deal | Knockout |
 | 9♣ | both War rules again (regulation lifted); two-deck shoe (`decks: 2`) | Four Sevens |

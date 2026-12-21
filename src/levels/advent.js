@@ -234,10 +234,10 @@ const LEVELS = [
     title: 'Tangled Ribbon',
     difficulty: 3,
     story: [
-      'Lady Marjorie has brought eleven hatboxes up the mountain and insists on wrapping the tombola parcels herself. Unfortunately, an over-eager croupier who only knows the out-shuffle has been bolted right in front of her chair, and both riffle croupiers have been banished from the roster.',
+      'Lady Marjorie has brought eleven hatboxes up the mountain and insists on wrapping the tombola parcels herself. Unfortunately, an over-eager croupier who only knows the out-shuffle has been bolted right in front of her chair, and Riffle has been banished from the roster.',
       'Six-card hands pass straight through the bolted out-shuffle as they leave the table. Put every hand back into the exact order Lady Marjorie dealt it.',
     ],
-    brief: 'Six-card hands, bolted player, out-shuffle and desk, with no riffle croupiers in the palette. Pay out each hand in the exact order it was originally dealt.',
+    brief: 'Six-card hands, bolted player, out-shuffle and desk, with no Riffle in the palette. Pay out each hand in the exact order it was originally dealt.',
     handSize: 6,
     boltDesks: true,
     floor: floorOf(hexRange(4), D4),

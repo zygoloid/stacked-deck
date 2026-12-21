@@ -9,7 +9,7 @@ import { formatList, SIDE_TEXT } from './listtext.js';
 import { Board, R, center, axialRound } from './board.js';
 import {
   CROUPIERS, PORT_STYLE, SIDE_NAMES, infoFor, newCell, portsOf, getPort, setPort, isRequired, chipLabel, sampleCell,
-  rotateCell, rotateAt, mirrorCell, mirrorAt, flipCell, flipAt,
+  paletteTools, riffleFns, rotateCell, rotateAt, mirrorCell, mirrorAt, flipCell, flipAt,
 } from './croupiers.js';
 import { floorBadge } from './floors.js';
 import { BONUS, isAdvent } from './catalog.js';
@@ -39,6 +39,7 @@ const SPEEDS = [
 export function openEditor(root, ctx, level) {
   const { save } = ctx;
   const ls = levelSave(save, level.id);
+  const tools = paletteTools(level);
   // The working machine. On a floor whose player and desk can be moved, it
   // holds them too, wherever they are (src/score.js: withMovers), so they
   // are picked up and dragged like croupiers; `machine()` is the machine as
@@ -302,12 +303,13 @@ export function openEditor(root, ctx, level) {
     changed();
   }
 
-  // The cell a palette tool places: its params (n, War's rule, a shoe's
-  // deck) can be set in the inspector before placing.
+  // The cell a palette tool places: its params (n, War's rule, Riffle's
+  // shuffle, a shoe's deck) can be set in the inspector before placing.
   function toolCell(name) {
     if (!toolCells.has(name)) {
       const c = sampleCell(name);
       if (c.fn === 'war') c.rule = warRules(level)[0];
+      if (name === 'riffle') c.fn = riffleFns(level)[0] ?? 'outshuffle';
       if (c.kind === 'shoe') c.deck = ['AS'];
       toolCells.set(name, c);
     }
@@ -315,12 +317,16 @@ export function openEditor(root, ctx, level) {
   }
   // What a palette entry looks like: the tool's settings once picked; until
   // then War shows its rule when the level allows only one, plain "WAR" when
-  // the player can choose.
+  // the player can choose (and Riffle plain "RIFF" until picked).
   function paletteSample(name) {
     if (toolCells.has(name)) return toolCells.get(name);
     const cell = sampleCell(name);
     const rules = warRules(level);
     if (name === 'war') cell.rule = rules.length === 1 ? rules[0] : undefined;
+    if (name === 'riffle') {
+      const fns = riffleFns(level);
+      cell.fn = fns.length === 1 ? fns[0] : 'riffle';
+    }
     return cell;
   }
   // Default dealer side for a War placed at `at`:
@@ -383,6 +389,7 @@ export function openEditor(root, ctx, level) {
     const c = newCell(toolName, at, lastSide);
     if (toolName === 'war') c.dealer = warDealerSide(at);
     const t = toolCell(toolName);
+    if (toolName === 'riffle') c.fn = t.fn;
     for (const k of ['n', 'rule', 'once']) if (t[k] !== undefined) c[k] = t[k];
     if (t.deck) c.deck = [...t.deck];
     const ports = portsOf(c);
@@ -1134,7 +1141,7 @@ export function openEditor(root, ctx, level) {
             class: 'btn small danger', disabled: !countCroupiers(cells), title: 'Remove every croupier',
             onclick: () => { if (confirm('Clear the whole floor?')) commit(() => { cells = cells.filter(isMover); selected = lastSelected = null; lift = null; }); },
           }, 'Clear floor'))),
-      h('div', { class: 'pal-grid' }, level.croupiers.map((name, i) => {
+      h('div', { class: 'pal-grid' }, tools.map((name, i) => {
         const info = CROUPIERS[name];
         if (!info) return null;
         const sample = paletteSample(name);
@@ -1290,7 +1297,7 @@ export function openEditor(root, ctx, level) {
       const roster = h('details', { class: 'roster-box', open: rosterOpen() },
         // (Saved on the click, not on `toggle`, which also fires for the default.)
         h('summary', { class: 'sub-title', onclick: (e) => saveRosterOpen(!e.currentTarget.parentElement.open) }, 'Croupiers on this floor'),
-      h('div', { class: 'roster' }, level.croupiers.map((name) => {
+      h('div', { class: 'roster' }, tools.map((name) => {
           const info = CROUPIERS[name];
           if (!info) return null;
           return h('div', { class: 'roster-row', 'data-tool': name },
@@ -1360,6 +1367,17 @@ export function openEditor(root, ctx, level) {
           min: 1, max: p.max, title: 'Cards per hand', onSet: (n) => edit(() => { c.n = n; }),
           cls: (c.n ?? p.default) > opts[opts.length - 1] ? 'n-in on' : 'n-in', attrs: { 'data-param': 'n-any' },
         })) : null));
+    }
+    if (c.fn === 'outshuffle' || c.fn === 'inshuffle') {
+      const names = { outshuffle: 'Out', inshuffle: 'In' };
+      const tips = { outshuffle: 'Out-shuffle: keeps the top card on top', inshuffle: 'In-shuffle: moves the top card to second' };
+      const fns = riffleFns(level);
+      parts.push(h('div', { class: 'param' }, h('span', { class: 'param-k' }, 'Shuffle'),
+        fns.length > 1
+          ? h('div', { class: 'seg', 'data-param': 'shuffle' }, fns.map((v) => h('button', {
+            class: c.fn === v ? 'on' : '', title: tips[v], onclick: () => edit(() => { c.fn = v; }),
+          }, names[v] ?? v)))
+          : h('span', { class: 'fixed-rule' }, names[fns[0]] ?? fns[0])));
     }
     if (c.fn === 'war') {
       const names = { high: 'High card', top: 'Top card' };
@@ -2156,7 +2174,7 @@ export function openEditor(root, ctx, level) {
     pickerArmed = false;
     picker.replaceChildren(
       h('div', { class: 'picker-head' }, side === undefined ? 'Place a croupier' : ['Place a croupier, first port ', arrowEl(side), ` ${SIDE_NAMES[side]}`]),
-      h('div', { class: 'picker-grid', style: { gridTemplateColumns: `repeat(${Math.min(4, level.croupiers.length)}, 4rem)` } }, level.croupiers.map((name, i) => {
+      h('div', { class: 'picker-grid', style: { gridTemplateColumns: `repeat(${Math.min(4, tools.length)}, 4rem)` } }, tools.map((name, i) => {
         const info = CROUPIERS[name];
         if (!info) return null;
         const item = h('button', {
@@ -2654,7 +2672,7 @@ export function openEditor(root, ctx, level) {
     // pointer on an empty hex, place it there (pointing at the edge pointed
     // at); otherwise pick it up as the palette tool.
     if (/^[1-9]$/.test(k)) {
-      const name = level.croupiers[Number(k) - 1];
+      const name = tools[Number(k) - 1];
       if (!name) return;
       if (pick) pickPlace(name);
       else if (hover && board.isBuildable(hover.at) && !barCovers(hover.at) && !cellAt(hexKey(hover.at))) place(name, hover.at, hover.edge ? hover.side : undefined);
