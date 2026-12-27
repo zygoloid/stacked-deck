@@ -4,7 +4,7 @@
 // Both are built into a temporary directory.
 import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LEVELS, BONUS, ALL_LEVELS } from '../src/levels.js';
@@ -25,6 +25,21 @@ try {
     const used = new Set(text.match(/assets\/[\w./-]+\.(?:svg|woff2)/g));
     assert(used.size >= 9, 'assets are used');
     for (const f of [...used, 'assets/parlour.svg', 'assets/thursday.svg', 'assets/dmitri.svg']) assert(existsSync(join(dir, site, f)), `${site}: ${f}`);
+  }
+  // Every address of one of the site's files has the build's version, the same
+  // everywhere, so that a reload after a deploy gets all of the new build.
+  const files = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]));
+  for (const site of ['live', 'beta']) {
+    const versions = new Set();
+    for (const f of files(join(dir, site)).filter((x) => /\.(js|css|html)$/.test(x))) {
+      const text = readFileSync(f, 'utf8');
+      for (const [ref, path, v] of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\b(?:href|src)="|url\(|src: )['"`]?((?:\.{1,2}\/|assets\/|src\/|style\.css)[^'"`)?\s]*)(?:\?v=(\w+))?/g)) {
+        if (path === './' || path.includes('test/ui-levels.js')) continue; // (a link to the game's page; tests only)
+        assert(v, `${site}: ${f}: no version on ${ref}`);
+        versions.add(v);
+      }
+    }
+    assert.strictEqual(versions.size, 1, `${site}: one version`);
   }
   assert(!existsSync(join(dir, 'live/solutions')), 'the live site has no reference solutions');
   for (const l of ALL_LEVELS) assert(existsSync(join(dir, 'beta/solutions/levels', `${l.id}.js`)), `the beta has ${l.id}'s reference solution`);

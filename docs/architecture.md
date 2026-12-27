@@ -439,6 +439,13 @@ The beta keeps its own saves (`stacked-deck-beta-v1`, `stacked-deck-beta-ui`),
 has no online features (`ctx.cloud` is null), shows a Beta badge, and
 carries `solutions/levels/`. `test/build.js` builds both.
 
+GitHub Pages has browsers keep every file for ten minutes, which can't be
+changed, and a reload asks again only for the page. So the build stamps every
+address of one of the site's files (imports, stylesheet, pictures, fonts) with
+`?v=` and a hash of the whole site, and a reload gets the whole of the latest
+build. Write such addresses as plain quoted paths (`'./x.js'`,
+`` `assets/${name}.svg` ``), or the build won't see them.
+
 **Dev mode** (`src/ui/dev.js`): `?dev` turns it on and `?dev=0` off, and
 the choice is remembered in the browser (`stacked-deck-dev`); never on the
 live site. In dev mode a locked floor's card can be clicked to enter it,
