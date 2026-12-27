@@ -170,7 +170,7 @@ scanning on clockwise from the first), so they keep up with a line of passes.
 | `duplicate` | `a`, `b` | | one copy to each |
 | `sort` | `out` | | new deck order (A♠ top) |
 | `cut` | `top`, `bottom` | | top floor(n/2) cards / rest; both to one side completes the cut (top half underneath) |
-| `outshuffle`, `inshuffle` | `out` | | perfect riffle |
+| `outshuffle`, `inshuffle` | `out` | | perfect riffle (shown as one Riffle croupier with an out/in selector; saved as `outshuffle` / `inshuffle`) |
 | `straight` | `yes`, `no` | | consecutive distinct ranks (A high or low); 1 card = yes |
 | `flush` | `yes`, `no` | | all one suit |
 | `kind` | `yes`, `no` | `n` (2–8) | some rank appears ≥ n times |

@@ -6,10 +6,10 @@
 import assert from 'node:assert';
 import { Floor, MAX_FLOOR_CARDS } from '../src/engine.js';
 import { validateCells } from '../src/score.js';
-import { CROUPIERS } from '../src/ui/croupiers.js';
+import { CROUPIERS, toolFns } from '../src/ui/croupiers.js';
 import { TITLE_LEVEL, TITLE_CELLS, TITLE_SPEC, TITLE_DESK, titleInputs } from '../src/ui/title-machine.js';
 
-const level = { ...TITLE_LEVEL, croupiers: Object.keys(CROUPIERS), warRules: ['high', 'top'] };
+const level = { ...TITLE_LEVEL, croupiers: Object.keys(CROUPIERS).flatMap(toolFns), warRules: ['high', 'top'] };
 const v = validateCells(level, TITLE_CELLS);
 assert.ok(v.cells, `the title machine is one the editor could build: ${v.error}`);
 const fixedKeys = new Set(TITLE_LEVEL.fixed.map((c) => c.at.join()));

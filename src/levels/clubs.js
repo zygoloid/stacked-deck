@@ -164,7 +164,7 @@ export const LEVELS = [
     story: [
       'The Kessler crew still prefer human hands they can watch, and on Sundays they bring an old coal-yard mechanic who deals off the bottom of the pack. He asks for every five-card hand to reach him upside down, so the card he deals first is the one that came last.',
       'Tonight the chip desk pays every five-card hand in reverse order: bottom card on top, top card at the bottom, and the cashier checks the order of every card.',
-      'Two new croupiers riffle a hand: they split it in half and interleave the halves perfectly. The out-shuffle keeps the top card on top; the in-shuffle does not.',
+      'A new croupier riffles a hand: it splits the hand in half and interleaves the halves perfectly. You choose the shuffle: an out-shuffle keeps the top card on top; an in-shuffle does not.',
     ],
     brief: 'Five-card hands. Pay out every hand upside down: its cards in reverse order, the bottom card on top. (Order counts.)',
     handSize: 5,
