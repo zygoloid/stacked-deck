@@ -7,6 +7,7 @@ import { hexKey } from './model.js';
 import { DIRS } from '../engine.js';
 import { fixedOf, isMover, desksMove, buildable, moverFloor, addDir } from '../score.js';
 import { DESK_NAMES } from './sim.js';
+import { bust, plate } from './faces.js';
 
 export const R = 50;                       // hex circumradius
 const AP = R * Math.sqrt(3) / 2;           // apothem
@@ -86,6 +87,12 @@ export function dealLabel(positions, maxW = Infinity) {
 }
 
 const CARD_W = 15, CARD_H = 20, CARD_STEP = 11, MAX_SHOWN = 6;
+// Zoomed out so far that a hex is drawn at less than FAR px a unit, the
+// croupiers' portraits give way to bigger labels (style.css, .board.far).
+const FAR = 0.86;
+const MOVE_MS = 250;   // croupiers' moves are acted out only in steps at least this long
+const DESK_CHIPS = ['#b3243a', '#22709a', '#2f8f57', '#16181d'];
+const CHIP_DROP_MS = 320;
 const FADE_MS = 150; // an arrow a click would take away turning grey (style.css)
 const cardCount = (n) => `${n} card${n === 1 ? '' : 's'}`;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -154,9 +161,11 @@ function morph(old, fresh) {
 
 // One little card at (x, y). Special cards get a centred face and their own
 // colours (style.css: .scard.sp.joker.mono / .joker.colour / .ad.front / .ad.back).
-function cardSvg(c, x, house, y = 0, opacity = 1) {
+// `under`: covered in part by the next card of its hand, which leaves its left
+// ('row') or top ('col') showing: its suit goes there too. `rot`: in degrees.
+function cardSvg(c, x, house, y = 0, opacity = 1, { under = null, rot = 0 } = {}) {
   const g = s('g', {
-    class: `scard ${cardClass(c)}${house ? ' house' : ''}`, transform: `translate(${x.toFixed(1)},${y.toFixed(1)})`,
+    class: `scard ${cardClass(c)}${house ? ' house' : ''}`, transform: `translate(${x.toFixed(1)},${y.toFixed(1)})${rot ? ` rotate(${rot.toFixed(1)},${CARD_W / 2},${CARD_H / 2})` : ''}`,
     opacity: opacity < 1 ? opacity.toFixed(2) : undefined,
   }, cardShadow(), s('rect', { width: CARD_W, height: CARD_H, rx: 2.2 }));
   if (isSpecialCard(c)) {
@@ -173,6 +182,13 @@ function cardSvg(c, x, house, y = 0, opacity = 1) {
     if (c === '??') face.append(s('tspan', { style: { fill: JOKER_COLOURS[0] } }, '?'), s('tspan', { style: { fill: JOKER_COLOURS[3] } }, '?'));
     else face.textContent = f.face;
     g.append(face);
+    return g;
+  }
+  if (under) {
+    const col = under === 'col', ten = rankText(c).length > 1;
+    g.append(s('text', { x: 1, y: col ? 7 : 8.4, class: 'rank under', textLength: ten ? 6.6 : undefined, lengthAdjust: ten ? 'spacingAndGlyphs' : undefined }, rankText(c)),
+      col ? s('text', { x: CARD_W - 1.2, y: 6.9, class: 'suit under', 'text-anchor': 'end' }, SUIT_GLYPH[c[1]])
+        : s('text', { x: 0.8, y: 16.8, class: 'suit under' }, SUIT_GLYPH[c[1]]));
     return g;
   }
   g.append(s('text', { x: 2, y: 8.6, class: 'rank' }, rankText(c)),
@@ -203,6 +219,58 @@ function sidePos(d, nCards, frac = 0.58) {
   return [ux * dist, uy * dist];
 }
 
+// How a hand waiting at side `d` of a hex is stacked on that edge, between
+// the two croupiers: { x, y (its middle, from the hex's), row or column, how
+// far apart its cards are and how many it shows }. Along an upright edge a
+// stack is a column, along a slanted one a row, so either way it lies along
+// the edge and leaves the croupiers clear. When the edge has hands of both
+// its hexes (`shared`), each keeps to its own side of it.
+function edgeStack(d, n, shared) {
+  const [ux, uy] = unit(d);
+  if (d % 3 === 0) return { x: ux * (AP - (shared ? 8.5 : 0)), y: 0, col: true, step: n > 4 ? 7.5 : 8, max: 5 };
+  if (!shared) return { x: ux * AP, y: uy * AP, step: n > 4 ? 7 : 9, max: 5 };
+  const k = AP - 3;
+  return { x: ux * k - uy * 12, y: uy * k + ux * 12, step: 7, max: 2 };
+}
+const HELD = { step: 8, max: 5, y: -7.5 }; // a hand a croupier holds, over its portrait
+
+const lerp = (a, b, u) => a + (b - a) * u;
+const clamp01 = (u) => Math.max(0, Math.min(1, u));
+// How a croupier's hands go from where they were to where they are going
+// (style: which cards, from which croupier; see Board.findMoves). Each takes
+// how far through the step it is, and gives [x, y, degrees]; `f` and `t` are
+// the card's start and end, `c` the croupier's middle (less half a card).
+const via = (f, c, t, u, h = 0.45) => (u < h ? [lerp(f.x, c.x, ease(u / h)), lerp(f.y, c.y, ease(u / h))]
+  : [lerp(c.x, t.x, ease((u - h) / (1 - h))), lerp(c.y, t.y, ease((u - h) / (1 - h)))]);
+const MOVES = {
+  // The halves part, tilted, and drop together card by card.
+  riffle(f, t, c, u, { i, n }) {
+    const half = i % 2 ? 1 : -1, m = Math.min(n, 6);
+    const p = { x: c.x + half * 8 + (Math.min(i, m) - (m - 1) / 2) * 5, y: c.y - 5 };
+    const part = ease(clamp01(u / 0.4)), go = ease(clamp01((u - 0.42 - 0.28 * (i / n)) / 0.3));
+    return [lerp(lerp(f.x, p.x, part), t.x, go), lerp(lerp(f.y, p.y, part), t.y, go), half * 16 * part * (1 - go)];
+  },
+  // The pack splits, and each half goes its own way.
+  cut(f, t, c, u, { i, n, port }) {
+    const half = port === 'top' ? -1 : 1;
+    const [x, y] = via(f, { x: c.x + half * 10 + (Math.min(i, 4) - (Math.min(n, 5) - 1) / 2) * 5, y: c.y + half * 4 }, t, u);
+    return [x, y, half * 10 * Math.sin(Math.PI * u)];
+  },
+  // The top card is flicked away, spinning.
+  burn(f, t, c, u, { port }) {
+    if (port !== 'burn') return null;
+    const e = 1 - (1 - u) ** 2;
+    return [lerp(f.x, t.x, e), lerp(f.y, t.y, e) - 16 * Math.sin(Math.PI * e), -360 * (1 - e)];
+  },
+  // They clash in the middle, and the loser is knocked aside.
+  war(f, t, c, u, { i, n, port }) {
+    const won = port === 'win' || port === 'dwin', s1 = f.x < c.x || (f.x === c.x && won) ? -1 : 1;
+    const [x, y] = via(f, { x: c.x + s1 * 7 + (i - (n - 1) / 2) * 4, y: c.y }, t, u, 0.4);
+    const after = clamp01((u - 0.4) / 0.6);
+    return [x, y, u < 0.4 ? -s1 * 14 * ease(u / 0.4) : won ? -s1 * 14 * (1 - after) : s1 * 60 * Math.sin(Math.PI * after) - s1 * 14 * (1 - after)];
+  },
+};
+
 export class Board {
   constructor(svg, level) {
     this.svg = svg;
@@ -231,10 +299,22 @@ export class Board {
     this.alertT0 = 0;
     // Whether the floor's player and desk move at all (if not, they are drawn bolted down).
     this.moves = desksMove(level);
+    // Hands paid at each desk as last drawn, and when its last chip dropped.
+    this.deskSeen = new Map();
+    this.deskDrop = new Map();
+  }
+
+  // Follow the size the board is drawn at, so that croupiers are drawn
+  // simply when they are small. Returns a function to stop.
+  watchSize() {
+    const ro = new ResizeObserver(([e]) => { this.px = e.contentRect; this.applyView(); });
+    ro.observe(this.svg);
+    return () => ro.disconnect();
   }
 
   applyView() {
     const v = this.view;
+    if (this.px?.width) this.svg.classList.toggle('far', Math.min(this.px.width / v.w, this.px.height / v.h) < FAR);
     this.svg.setAttribute('viewBox', `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`);
   }
 
@@ -546,6 +626,14 @@ export class Board {
   cellBody(cell, state) {
     const k = hexKey(cell.at);
     const [x, y] = center(cell.at);
+    if (cell.kind === 'payout') {
+      // The chip for a hand just paid drops onto the stack, in a step that moves.
+      const paid = this.paidHere(cell, state.live), seen = this.deskSeen.get(k) ?? 0;
+      if (paid !== seen) {
+        this.deskSeen.set(k, paid);
+        this.deskDrop.set(k, paid > seen && state.anim && !state.anim.back ? performance.now() : -Infinity);
+      }
+    }
     const body = this.bodySvg(cell, `translate(${x.toFixed(2)},${y.toFixed(2)})`, state.selected === k, state.alert === k, state.live);
     // The alert (the desk after a wrong payout): a red ring over the hex
     // whose opacity pulses. (Animating the hex's own stroke width made the
@@ -591,6 +679,7 @@ export class Board {
 
   // The live cards, drawn afresh into their layer.
   renderCards(state) {
+    if (this.sweeping) return; // the cards are flying to the desk (sweep)
     const { live } = state;
     this.paidNow = state.paidNow;
     this.paidNowHex = state.paidNowHex;
@@ -618,6 +707,8 @@ export class Board {
     this.landing = new Map();
     this.peeks.length = this.staticPeeks;
     const items = [];
+    if (this.anim && live && !this.anim.back) this.anim.moves ??= this.findMoves(live, dropped);
+    this.liveCells = live?.cells;
     if (live) {
       dropped.forEach((d, i) => items.push(this.droppedSvg(d, live, i)));
       for (const [k, t, xy] of this.cardCells) {
@@ -634,9 +725,83 @@ export class Board {
         else items.push(cardSvg(p.c, p.x, p.house, p.y, (p.op ?? 1) * (1 - e)));
       }
     }
+    // Where a War's cards meet, a spark.
+    const u = this.anim?.t ?? 1;
+    if (u > 0.36 && u < 0.85) {
+      for (const { x, y } of this.anim.moves?.sparks ?? []) {
+        const f = 1 - (u - 0.36) / 0.49;
+        items.push(s('path', {
+          class: 'spark', 'data-k': `spark|${x.toFixed(0)}|${y.toFixed(0)}`, d: 'M0,-15 3,-5 13,-9 6,0 13,9 3,5 0,15 -3,5 -13,9 -6,0 -13,-9 -3,-5Z',
+          opacity: f.toFixed(2), transform: `translate(${x.toFixed(1)},${(y - 4).toFixed(1)}) scale(${(1.2 - f * 0.5).toFixed(2)})`,
+        }));
+      }
+    }
     // (rebuildCards: the dev frame meter's switch, for comparing.)
     if (this.rebuildCards) this.gCards.replaceChildren(...items);
     else morphChildren(this.gCards, s('g', {}, items));
+  }
+
+  // Which cards a croupier with a move of its own (MOVES) has just handed on:
+  // a Map from card to { move, c: the croupier's middle, port, i, n }, with
+  // where Wars were fought as its `sparks`. Only for steps slow enough to see.
+  findMoves(live, dropped) {
+    const moves = new Map(), wars = new Map();
+    moves.sparks = [];
+    if (!(this.anim.dur >= MOVE_MS)) return moves;
+    const add = (from, side, hand, x, y) => {
+      if (from?.kind !== 'croupier') return;
+      const move = MOVES[from.fn === 'inshuffle' || from.fn === 'outshuffle' ? 'riffle' : from.fn];
+      if (!move) return;
+      // A hand that was here already hasn't just been dealt.
+      const was = hand.map((v) => this.anim.from.get(v)).filter(Boolean);
+      if (!was.length) return;
+      const mean = (k) => was.reduce((a, p) => a + p[k], 0) / was.length;
+      if (Math.hypot(mean('x') + CARD_W / 2 - x, mean('y') + CARD_H / 2 - y) < 15) return;
+      const ports = arrowsOf(from).filter(([d]) => d === side).map(([, p]) => p);
+      let port = ports[0];
+      if (from.fn === 'burn' && (side === null || ports.length > 1)) port = hand.length === 1 ? 'burn' : 'rest';
+      const [cx, cy] = center([from.q, from.r]);
+      hand.forEach((v, i) => moves.set(v, { move, c: { x: cx - CARD_W / 2, y: cy - CARD_H / 2 - 4 }, port, i, n: hand.length }));
+      if (from.fn === 'war') wars.set(from, { x: cx, y: cy });
+    };
+    for (const lc of live.cells.values()) {
+      const [x, y] = center([lc.q, lc.r]);
+      lc.slots.forEach((hand, d) => {
+        if (hand) add(live.cells.get(hexKey([lc.q + DIRS[d][0], lc.r + DIRS[d][1]])), (d + 3) % 6, hand, x + unit(d)[0] * AP, y + unit(d)[1] * AP);
+      });
+      for (const [d, hand] of lc.pending) if (hand.length) add(lc, d, hand, x + unit(d)[0] * AP, y + unit(d)[1] * AP);
+    }
+    for (const { at, side, hand } of dropped) add(live.cells.get(hexKey(at)), side, hand, Infinity, 0);
+    moves.sparks = [...wars.values()];
+    return moves;
+  }
+
+  // The clear: every card left on the floor flies to the nearest chip desk.
+  // Calls `done` when they are in; returns a function to stop at once.
+  sweep(done) {
+    const desks = fixedOf(this.level, this.drawn.cells).filter((c) => c.kind === 'payout').map((c) => center(c.at));
+    const cards = [...this.positions.values()].filter((p) => (p.op ?? 1) > 0).map((p) => ({
+      ...p, to: desks.reduce((a, b2) => (Math.hypot(b2[0] - p.x, b2[1] - p.y) < Math.hypot(a[0] - p.x, a[1] - p.y) ? b2 : a)),
+    }));
+    this.sweeping = true;
+    const gap = Math.min(40, 400 / (cards.length || 1)), t0 = performance.now(), end = cards.length ? 360 + gap * cards.length : 0;
+    let raf = 0;
+    const frame = () => {
+      const now = performance.now() - t0;
+      const g = s('g', {});
+      cards.forEach((p, i) => {
+        const u = clamp01((now - i * gap) / 360), e = u * u * (3 - 2 * u);
+        if (u >= 1) return;
+        const el = cardSvg(p.c, lerp(p.x, p.to[0] - CARD_W / 2, e), p.house, lerp(p.y, p.to[1] - CARD_H / 2, e) - 22 * Math.sin(u * Math.PI));
+        el.setAttribute('data-k', `sweep${i}`);
+        g.append(el);
+      });
+      morphChildren(this.gCards, g);
+      if (now < end) raf = requestAnimationFrame(frame);
+      else done();
+    };
+    frame();
+    return () => { cancelAnimationFrame(raf); this.sweeping = false; };
   }
 
   bodySvg(cell, t, selected, alert, live) {
@@ -659,13 +824,12 @@ export class Board {
     }
     if (cell.kind === 'payout') {
       g.append(s('polygon', { class: 'hex desk', points: HEX }));
-      for (let i = 0; i < 4; i++) {
-        g.append(s('ellipse', { class: 'deskchip', cx: 0, cy: 2 - i * 5, rx: 15, ry: 5.5 }));
-      }
-      g.append(s('text', { class: 'desk-sign', y: -14, 'text-anchor': 'middle' }, '$'),
-        s('text', { class: 'fixed-label dark', y: 26, 'text-anchor': 'middle' }, cell.desk === undefined ? 'CHIP DESK' : `DESK ${DESK_NAMES[cell.desk]}`));
-      // Hands paid at this desk.
       const paid = this.paidHere(cell, live);
+      g.append(s('ellipse', { class: 'desk-tray', cy: 5, rx: 29, ry: 14 }));
+      if (paid) g.append(...this.deskChips(paid, performance.now() - (this.deskDrop.get(hexKey(cell.at)) ?? -Infinity)));
+      else g.append(s('text', { class: 'desk-sign', y: 11, 'text-anchor': 'middle' }, '$'));
+      g.append(s('text', { class: 'fixed-label dark', y: 26, 'text-anchor': 'middle' }, cell.desk === undefined ? 'CHIP DESK' : `DESK ${DESK_NAMES[cell.desk]}`));
+      // Hands paid at this desk.
       if (paid) {
         g.append(s('circle', { class: 'paid-badge', cx: 24, cy: -22, r: 10 }),
           s('text', { class: 'paid-badge-t', x: 24, y: -18.5, 'text-anchor': 'middle' }, String(paid)));
@@ -692,17 +856,16 @@ export class Board {
         face.append(s('circle', { class: 'bolt', cx: ((R - 9) * Math.cos(a)).toFixed(2), cy: ((R - 9) * Math.sin(a)).toFixed(2), r: 2.2 }));
       }
     }
-    face.append(s('circle', { class: 'chip-shadow', cy: 2, r: CHIP_SHADOW_R, fill: 'url(#chip-shadow)' }));
-    const chip = s('g', { class: 'chip' },
-      s('circle', { r: CHIP, fill: info.family }),
-      s('circle', { class: 'chip-ring', r: CHIP - 2.5 }),
-      s('circle', { class: 'chip-face', r: CHIP - 6 }));
-    const label = chipLabel(cell);
-    chip.append(s('text', { class: `chip-t${label.length > 4 ? ' small' : ''}`, y: 3.3, 'text-anchor': 'middle' }, label));
-    face.append(chip);
+    face.append(s('circle', { class: 'chip-shadow', cy: -1, r: CHIP_SHADOW_R, fill: 'url(#chip-shadow)' }),
+      s('g', { class: 'chip', transform: 'translate(0,-3)' },
+        s('circle', { r: CHIP, fill: info.family }),
+        // (Far off, only the disc and the label are drawn: style.css.)
+        s('circle', { class: 'far-ring', r: CHIP - 1.2 }),
+        bust(cell, { side: cell.kind === 'croupier' ? this.facing(cell, live) : null })),
+      plate(cell));
     if (cell.kind === 'croupier') {
-      // Placeholder until the croupier art exists: a small chevron showing
-      // which side the croupier faces (it looks there first, then clockwise).
+      // A small chevron showing which side the croupier faces (it looks there
+      // first, then clockwise), as its eyes do.
       const d = this.facing(cell, live);
       g.append(s('polyline', {
         class: 'facing', points: `${CHIP + 2},-4 ${CHIP + 6},0 ${CHIP + 2},4`, transform: `rotate(${d * 60})`,
@@ -725,6 +888,22 @@ export class Board {
     // deck under it.
     if (bolted) face.append(s('title', {}, `Bolted to the floor (part of the floor: it can't be moved or changed, and doesn't count as one of your croupiers). ${info.name}: ${info.desc}`));
     return g;
+  }
+
+  // The chips on a desk: one for each hand paid, in up to four stacks of five
+  // (the badge has the count), the newest still dropping `ms` after it was paid.
+  deskChips(paid, ms) {
+    const shown = Math.min(paid, 20), stacks = Math.ceil(shown / 5);
+    const at = [[[0, 8]], [[-10, 8], [10, 8]], [[-13, 5], [13, 5], [0, 12]], [[-19, 7], [0, 3], [19, 7], [0, 13]]][stacks - 1];
+    const out = [];
+    for (const n of Array.from({ length: shown }, (_, i) => i).sort((a, b2) => at[Math.floor(a / 5)][1] - at[Math.floor(b2 / 5)][1] || a - b2)) {
+      const c = Math.floor(n / 5), [x, y0] = at[c], y = y0 - (n % 5) * 4.4;
+      const dropping = n === shown - 1 && paid <= 20 && ms < CHIP_DROP_MS;
+      out.push(s('g', { class: `deskchip${dropping ? ' drop' : ''}`, style: dropping ? `--drop-t: -${ms.toFixed(0)}ms` : undefined },
+        s('path', { class: 'dc-side', d: `M${x - 9},${y}v3.4a9,3.8 0 0 0 18,0v-3.4Z`, fill: DESK_CHIPS[c] }),
+        s('ellipse', { class: 'dc-top', cx: x, cy: y, rx: 9, ry: 3.8, fill: DESK_CHIPS[c] })));
+    }
+    return out;
   }
 
   // On a floor whose players and desks can't be moved: a bolt in each
@@ -793,7 +972,7 @@ export class Board {
         const [ux, uy] = unit(d);
         const m = s('g', { class: mark === 'new' ? 'new' : '' });
         m.append(s('line', { class: 'in-mark', x1, y1, x2, y2, stroke: st.color }));
-        const bx = ux * (AP - 12), by = uy * (AP - 12);
+        const bx = ux * (AP - 16), by = uy * (AP - 16);
         m.append(s('g', { class: `badge${activePort === p && mark !== 'gone' ? ' active' : ''}`, transform: `translate(${bx.toFixed(1)},${by.toFixed(1)})` },
           s('title', {}, `${st.label} side`),
           s('circle', { r: 6, fill: st.color }),
@@ -842,13 +1021,14 @@ export class Board {
       const gap = 2;
       const along = horizontal ? widths : widths.map(() => 12);
       const total = along.reduce((x, y) => x + y, 0) + gap * (pills.length - 1);
-      const rr = AP - 15;
+      const rr = AP - 16; // (clear of a hand waiting on the edge)
       const cx = ux * rr, cy = uy * rr;
       let off = -total / 2;
       pills.forEach(([text, color, active, peek, pm, pk], i) => {
         const mid = off + along[i] / 2;
         off += along[i] + gap;
-        const x = horizontal ? cx + mid : cx, y = horizontal ? cy : cy + mid;
+        // (Pills one above another sit a little high, off the croupier's label.)
+        const x = horizontal ? cx + mid : cx, y = horizontal ? cy : cy + mid - (pills.length > 1 ? 5 : 0);
         const pill = this.pill(text, color, x, y, active, peek);
         if (pm === 'new') pill.classList.add('new');
         // (A port leaving an arrow that stays: its pill alone turns grey.)
@@ -886,7 +1066,7 @@ export class Board {
   }
 
   // Where a card drawn at (ax, ay) (board coordinates) is during the step
-  // animation: [dx, dy, opacity]. Cards that were on the floor before
+  // animation: [dx, dy, opacity, degrees]. Cards that were on the floor before
   // (including the chip desk's, just paid, or ones that fell on the floor)
   // slide from there, matched by card object so copies of a card each come
   // from their own place; cards Duplicate just made come from the card they
@@ -899,19 +1079,26 @@ export class Board {
     const e = ease(a.t);
     if (!from) return [0, 0, targetOp * e];
     const k = 1 - e, op0 = from.op ?? 1;
+    const how = a.moves?.get(card);
+    const p = how?.move(from, { x: ax, y: ay }, how.c, a.t, how);
+    if (p) return [p[0] - ax, p[1] - ay, op0 + (targetOp - op0) * e, p[2]];
     return [(from.x - ax) * k, (from.y - ay) * k, op0 + (targetOp - op0) * e];
   }
 
   // A hand as little cards centred on (x, y) in a cell at `origin` (board
   // coordinates). Live hands are [{c, src}]. Long hands show their first
-  // cards and a "+n" card; hovering or tapping any hand shows it all.
-  handSvg(hand, x, y, cls, [ox, oy], { targetOp = 1, fallbackFrom = null } = {}) {
+  // cards and a "+n" card; hovering or tapping any hand shows it all. A row
+  // of cards, or with `col` a column; `step` apart, `max` of them at most.
+  handSvg(hand, x, y, cls, [ox, oy], { targetOp = 1, fallbackFrom = null, step = CARD_STEP, max = MAX_SHOWN, col = false } = {}) {
     const cards = hand.map((v) => (typeof v === 'string' ? v : v.c));
     const house = hand.map((v) => typeof v !== 'string' && v.src === 'house');
-    const shown = cards.length > MAX_SHOWN ? MAX_SHOWN - 1 : cards.length;
+    const shown = cards.length > max ? max - 1 : cards.length;
     const n = shown + (cards.length > shown ? 1 : 0);
-    const w = CARD_W + (n - 1) * CARD_STEP;
-    const x0 = x - w / 2, y0 = y - CARD_H / 2;
+    const w = CARD_W + (col ? 0 : (n - 1) * step), hh = CARD_H + (col ? (n - 1) * step : 0);
+    const x0 = x - w / 2, y0 = y - hh / 2;
+    const cx = (i) => (col ? 0 : i * step), cy = (i) => (col ? i * step : 0);
+    // (A card under the next, its corner still showing: only when they are close.)
+    const under = (i) => (step < CARD_STEP && i < n - 1 ? (col ? 'col' : 'row') : null);
     const collapsed = cards.length > shown;
     const dropped = cls.includes('dropped');
     // Every hand shows in full, in bigger cards, on hover or tap (a short one
@@ -923,40 +1110,40 @@ export class Board {
     });
     let deco = null;
     if (cls.includes('pending')) {
-      deco = s('rect', { class: 'hand-glow', x: -3, y: -3, width: w + 6, height: CARD_H + 6, rx: 4 });
+      deco = s('rect', { class: 'hand-glow', x: -3, y: -3, width: w + 6, height: hh + 6, rx: 4 });
     } else if (cls.includes('slot')) {
-      deco = s('rect', { class: 'hand-tray', x: -2.5, y: -2.5, width: w + 5, height: CARD_H + 5, rx: 3.5 });
+      deco = s('rect', { class: 'hand-tray', x: -2.5, y: -2.5, width: w + 5, height: hh + 5, rx: 3.5 });
     } else if (cls.includes('held')) {
-      deco = s('rect', { class: 'hand-plate', x: -3, y: -3, width: w + 6, height: CARD_H + 6, rx: 4 });
+      deco = s('rect', { class: 'hand-plate', x: -3, y: -3, width: w + 6, height: hh + 6, rx: 4 });
     } else if (dropped) {
-      deco = s('rect', { class: 'hand-drop', x: -2.5, y: -2.5, width: w + 5, height: CARD_H + 5, rx: 3.5 });
+      deco = s('rect', { class: 'hand-drop', x: -2.5, y: -2.5, width: w + 5, height: hh + 5, rx: 3.5 });
     }
     if (deco) g.append(deco);
-    const place = (i, k, cx) => {
-      const ax = ox + x0 + cx, ay = oy + y0;
-      const fb = fallbackFrom ? { x: fallbackFrom.x - w / 2 + cx, y: fallbackFrom.y - CARD_H / 2, op: 0 } : null;
-      const [dx, dy, op] = this.motion(hand[i], ax, ay, targetOp, fb);
+    const place = (i, k) => {
+      const ax = ox + x0 + cx(i), ay = oy + y0 + cy(i);
+      const fb = fallbackFrom ? { x: fallbackFrom.x - w / 2 + cx(i), y: fallbackFrom.y - hh / 2 + cy(i), op: 0 } : null;
+      const [dx, dy, op, rot = 0] = this.motion(hand[i], ax, ay, targetOp, fb);
       for (let j = i; j < i + k; j++) {
         if (typeof hand[j] === 'object') {
           this.positions.set(hand[j], { x: ax + dx, y: ay + dy, c: cards[j], house: house[j], op });
           this.landing.set(hand[j], { x: ax, y: ay });
         }
       }
-      return [dx, dy, op];
+      return [dx, dy, op, rot];
     };
     // Whether the hand is arriving: its tray, plate or glow (and what the
     // cell draws with it, this.arriving) fades in as its cards move.
     this.arriving = 1;
     for (let i = 0; i < shown; i++) {
-      const [dx, dy, op] = place(i, 1, i * CARD_STEP);
+      const [dx, dy, op, rot] = place(i, 1);
       if (i === 0 && this.anim && this.anim.t < 1 && (Math.abs(dx) + Math.abs(dy) > 0.5 || op < targetOp - 0.01)) this.arriving = ease(this.anim.t);
-      g.append(cardSvg(cards[i], i * CARD_STEP + dx, house[i], dy, op));
+      g.append(cardSvg(cards[i], cx(i) + dx, house[i], cy(i) + dy, op, { under: under(i), rot }));
     }
     if (deco && this.arriving < 1) deco.setAttribute('opacity', this.arriving.toFixed(2));
     if (collapsed) {
       // The hidden cards travel with the "+n" card.
-      const [dx, dy, op] = place(shown, cards.length - shown, shown * CARD_STEP);
-      g.append(s('g', { class: 'scard more', transform: `translate(${(shown * CARD_STEP + dx).toFixed(1)},${dy.toFixed(1)})`, opacity: op < 1 ? op.toFixed(2) : undefined },
+      const [dx, dy, op] = place(shown, cards.length - shown);
+      g.append(s('g', { class: 'scard more', transform: `translate(${(cx(shown) + dx).toFixed(1)},${(cy(shown) + dy).toFixed(1)})`, opacity: op < 1 ? op.toFixed(2) : undefined },
         cardShadow(), s('rect', { width: CARD_W, height: CARD_H, rx: 2.2 }),
         s('text', { x: CARD_W / 2, y: 13, 'text-anchor': 'middle' }, `+${cards.length - shown}`)));
     }
@@ -1015,8 +1202,8 @@ export class Board {
   // (Keyed with data-k, so that each frame's cards match the last's: morph.)
   liveSvg(lc, t, origin) {
     const g = s('g', { transform: t, class: 'live', 'data-k': `${lc.q},${lc.r}` });
-    const hand = (cards, x, y, cls, key) => {
-      const el = this.handSvg(cards, x, y, cls, origin);
+    const hand = (cards, x, y, cls, key, how) => {
+      const el = this.handSvg(cards, x, y, cls, origin, how);
       el.setAttribute('data-k', key);
       return el;
     };
@@ -1025,39 +1212,47 @@ export class Board {
       if (this.paidNow && this.paidNowHex === `${lc.q},${lc.r}`) g.append(hand(this.paidNow, 0, -2, `paid-now${this.paidWrong ? ' wrong' : ''}`, 'paid'));
       return g;
     }
-    // Hands waiting at an input: on a tray, with a notch pointing at the
-    // croupier that will pick them up.
+    // Hands waiting at an input: stacked on the edge they came over, with a
+    // notch pointing at the croupier that will pick them up. An edge with
+    // hands of both its croupiers, or one waiting to be put down behind one
+    // waiting to be picked up, has them side by side.
+    const waiting = (c, d) => !!c && (!!c.slots[d] || c.pending.some(([p, h]) => p === d && h.length));
+    const across = (d) => this.liveCells?.get(hexKey([lc.q + DIRS[d][0], lc.r + DIRS[d][1]]));
+    const notch = (key, x, y, st, n, [ux, uy]) => {
+      const m = Math.min(n, st.max) - 1;
+      const w = CARD_W + (st.col ? 0 : m * st.step), hh = CARD_H + (st.col ? m * st.step : 0);
+      // Where the tray's edge meets the line to the centre, and a notch from there.
+      const k = Math.min((w / 2 + 2.5) / (Math.abs(ux) || 1e-9), (hh / 2 + 2.5) / (Math.abs(uy) || 1e-9));
+      const bx = x - ux * k, by = y - uy * k, px = -uy * 3.2, py = ux * 3.2;
+      return s('polygon', {
+        class: 'tray-notch', 'data-k': key, opacity: this.arriving < 1 ? this.arriving.toFixed(2) : undefined,
+        points: `${(bx + px).toFixed(1)},${(by + py).toFixed(1)} ${(bx - ux * 4).toFixed(1)},${(by - uy * 4).toFixed(1)} ${(bx - px).toFixed(1)},${(by - py).toFixed(1)}`,
+      });
+    };
     lc.slots.forEach((cards, d) => {
       if (!cards) return;
-      const [x, y] = sidePos(d, cards.length);
-      const n = Math.min(cards.length, MAX_SHOWN);
-      const w = CARD_W + (n - 1) * CARD_STEP;
-      const [ux, uy] = unit(d);
-      // Where the tray's edge meets the line to the centre, and a notch from there.
-      // (A long hand reaching over the middle has no notch.)
-      const k = Math.min((w / 2 + 2.5) / (Math.abs(ux) || 1e-9), (CARD_H / 2 + 2.5) / (Math.abs(uy) || 1e-9));
-      const tray = hand(cards, x, y, 'slot', `s${d}`);
-      if (Math.hypot(x, y) - k >= 6) {
-        const bx = x - ux * k, by = y - uy * k;
-        const px = -uy * 3.2, py = ux * 3.2;
-        g.append(s('polygon', {
-          class: 'tray-notch', 'data-k': `n${d}`, opacity: this.arriving < 1 ? this.arriving.toFixed(2) : undefined,
-          points: `${(bx + px).toFixed(1)},${(by + py).toFixed(1)} ${(bx - ux * 4).toFixed(1)},${(by - uy * 4).toFixed(1)} ${(bx - px).toFixed(1)},${(by - py).toFixed(1)}`,
-        }));
-      }
-      g.append(tray);
+      const st = edgeStack(d, cards.length, waiting(across(d), (d + 3) % 6));
+      const tray = hand(cards, st.x, st.y, 'slot', `s${d}`, st);
+      g.append(notch(`n${d}`, st.x, st.y, st, cards.length, unit(d)), tray);
     });
     for (const [side, cards] of lc.pending) {
       if (!cards.length) continue;
-      const [x, y] = sidePos(side, lc.kind === 'shoe' ? 1 : cards.length, 0.62);
-      g.append(hand(cards, x, y, 'pending', `p${side}`));
+      if (lc.kind === 'source' || lc.slots[side]) {
+        // (No room on the edge: nearer the middle.)
+        const [ux, uy] = unit(side);
+        g.append(hand(cards, ux * AP * 0.55, uy * AP * 0.55, 'pending', `p${side}`, { step: 7, max: 2 }));
+        continue;
+      }
+      const st = edgeStack(side, cards.length, waiting(across(side), (side + 3) % 6));
+      g.append(hand(cards, st.x, st.y, 'pending', `p${side}`, st));
     }
-    // Hands a croupier holds while it waits for more: on a plate in the
-    // middle, with a badge saying what it is waiting with.
+    // Hands a croupier holds while it waits for more: on a plate over
+    // its portrait (its label stays clear), with a badge saying what it is
+    // waiting with.
     const held = (cards, cls, tag) => {
-      g.append(hand(cards, 0, 4, `held ${cls}`, `h${tag}`));
+      g.append(hand(cards, 0, HELD.y, `held ${cls}`, `h${tag}`, HELD));
       const w = tag.length * 4.6 + 8;
-      g.append(s('g', { class: 'held-badge', 'data-k': `b${tag}`, transform: 'translate(0,-10)', opacity: this.arriving < 1 ? this.arriving.toFixed(2) : undefined },
+      g.append(s('g', { class: 'held-badge', 'data-k': `b${tag}`, transform: 'translate(0,-22.5)', opacity: this.arriving < 1 ? this.arriving.toFixed(2) : undefined },
         s('rect', { x: -w / 2, y: -4.5, width: w, height: 9, rx: 4.5 }),
         s('text', { class: 'held-tag', y: 2.1, 'text-anchor': 'middle' }, tag)));
     };

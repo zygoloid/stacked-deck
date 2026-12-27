@@ -7,6 +7,7 @@ import { listField } from './listfield.js';
 import { stepper } from './stepper.js';
 import { formatList, SIDE_TEXT } from './listtext.js';
 import { Board, R, center, axialRound } from './board.js';
+import { portrait } from './faces.js';
 import {
   CROUPIERS, PORT_STYLE, SIDE_NAMES, infoFor, newCell, portsOf, getPort, setPort, isRequired, chipLabel, sampleCell,
   paletteTools, riffleFns, rotateCell, rotateAt, mirrorCell, mirrorAt, flipCell, flipAt,
@@ -26,6 +27,9 @@ import { devMode, devPanel, parMachine, measureTest, channelBadge } from './dev.
 import { perfMeter } from './perf.js';
 import { scatterPlot, solutionList, scoreText, parMark } from './scatter.js';
 import { createCoach } from './coach.js';
+
+// The look of the room round the felt, by campaign chapter (style.css, .room-*).
+const ROOMS = { 1: 'hearts', 2: 'diamonds', 3: 'clubs', 4: 'spades' };
 
 // The instructions say "click" where there is a mouse, "tap" on a touch-only screen.
 const hasMouse = () => !!window.matchMedia?.('(any-pointer: fine)').matches;
@@ -220,7 +224,7 @@ export function openEditor(root, ctx, level) {
       solBtn,
       h('button', { class: 'btn ghost', onclick: () => ctx.go(`#/level/${level.id}/story`), title: 'Read the story again' }, 'Story'),
       h('button', { class: 'btn ghost', onclick: () => ctx.help(), title: 'Help (?)' }, '? Help')),
-    h('main', { class: 'stage' }, coach.el, h('div', { class: 'board-wrap' }, svg, toast, peek, radial, picker, boxSel, liftBar, selBar,
+    h('main', { class: 'stage' }, coach.el, h('div', { class: `board-wrap${ROOMS[level.chapter] ? ` room-${ROOMS[level.chapter]}` : ''}` }, svg, toast, peek, radial, picker, boxSel, liftBar, selBar,
       h('div', { class: 'history' }, undoBtn, redoBtn),
       h('div', { class: 'zoom' },
         h('button', { title: 'Zoom in (+)', 'aria-label': 'Zoom in', onmousedown: keepFocus, onclick: () => zoomCenter(1 / 1.25) }, '+'),
@@ -233,6 +237,7 @@ export function openEditor(root, ctx, level) {
     modal,
     coach.layer);
   root.replaceChildren(editorEl);
+  const unwatchSize = board.watchSize();
   perf?.attach(editorEl);
 
   // ---------- editing ----------
@@ -514,7 +519,7 @@ export function openEditor(root, ctx, level) {
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   function animDuration(rate) {
     if (reducedMotion?.matches) return 0;
-    const d = Math.min(0.32, 0.7 / rate);
+    const d = Math.min(0.4, 0.8 / rate);
     return d >= 0.06 ? d : 0;
   }
   // Animate the cards from where they were drawn before the step just taken
@@ -704,7 +709,7 @@ export function openEditor(root, ctx, level) {
         ctx.cloud?.levelChanged(level.id, { solved: true });
         ctx.cloud?.queueUploads();
         renderAll();
-        showResults({ croupiers, rounds, prev, wasSolved, found, isNew });
+        celebrate(() => showResults({ croupiers, rounds, prev, wasSolved, found, isNew }));
       } else {
         // Load the failing test and run it up to the failure, so the floor is
         // left paused at the moment it goes wrong (e.g. the bad payout).
@@ -738,6 +743,37 @@ export function openEditor(root, ctx, level) {
     ].filter(Boolean).join(', and ');
     if (why) return `${why}.`;
     return 'failed.';
+  }
+
+  // The floor is cleared: what is left on it goes to the desk, the floor is
+  // stamped PAID, and then the results. A press or a key goes straight to
+  // the results, and so does a player who prefers less motion.
+  let left = false; // the editor has been closed
+  let endCelebration = null; // while it runs: ends it
+  function celebrate(done) {
+    if (reducedMotion?.matches || document.hidden) { done(); return; }
+    const wrap = svg.parentElement;
+    anim = null;
+    let timer = 0, stamp = null;
+    const finish = endCelebration = () => {
+      endCelebration = null;
+      clearTimeout(timer);
+      unsweep();
+      stamp?.remove();
+      wrap.classList.remove('thud');
+      for (const t of ['pointerdown', 'keydown']) window.removeEventListener(t, skip, true);
+      if (left || !editorEl.isConnected) return;
+      renderBoard();
+      done();
+    };
+    const skip = (e) => { e.preventDefault(); e.stopPropagation(); finish(); };
+    for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, skip, true);
+    const unsweep = board.sweep(() => {
+      stamp = h('div', { class: 'floor-stamp', 'aria-hidden': 'true' });
+      wrap.append(stamp);
+      wrap.classList.add('thud');
+      timer = setTimeout(finish, 850);
+    });
   }
 
   // ---------- results ----------
@@ -787,6 +823,7 @@ export function openEditor(root, ctx, level) {
     modal.replaceChildren(h('div', { class: 'modal-back', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
       h('div', { class: 'modal results' },
         h('div', { class: 'res-suits' }, '♠ ♦ ♣ ♥'),
+        h('div', { class: 'res-stamp', 'aria-hidden': 'true' }),
         h('h2', {}, wasSolved ? 'Floor cleared again' : 'Floor cleared!'),
         h('p', { class: 'res-sub' }, `${level.title}: all ${level.tests.length} tests${checks?.length ? ` and ${checks.length} check deals` : ''} passed.`),
         h('div', { class: 'res-grid' },
@@ -1343,7 +1380,8 @@ export function openEditor(root, ctx, level) {
     const edit = template ? (fn) => { fn(); renderInspector(); renderPalette(); } : commit;
     const parts = [
       h('div', { class: 'insp-head' },
-        h('span', { class: 'pal-chip big', style: { background: info.family } }, h('span', {}, chipLabel(c))),
+        c.kind === 'croupier' || c.kind === 'shoe' ? portrait(c)
+          : h('span', { class: 'pal-chip big', style: { background: info.family } }, h('span', {}, chipLabel(c))),
         h('div', {}, h('h3', {}, info.name), h('div', { class: 'insp-at' }, template ? `${Tap()} an empty hex to place` : `hex ${c.at[0]}, ${c.at[1]}`)),
         template
           ? h('button', { class: 'btn small', title: 'Stop placing (Esc)', onclick: () => setTool(null) }, 'Done')
@@ -2779,6 +2817,9 @@ export function openEditor(root, ctx, level) {
 
   return () => {
     stop();
+    left = true;
+    endCelebration?.();
+    unwatchSize();
     clearTimeout(safeOpenTimer);
     coach.destroy();
     perf?.destroy();

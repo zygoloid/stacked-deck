@@ -19,6 +19,13 @@ try {
   const channel = (site) => /CHANNEL = '(\w+)'/.exec(readFileSync(join(site, 'src/build.js'), 'utf8'))?.[1];
   assert.strictEqual(channel(join(dir, 'live')), 'live');
   assert.strictEqual(channel(join(dir, 'beta')), 'beta');
+  // Everything the stylesheet, the page and the screens show from assets/ is there.
+  for (const site of ['live', 'beta']) {
+    const text = ['style.css', 'index.html'].map((f) => readFileSync(join(dir, site, f), 'utf8')).join('\n');
+    const used = new Set(text.match(/assets\/[\w./-]+\.(?:svg|woff2)/g));
+    assert(used.size >= 10, 'assets are used');
+    for (const f of [...used, 'assets/parlour.svg', 'assets/thursday.svg', 'assets/dmitri.svg']) assert(existsSync(join(dir, site, f)), `${site}: ${f}`);
+  }
   assert(!existsSync(join(dir, 'live/solutions')), 'the live site has no reference solutions');
   for (const l of ALL_LEVELS) assert(existsSync(join(dir, 'beta/solutions/levels', `${l.id}.js`)), `the beta has ${l.id}'s reference solution`);
 } finally {

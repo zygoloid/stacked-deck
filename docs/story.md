@@ -360,6 +360,10 @@ green-ribboned cipher packet under the lobby fir.
   — and no bonus floor that can unlock before `Déjà Vu` — reveals that you are
   typing the Owner's violet-ribbon notes yourself; and `Solitaire`'s story
   never spoils Old Thursday's identity before Tests 2–4 decode it.
+* When a story quotes one of the Owner's typed notes, put its exact words in the
+  level's `note` too (without the quotation marks): the story screen shows them
+  in place as a slip typed in violet. Only the violet notes: the letter in the
+  envelope (`?`) is in fountain pen.
 * Bonus floors must read cleanly whenever they are played from their
   `unlockAfter` point onwards — including if a player saves an early bonus floor
   until after `Déjà Vu`, or skips up to two campaign floors ahead (`OPEN_AHEAD`).

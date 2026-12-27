@@ -5,6 +5,8 @@ build step: plain ES modules served as static files.
 
 ```
 index.html, style.css      page shell
+assets/                    the fonts (and their licences), the PAID stamp, the story
+                           drawings and the pieces of the rooms (all SVG)
 src/cards.js               cards, deck order, hand predicates, PRNG
 src/engine.js              floor simulator (Floor, runTest, FUNCTIONS)
 src/score.js               machines: engine spec, scoring, validation, canonical
@@ -21,6 +23,7 @@ src/online.js              online features' logic without the Firebase SDK (docs
 src/firebase-config.js     the Firebase project's public config
 src/ui/*.js                the game UI (cloud.js and account.js: the online features;
                            coach.js: the tutorial)
+src/ui/board.js            the floor, as SVG; faces.js, the croupiers' portraits
 src/ui/title.js            the title screen; title-machine.js, the machine it runs
 functions/                 Cloud Functions: scoring submitted solutions (docs/online.md)
 solutions/levels/<id>.js   a verified reference solution for every level
@@ -35,7 +38,7 @@ Ownership while the game is being built:
   without coordinating, because every saved solution and reference solution
   depends on them. `src/score.js` is shared too: solution hashes and the
   validator must stay the same wherever solutions are checked.
-* The UI owns `index.html`, `style.css`, `src/ui/`, `tools/serve.js`.
+* The UI owns `index.html`, `style.css`, `assets/`, `src/ui/`, `tools/serve.js`.
 * Content owns `src/levels.js`, `src/levels/`, `solutions/levels/`,
   `tools/level-specs/`, `test/levels.js`, `test/mutants/`, `docs/story.md`,
   `docs/campaign.md`. Each chapter's files can be worked on independently;
@@ -226,6 +229,8 @@ whenever a rule changes; the level select shows it.
   title: 'Opening Night',
   difficulty: 1,                // 1-10, the Diff column of docs/campaign.md (test/levels.js checks)
   story: ['paragraph', ...],    // shown before the level
+  note: 'Be generous.',         // the Owner's note, if the story quotes one: the exact words between
+                                //   its double quotes, shown there as a slip typed in violet (optional)
   brief: 'Pay out every card.', // one-line goal, always visible
   handSize: 1,                  // or [min, max] for hands of mixed sizes
   decks: 1,                     // a hand may hold the same card up to this many times (default 1)
@@ -478,6 +483,32 @@ themselves), face down, the open floors turning over as they land. Any key
 or click skips to the end. With reduced motion the machine stands still
 and Start fades the title out. The smoke tests start every page past the
 title, but `tools/ui-smoke.js` checks the title itself.
+
+## The floor's look (`src/ui/board.js`, `src/ui/faces.js`)
+
+* **Croupiers** are a portrait in a disc of their family's colour over a name
+  plate with their short label; their eyes (and a chevron) turn to the side
+  they face. When the floor is drawn at less than `FAR` px a unit (a small
+  screen, or zoomed out) the svg has the class `far`, and the portraits give
+  way to plain discs with a bigger label. `Board.watchSize` keeps that up to
+  date; portraits are parsed once and copied.
+* **Waiting hands** are stacked on the edge they came over (`edgeStack`): a
+  column along an upright edge, a row along a slanted one, up to five cards
+  or four and a "+n", with a notch pointing at the croupier that will take
+  them. Cards under others show their suit by their rank. An edge with a hand
+  each way, or with a blocked hand (dashed gold) behind a waiting one, has
+  them side by side. Hovering or tapping any hand shows it all.
+* **Moves**: in a step slow enough to see (`MOVE_MS`: 1× and stepping by hand)
+  `findMoves` works out which cards a Riffle, Cut, Burn or War has just handed
+  on, and `MOVES` gives their path. It only draws: the engine knows nothing
+  of it, and stepping back slides them straight.
+* **The desk** gets a chip for each hand paid (up to 20; the badge counts
+  them all). On the clear, `Board.sweep` flies the cards left to the desk, the
+  editor (`celebrate`) stamps the floor, then the results open; a key or a
+  press skips it, and reduced motion leaves it out.
+* **Rooms**: chapters 1-4 each have a background (`ROOMS` in
+  `src/ui/editor.js`, `.room-*` in `style.css`), made of still pictures, so
+  nothing behind the floor is ever painted again.
 
 ## Save format (localStorage key `stacked-deck-v1`)
 

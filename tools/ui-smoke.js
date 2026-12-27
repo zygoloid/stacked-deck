@@ -23,6 +23,11 @@
 // The title screen: its machine runs, Start deals the floors list (on a
 // phone too), it shows once a visit, the name opens it again, a key skips
 // it, and with reduced motion it stands still.
+// The look of it: waiting hands stacked on the edges they came over (side by
+// side when an edge has two), a croupier's cards acting out its move, big
+// labels in place of portraits zoomed out, chips piling up at the desk, the
+// PAID stamp on the clear, each suit's room, the Owner's notes as slips
+// where the story quotes them, and the fonts and pictures loading.
 // --all also solves every bonus floor that has a reference solution.
 import { spawn, execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -188,7 +193,7 @@ async function runTracks(fns) {
   const logs = fns.map(() => []);
   // Start the longest tracks first, capped at 4 concurrent contexts so
   // time-sensitive touch/animation checks never starve on 4-core runners.
-  const order = [2, 3, 4, 0, 6, 5, 1].filter((i) => i < fns.length);
+  const order = [2, 3, 4, 0, 6, 5, 8, 1].filter((i) => i < fns.length);
   for (let i = 0; i < fns.length; i++) if (!order.includes(i)) order.push(i);
   let next = 0;
   try {
@@ -394,8 +399,10 @@ try {
       svg.remove();
       return out;
     });
-    check(r && r.paid && r.desk === r.paid && r.floorStart === r.dropped && r.shownCount === 2 &&
-      r.floorLanded !== r.dropped && r.fading.includes(r.floorLanded) && r.afterNext === 0,
+    // (The same place, give or take the rounding of what is drawn.)
+    const same = (a, b) => !!a && !!b && a.split(',').every((v, i) => Math.abs(v - b.split(',')[i]) < 0.25);
+    check(r && same(r.desk, r.paid) && same(r.floorStart, r.dropped) && r.shownCount === 2 &&
+      !same(r.floorLanded, r.dropped) && r.fading.some((f) => same(f, r.floorLanded)) && r.afterNext === 0,
       `a paid copy slides from its own place, and the dropped copy stays on the floor for one turn then fades (${JSON.stringify(r)})`);
   }
   // Two desks without labels: a payout is drawn (and counted) only at the
@@ -1732,6 +1739,7 @@ try {
       await phone.waitForSelector('svg.board');
       await phone.locator('svg.board').scrollIntoViewIfNeeded();
       for (let i = 0; i < 10; i++) await phone.tap('.tp:nth-child(4)'); // step
+      await phone.waitForTimeout(500); // (the cards have landed)
       const watching = () => phone.evaluate(() => document.querySelector('.side').classList.contains('watching'));
       const more = await phone.evaluate(() => {
         const r = document.querySelector('.l-cards [data-peek] .scard.more')?.getBoundingClientRect();
@@ -4240,6 +4248,111 @@ try {
       } finally {
         await cctx.close();
       }
+    },
+    // The look of the floor and the stories.
+    async (check) => {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+      await page.goto(`${base}?unlockall`);
+      const fonts = await page.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.fonts].map((f) => `${f.family.replaceAll('"', '')}:${f.status}`).sort().join();
+      });
+      check(fonts === 'Limelight:loaded,Playfair Display:loaded', `the game's own fonts load (${fonts})`);
+      // Hands on the edges, and a War's and a Cut's cards on the move.
+      const r = await page.evaluate(async () => {
+        const { Board, center } = await import('./src/ui/board.js');
+        const { Sim } = await import('./src/ui/sim.js');
+        const level = { floor: [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1], [2, -1]], fixed: [{ at: [0, 0], kind: 'source', out: 0 }, { at: [3, 0], kind: 'payout' }] };
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.style.cssText = 'position:fixed;left:0;top:0;width:600px;height:400px';
+        document.body.append(svg);
+        const run = (cells, hands, n, look) => {
+          const board = new Board(svg, level), sim = new Sim({ cells: [...level.fixed, ...cells] }, hands, () => true);
+          const draw = (anim) => board.render({ cells, live: sim.floor, paidNow: sim.paidNow, paidNowHex: sim.paidNowHex, anim });
+          draw(null);
+          for (let i = 0; i < n; i++) {
+            const from = board.positions;
+            sim.step();
+            const anim = { from, t: 0.5, dur: 400 };
+            draw(anim);
+            const got = look({ sim, board, svg, moving: true, center });
+            draw(null);
+            const still = look({ sim, board, svg, moving: false, center });
+            if (got || still) return got || still;
+          }
+          return null;
+        };
+        const mid = (sel) => [...svg.querySelectorAll(sel)].map((g) => {
+          const t = g.getAttribute('transform').match(/translate\(([^,]*),([^)]*)\)/).slice(1).map(Number), o = g.querySelector('rect');
+          const p = g.parentElement.getAttribute('transform').match(/translate\(([^,]*),([^)]*)\)/).slice(1).map(Number);
+          return [p[0] + t[0] + Number(o.getAttribute('x')) + o.getAttribute('width') / 2, p[1] + t[1] + Number(o.getAttribute('y')) + o.getAttribute('height') / 2];
+        });
+        const pass = (at, d) => ({ at, kind: 'croupier', fn: 'pass', out: { out: d } });
+        // One hand on the edge between the first pass and the second.
+        const one = run([pass([1, 0], 0), pass([2, 0], 0)], [['AS', '2S', '3S']], 6, ({ sim, moving }) => {
+          if (moving || !sim.floor.cells.get('2,0').slots[3]) return null;
+          return mid('.hand.slot').map(([x, y]) => [Math.round(x), Math.round(y)]).join(' ');
+        });
+        // Two passes facing each other: hands both ways over one edge.
+        const both = run([pass([1, 0], 0), pass([2, 0], 3)], [['AS'], ['2S'], ['3S'], ['4S']], 12, ({ sim, moving }) => {
+          if (moving || !sim.floor.cells.get('2,0').slots[3] || !sim.floor.cells.get('1,0').slots[0]) return null;
+          const xs = mid('.hand.slot, .hand.pending').filter(([x]) => Math.abs(x - 129.9) < 20).map(([x]) => x).sort((a, b) => a - b);
+          return { n: xs.length, apart: xs.length > 1 ? xs[xs.length - 1] - xs[0] : 0 };
+        });
+        // A cut's halves tilt as they part.
+        const cut = run([{ at: [1, 0], kind: 'croupier', fn: 'cut', out: { top: 0, bottom: 1 } }], [['AS', '2S', '3S', '4S']], 6,
+          ({ moving }) => moving && [...svg.querySelectorAll('.l-cards .scard')].filter((e) => /rotate/.test(e.getAttribute('transform'))).length || null);
+        const settled = [...svg.querySelectorAll('.l-cards .scard')].filter((e) => /rotate/.test(e.getAttribute('transform'))).length;
+        svg.remove();
+        return { one, both, cut, settled };
+      });
+      check(r.one === '130,0', `a waiting hand is stacked on the edge between the two croupiers (${r.one})`);
+      check(r.both?.n === 2 && r.both.apart >= 15, `an edge with hands both ways has them side by side (${JSON.stringify(r.both)})`);
+      check(r.cut === 4 && r.settled === 0, `a Cut's halves tilt as they part, and land straight (${r.cut} tilted, ${r.settled} after)`);
+      // A real floor: its room, labels zoomed out, chips at the desk, the stamp.
+      const lv = LEVELS.find((l) => l.id === 'velvet-rope');
+      const cells = (await import(pathToFileURL(join(repo, `solutions/levels/${lv.id}.js`)))).default.cells;
+      await page.evaluate(([id, c]) => localStorage.setItem('stacked-deck-v1', JSON.stringify({ levels: { [id]: { cells: c } } })), [lv.id, cells]);
+      await page.goto(`${base}?unlockall#/level/${lv.id}`);
+      await page.reload();
+      await page.waitForSelector('svg.board');
+      check(await page.locator('.board-wrap.room-spades').count() === 1, 'a spades floor is in the spades room');
+      const drawn = () => page.evaluate(() => {
+        const vis = (q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).display !== 'none'; };
+        return { far: document.querySelector('svg.board').classList.contains('far'), bust: vis('.cell .bust'), label: vis('.cell .chip-t') };
+      });
+      const near = await drawn();
+      for (let i = 0; i < 4; i++) await page.click('.zoom button[aria-label="Zoom out"]');
+      const far = await drawn();
+      check(!near.far && near.bust && near.label && far.far && !far.bust && far.label, `zoomed out, the portraits give way to bigger labels (${JSON.stringify([near, far])})`);
+      await page.click('.zoom button[aria-label="Fit the floor"]');
+      for (let i = 0; i < 40 && !(await page.locator('.floor-stamp, .modal.results').count()) && !(await page.locator('.sim-status.good').count()); i++) await page.keyboard.press('.');
+      const chips = await page.evaluate(() => [document.querySelectorAll('.cell.payout .deskchip').length, Number(document.querySelector('.cell.payout .paid-badge-t')?.textContent)]);
+      check(chips[0] === chips[1] && chips[0] > 1, `the desk has a chip for each hand paid (${chips.join(' of ')})`);
+      await page.waitForSelector('.floor-stamp', { timeout: 15000 }).catch(() => {});
+      check(await page.locator('.floor-stamp').count() === 1 && await page.locator('.modal.results').count() === 0, 'clearing a floor stamps it PAID first');
+      await page.keyboard.press('ArrowDown');
+      check(await page.locator('.modal.results').count() === 1 && await page.locator('.floor-stamp').count() === 0, 'a key goes straight to the results, and the stamp is gone');
+      // The Owner's notes, where the stories quote them.
+      const noted = [...LEVELS, ...FLOOR_LEVELS].filter((l) => l.note);
+      const wrong = [];
+      for (const l of noted) {
+        await page.goto(`${base}?unlockall#/level/${l.id}/story`);
+        await page.waitForSelector(`.story-card :is(.slip, .slip-in)`, { timeout: 3000 }).catch(() => {});
+        const got = await page.evaluate(() => [...document.querySelectorAll('.story-card :is(.slip, .slip-in)')].map((e) => e.textContent).join('|'));
+        const flat = await page.evaluate(() => [...document.querySelectorAll('.story-card > p, .story-card > .slip')].map((e) => e.textContent).join(' ').replace(/["\s]/g, ''));
+        if (got !== l.note || flat !== l.story.join('').replace(/["\s]/g, '')) wrong.push(l.id);
+      }
+      check(noted.length >= 5 && !wrong.length, `the Owner's notes are slips where the stories quote them, and nothing is lost or moved (${noted.length} floors${wrong.length ? `; wrong: ${wrong.join()}` : ''})`);
+      const art = [];
+      for (const id of ['first-night', 'lucky-seven', 'lucky-number']) {
+        await page.goto(`${base}?unlockall#/level/${id}/story`);
+        art.push(await page.locator('.story-art').evaluate(async (e) => { await e.decode(); return e.naturalWidth > 0 && !!e.alt; }).catch(() => false));
+      }
+      check(art.every(Boolean), 'the story drawings load, with descriptions');
+      await page.close();
     },
   ]);
 

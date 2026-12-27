@@ -83,6 +83,7 @@ export const LEVELS = [
       'Two blocks down the street, The Golden Palms opened last night with brass bands, blinking cabinets and free shrimp, and half your regulars wandered over for a look. Under the cash tray, in that same faded violet ribbon, the morning\'s card says only: "Be generous."',
       'Tonight\'s house game: a five-card hand wins if its highest card is one of its top two cards. If the highest rank turns up twice, one of them in the top two is enough. A new croupier makes perfect copies of a hand.',
     ],
+    note: 'Be generous.',
     brief: 'Five-card hands. Pay out every hand whose highest card is one of its top two cards (ties count).',
     handSize: 5,
     floor: floorOf(hexRange(2), F1),

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 210" width="560" height="210"><style>*{fill:none;stroke:#26221c;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.thin,.thin *{stroke-width:1}.fill{fill:#26221c}.paper{fill:#fdf8ec}.wash{fill:#cfc4a6;fill-opacity:.55;stroke:none}.red{fill:#c0293f}.lite{stroke:#fdf8ec;stroke-width:1.4}.pcard{fill:#fff}.rt{fill:#c0293f;stroke:none}.glow{stroke:#e2a92a;stroke-width:3.5}.glass{fill:rgba(255,255,255,.75);stroke-width:2.6}</style>
+<path class="wash" d="M238,0 96,176H404L262,0Z" opacity=".5"/>
+<path class="wash" d="M418,210V34H560V210Z"/>
+<path d="M250,0V38M228,58Q250,28 272,58ZM238,58Q250,68 262,58"/>
+<path d="M20,176H410"/>
+<path class="fill" d="M92,112H380V122H92Z"/><path d="M102,122V176H370V122M156,122V176M210,122V176M264,122V176M318,122V176"/>
+<path class="thin" d="M112.0,128l-6,44M118.7,128l-6,44M125.3,128l-6,44M132.0,128l-6,44M138.7,128l-6,44M145.3,128l-6,44M152.0,128l-6,44M166.0,128l-6,44M172.7,128l-6,44M179.3,128l-6,44M186.0,128l-6,44M192.7,128l-6,44M199.3,128l-6,44M206.0,128l-6,44M330.0,128l-6,44M334.9,128l-6,44M339.7,128l-6,44M344.6,128l-6,44M349.4,128l-6,44M354.3,128l-6,44M359.1,128l-6,44M364.0,128l-6,44"/>
+<path class="paper" d="M136,112C132,98 148,92 162,94 178,82 204,88 214,96 232,98 236,106 232,112 240,128 230,138 226,132 214,142 206,130 196,136 184,142 176,128 164,136 152,140 146,130 140,132 132,130 134,120 136,112Z"/>
+<path class="thin" d="M152,98C158,108 154,120 156,130M184,90C182,104 188,118 184,134M212,98C208,110 214,120 212,132"/>
+<path d="M286,112V92Q286,86 290,84V74H296V84Q300,86 300,92V112ZM312,112V96H324V112ZM340,112 336,98H352L348,112"/>
+<path d="M48,176V150H78V176M44,150H82M54,176 50,200M72,176 76,200"/>
+<path d="M418,210V186H444V164H470V142H496V120H522V98H560"/><path d="M428,186V140L538,48M454,164V118M480,142V97M506,120V75"/>
+<path class="fill" d="M528,22H556V98H528Z"/><path class="glow" d="M530,96H554"/><circle class="paper" cx="534" cy="62" r="1.8"/>
+<g class="thin"><path d="M190,28h3M204,54h2M300,40h3M318,66h2M168,72h2M232,84h2M276,78h3M330,90h2M144,58h2"/></g>
+</svg>

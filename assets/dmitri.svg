@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 260" width="220" height="260"><style>*{fill:none;stroke:#26221c;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.thin,.thin *{stroke-width:1}.fill{fill:#26221c}.paper{fill:#fdf8ec}.wash{fill:#cfc4a6;fill-opacity:.55;stroke:none}.red{fill:#c0293f}.lite{stroke:#fdf8ec;stroke-width:1.4}.pcard{fill:#fff}.rt{fill:#c0293f;stroke:none}.glow{stroke:#e2a92a;stroke-width:3.5}.glass{fill:rgba(255,255,255,.75);stroke-width:2.6}</style>
+<circle class="paper" cx="178" cy="42" r="30"/><circle cx="178" cy="42" r="26"/><path d="M178,18v5M178,61v5M154,42h5M197,42h5"/><path style="stroke-width:3" d="M178,42H163M178,42V23"/>
+<path class="wash" d="M18,250C20,190 48,164 92,158L112,176 132,158C176,164 200,190 202,250Z"/>
+<path d="M18,250C20,190 48,164 92,158M132,158C176,164 200,190 202,250M92,158 80,184 98,190 112,226 126,190 144,184 132,158"/>
+<path class="paper" d="M92,158 112,176 132,158 124,150H98Z"/><path class="fill" d="M107,176H117L120,214 112,222 104,214Z"/>
+<path class="paper" d="M76,92C72,132 90,162 112,164 134,162 152,132 148,92 146,58 78,58 76,92Z"/>
+<path class="fill" d="M75,104C66,66 88,48 112,48 140,46 158,68 149,104 148,86 144,76 134,70 114,78 92,76 84,72 78,82 76,92 75,104Z"/><path class="lite" d="M94,56Q112,50 130,56M100,62Q114,58 126,62"/>
+<circle class="glass" cx="96" cy="104" r="12.5"/><circle class="glass" cx="128" cy="104" r="12.5"/><path d="M108.500,103Q112,100 115.500,103M83,101 76,98M141,101 148,98"/>
+<path d="M90,105h12M122,105h12M88,88Q96,84 104,88M120,88Q128,84 136,88M113,110 109,124 115,125"/><path d="M103,140H122"/>
+<path class="thin" d="M142.0,96l-6,34M144.0,96l-6,34M146.0,96l-6,34M148.0,96l-6,34M150.0,96l-6,34M34.0,200l-10,40M38.0,200l-10,40M42.0,200l-10,40M46.0,200l-10,40M50.0,200l-10,40M54.0,200l-10,40M58.0,200l-10,40M62.0,200l-10,40M66.0,200l-10,40M70.0,200l-10,40M74.0,200l-10,40M156.0,200l-10,40M160.0,200l-10,40M164.0,200l-10,40M168.0,200l-10,40M172.0,200l-10,40M176.0,200l-10,40M180.0,200l-10,40M184.0,200l-10,40M188.0,200l-10,40M192.0,200l-10,40"/>
+<path class="paper" d="M30,232 108,222 190,232V260H30Z"/><path d="M108,222V260"/><path class="thin" d="M40,239l60,-7M40,247l60,-7M40,255l60,-7M116,232l64,7M116,240l64,7M116,248l64,7"/>
+<path class="paper" d="M138,252C132,240 142,232 152,234 164,232 172,238 172,246L168,260H144Z"/><path style="stroke-width:3" d="M124,252 158,214"/>
+</svg>

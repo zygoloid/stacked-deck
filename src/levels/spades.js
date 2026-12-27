@@ -93,6 +93,7 @@ export const LEVELS = [
       'Two blocks down the street the neon has gone dark. The Golden Palms closed last week, and its humbled owner now deals Tuesdays on your floor (you never did care for Tuesdays), still muttering that he never saw it coming. Under the tray, in faded violet ribbon, the Owner\'s note says only: "The house remembers."',
       'Single cards. A card wins if it beats the card played just before it: aces high, and a tie is no good. The first card of the night has nothing to beat, so it never wins.',
     ],
+    note: 'The house remembers.',
     brief: 'Pay out every card that beats the card played just before it.',
     handSize: 1,
     floor: floorOf(hexRange(2, [-1, 0]), L1),

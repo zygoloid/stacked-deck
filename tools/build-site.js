@@ -1,5 +1,5 @@
 // Builds the published site into _site/ (the GitHub Pages artifact, made by
-// .github/workflows/deploy.yml): the pages, the stylesheet and src/, nothing
+// .github/workflows/deploy.yml): the pages, the stylesheet, assets/ and src/, nothing
 // else, with src/build.js saying which build it is. Then checks that every
 // relative import in it stays inside the site, so a module moved outside
 // src/ fails here rather than on the live site.
@@ -20,7 +20,7 @@ const outAt = args.indexOf('--out');
 const frontiersAt = args.indexOf('--frontiers');
 const frontiersFile = frontiersAt >= 0 ? resolve(args[frontiersAt + 1]) : null;
 const site = outAt >= 0 ? resolve(args[outAt + 1]) : join(repo, '_site');
-const FILES = ['index.html', 'privacy.html', 'style.css', 'preview.png', 'src', ...(beta ? ['solutions'] : [])];
+const FILES = ['index.html', 'privacy.html', 'style.css', 'preview.png', 'assets', 'src', ...(beta ? ['solutions'] : [])];
 // The ?testlevels hook loads test fixtures that the live site doesn't have.
 const TEST_ONLY = ['../../test/ui-levels.js'];
 

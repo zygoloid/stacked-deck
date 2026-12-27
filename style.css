@@ -1,4 +1,8 @@
 /* Stacked Deck: casino felt, gold, cards. */
+/* Both are SIL Open Font License fonts, cut down to Latin (assets/fonts/). */
+@font-face { font-family: Limelight; src: url(assets/fonts/limelight.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Playfair Display'; font-weight: 700; src: url(assets/fonts/playfair-display.woff2) format('woff2'); font-display: swap; }
+
 :root {
   --felt: #0f5a37;
   --felt-2: #0c4a2d;
@@ -17,6 +21,8 @@
   --panel: rgba(4, 30, 17, 0.72);
   --line: rgba(212, 175, 55, 0.22);
   --serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif;
+  --display: Limelight, var(--serif);                /* the game's name, the chapters */
+  --title: 'Playfair Display', var(--serif);          /* floors' titles and headings */
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, 'Helvetica Neue', Arial, sans-serif;
   color-scheme: dark;
 }
@@ -142,7 +148,7 @@ kbd {
 .marquee { text-align: center; max-width: 51.25rem; margin: 0 auto 1.625rem; }
 .marquee-suits { color: var(--gold); letter-spacing: 0.6em; font-size: 1rem; opacity: 0.85; }
 .marquee h1 {
-  font: 700 clamp(2.5rem, 6vw, 4rem)/1.05 var(--serif); margin: 0.375rem 0 0.5rem; letter-spacing: 0.02em;
+  font: 400 clamp(2.5rem, 6vw, 4rem)/1.05 var(--display); margin: 0.375rem 0 0.5rem; letter-spacing: 0.02em;
   background: linear-gradient(180deg, #fff3c4, #e7c25a 45%, #b38b22); -webkit-background-clip: text; background-clip: text; color: transparent;
   text-shadow: 0 0.125rem 0 rgba(0, 0, 0, 0.2);
 }
@@ -170,10 +176,11 @@ kbd {
 .ch-toggle:hover .ch-count { color: var(--ink); }
 .ch-suit { font-size: 1.1875rem; color: var(--ink); letter-spacing: 0; }
 .ch-count { white-space: nowrap; }
-.ch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-name { font: 400 1.375rem/1.25 var(--display); letter-spacing: 0.01em; text-transform: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) {
   .select { padding: 1.25rem 0.875rem 3rem; }
   .ch-toggle { gap: 0.5rem; letter-spacing: 0.1em; font-size: 0.8125rem; }
+  .ch-toggle .ch-name { font-size: 1rem; }
   .ch-rule { min-width: 0; }
   .decks { gap: 0.625rem; flex-wrap: nowrap; }
   .deck-tab { width: auto; flex: 1 1 0; gap: 0.5rem; padding: 0.625rem 0.625rem 0.625rem 0.5rem; }
@@ -277,7 +284,7 @@ kbd {
 .deck-tab:hover .deck-box i:nth-child(1), .deck-tab.on .deck-box i:nth-child(1) { transform: rotate(-14deg) translate(-0.375rem, 0.125rem); }
 .deck-tab:hover .deck-box i:nth-child(3), .deck-tab.on .deck-box i:nth-child(3) { transform: rotate(10deg) translate(0.375rem, 0); }
 .deck-text { display: flex; flex-direction: column; gap: 0.125rem; flex: 1; min-width: 0; }
-.deck-text b { font: 700 1.1875rem/1.15 var(--serif); color: var(--ink); }
+.deck-text b { font: 700 1.1875rem/1.15 var(--title); color: var(--ink); }
 .deck-sub { font-size: 0.75rem; color: var(--muted); }
 .deck-tab.campaign .deck-sub { color: #f29aa9; }
 .deck-tab.bonus .deck-sub { color: #a9c3f0; }
@@ -348,7 +355,7 @@ a.tile > :not(.tile-pip):not(.tile-corner):not(.tile-foil) { position: relative;
 .tile.f-back .tile-corner { color: #f2c14e; background: #1d5a36; padding: 0.125rem 0.1875rem; border-radius: 0.25rem; top: 0.375rem; left: 0.4375rem; }
 .tile.f-back .tile-corner.br { top: auto; left: auto; bottom: 0.375rem; right: 0.4375rem; }
 .tile.f-back .tile-pip { color: #1d5a36; opacity: 0.12; }
-.tile-title { font: 700 max(0.875rem, 9.4cqi)/1.12 var(--serif); margin-top: 1cqi; overflow-wrap: anywhere; }
+.tile-title { font: 700 max(0.875rem, 9.4cqi)/1.12 var(--title); margin-top: 1cqi; overflow-wrap: anywhere; }
 .tile-brief { flex: 1 1 0; min-height: 0; overflow: hidden; padding-right: 2cqi; font-size: max(0.6875rem, 6.2cqi); line-height: 1.38; color: #4a4a44; }
 .tile-brief.clipped { mask-image: linear-gradient(180deg, #000 calc(100% - 2.4em), transparent); -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 2.4em), transparent); }
 /* your best on each count against par */
@@ -378,11 +385,21 @@ a.tile > :not(.tile-pip):not(.tile-corner):not(.tile-foil) { position: relative;
 }
 .tile-friends.beaten { background: rgba(180, 90, 20, 0.12); color: #934810; }
 .tile.solved:not(.special) { --paper: #fafaf8; --paper-2: #ecebe6; }
+/* A cleared floor is stamped PAID across its suit, in ink over the print; the
+   brief gives way to it after a line or two. Hovering or focusing the card
+   lifts the stamp and shows the whole brief. */
 .tile.solved::after {
-  content: 'PAID'; position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%) rotate(-14deg);
-  border: 0.125rem solid #1f7a45; color: #1f7a45; border-radius: 0.25rem; padding: 0 0.375rem; font: 800 max(0.6875rem, 7cqi)/1.5 var(--sans);
-  letter-spacing: 0.14em; opacity: 0.4; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 0 0 0.15625rem rgba(31, 122, 69, 0.55);
+  content: ''; position: absolute; left: 50%; top: 60%; z-index: 1; width: 62cqi; aspect-ratio: 120 / 52; transform: translate(-50%, -50%) rotate(-14deg);
+  background: url(assets/stamp.svg) center / contain no-repeat; opacity: 0.9; pointer-events: none; transition: opacity 0.15s, transform 0.15s;
 }
+.tile.solved .tile-pip { top: 60%; opacity: 0.2; }
+.tile.solved.red .tile-pip { opacity: 0.28; }
+.tile.solved.f-colour .tile-pip { opacity: 0.3; }
+.tile.solved .tile-brief { max-height: 4.1em; margin-bottom: auto; mask-image: linear-gradient(#000 45%, transparent); -webkit-mask-image: linear-gradient(#000 45%, transparent); }
+a.tile.solved:is(:hover, :focus-visible)::after, .tile-slot:hover a.tile.solved::after { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(1.3); }
+a.tile.solved:is(:hover, :focus-visible) .tile-pip, .tile-slot:hover a.tile.solved .tile-pip { opacity: 0.09; }
+a.tile.solved:is(:hover, :focus-visible) .tile-brief, .tile-slot:hover a.tile.solved .tile-brief { max-height: none; margin-bottom: 0; mask-image: linear-gradient(180deg, #000 calc(100% - 1.4em), transparent); -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 1.4em), transparent); }
+@media (prefers-reduced-motion: reduce) { .tile.solved::after { transition: none; } }
 /* the best known score on one count: gold foil; on both: holographic. The
    sheen and the rainbow are one large picture under each suit, and each
    card shows the piece under the place it rests in the suit (--px, --py,
@@ -436,7 +453,7 @@ a.tile > :not(.tile-pip):not(.tile-corner):not(.tile-foil) { position: relative;
   background: #05200f; border: 1px solid var(--gold-soft); box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.55);
 }
 .pop-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; }
-.pop-head > b { font: 700 1.0625rem/1.2 var(--serif); }
+.pop-head > b { font: 700 1.0625rem/1.2 var(--title); }
 .pop-table { border-collapse: collapse; margin: 0 0 0.375rem; font-size: 0.78125rem; font-variant-numeric: tabular-nums; }
 .pop-table th, .pop-table td { padding: 1px 0 1px 1rem; text-align: right; }
 .pop-table thead th { font-size: 0.625rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
@@ -521,9 +538,20 @@ a.tile > :not(.tile-pip):not(.tile-corner):not(.tile-foil) { position: relative;
 .story-head { display: flex; align-items: center; gap: 0.75rem; }
 .story-no { font: 600 0.75rem/1.3 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: #8a6420; }
 .story-no .red { color: var(--red); }
-.story-card h1 { font: 700 2.375rem/1.1 var(--serif); margin: 0.5rem 0 1.125rem; }
+.story-card h1 { font: 700 2.375rem/1.1 var(--title); margin: 0.5rem 0 1.125rem; }
 .story-card p { margin: 0 0 0.875rem; }
-.story-brief { margin: 1.375rem 0 0.375rem; padding: 0.75rem 1rem; border-left: 0.25rem solid var(--gold); background: #f4ecd2; border-radius: 0 0.5rem 0.5rem 0; font: 600 0.9375rem/1.45 var(--sans); }
+.story-art { display: block; }
+.story-art.art-wide { width: 100%; height: auto; margin: 0 0 1rem; }
+.story-art.art-side { float: right; width: 36%; height: auto; margin: -0.5rem -0.5rem 0.5rem 1rem; }
+@media (max-width: 600px) { .story-art.art-side { float: none; width: 55%; margin: 0 auto 0.75rem; } }
+/* The Owner's notes: typed in violet, where the story quotes them. */
+.slip {
+  position: relative; display: flow-root; width: fit-content; max-width: 25rem; margin: 0.25rem auto 1.375rem; padding: 1.125rem 4.75rem 1.125rem 1.25rem; background: #f3ecdc; transform: rotate(-1.2deg);
+  box-shadow: 0 0.25rem 0.75rem rgba(40, 30, 10, 0.28), 0 0 0 1px rgba(60, 40, 10, 0.12); font: 600 1.0625rem/1.45 'Courier New', Courier, monospace; color: #5d3a94;
+}
+.slip::after { content: ''; position: absolute; right: 0.625rem; bottom: -0.625rem; width: 3.5rem; height: 3.5rem; background: url(assets/seal.svg) center / contain no-repeat; transform: rotate(9deg); }
+.slip-in { quotes: '"' '"'; padding: 0.125rem 0.375rem; background: #f3ecdc; box-shadow: 0 0.0625rem 0.1875rem rgba(40, 30, 10, 0.35); box-decoration-break: clone; -webkit-box-decoration-break: clone; font: 600 0.9375em/1.4 'Courier New', Courier, monospace; color: #5d3a94; }
+.story-brief { clear: both; margin: 1.375rem 0 0.375rem; padding: 0.75rem 1rem; border-left: 0.25rem solid var(--gold); background: #f4ecd2; border-radius: 0 0.5rem 0.5rem 0; font: 600 0.9375rem/1.45 var(--sans); }
 .story-brief .stat-k { display: block; color: #8a6420; }
 .story-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; margin: 0.625rem 0 0; padding: 0 1.25rem; font: 0.875rem/1.4 var(--sans); color: #4a4a44; }
 .story-score .stat-k { color: #8a6420; }
@@ -550,7 +578,7 @@ a.tile > :not(.tile-pip):not(.tile-corner):not(.tile-foil) { position: relative;
 }
 .title { display: flex; align-items: baseline; gap: 0.625rem; white-space: nowrap; }
 .title .lvl-no { align-self: center; }
-.lvl-title { font: 700 1.25rem/1 var(--serif); }
+.lvl-title { font: 700 1.25rem/1.1 var(--title); }
 .brief { flex: 1; color: var(--ink-2); font-size: 0.84375rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .stats { display: flex; gap: 0.5rem; }
 .stat {
@@ -1002,21 +1030,57 @@ svg.arrow path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linec
 .drag-ghost.trash .pal-chip { filter: grayscale(1); opacity: 0.6; }
 .ghost-t { background: var(--bad); color: #200; font-weight: 800; padding: 1px 0.375rem; border-radius: 0.375rem; font-size: 0.75rem; }
 
+/* Each suit's floors have a room of their own round the felt: still pictures,
+   under everything (the hexes are see-through). */
+.board-wrap.room-hearts {
+  background: url(assets/room-sheet.svg) left bottom / auto 18% no-repeat, url(assets/room-lamp.svg) center top / auto 100% no-repeat,
+    radial-gradient(ellipse at 50% 60%, rgba(255, 220, 150, 0.1), transparent 65%), linear-gradient(#24392b, #1b2f22);
+}
+.board-wrap.room-diamonds {
+  background: url(assets/room-neon.svg) right 4.5rem top 0.75rem / 7.5rem no-repeat, radial-gradient(ellipse 70% 85% at 88% 12%, rgba(255, 79, 163, 0.26), transparent),
+    radial-gradient(ellipse at center, var(--felt), var(--felt-2) 60%, var(--felt-3));
+}
+.board-wrap.room-clubs {
+  background: url(assets/room-notice.svg) right 5rem top 1rem / 6.5rem no-repeat, url(assets/room-sconce.svg) 12% 0.5rem / 13rem no-repeat, url(assets/room-sconce.svg) 60% 0.5rem / 13rem no-repeat,
+    url(assets/room-panel.svg) left bottom / auto 5.5rem repeat-x, linear-gradient(#17402a, #0c3521);
+}
+.board-wrap.room-spades {
+  background: url(assets/room-rope.svg) center bottom / auto 5rem repeat-x, radial-gradient(ellipse at 50% 42%, rgba(255, 233, 176, 0.24), transparent 65%), linear-gradient(#0c5035, #073a25);
+}
+.board-wrap.room-spades::before { content: ''; position: absolute; inset: 0.75rem; border: 0.1875rem double rgba(212, 175, 55, 0.6); border-radius: 1.25rem; pointer-events: none; }
+@media (max-width: 860px) {
+  .board-wrap.room-diamonds { background-size: 5rem, auto, auto; background-position: right 0.5rem top 3.5rem, 0 0, 0 0; }
+  .board-wrap.room-clubs { background-size: 4rem, 9rem, 9rem, auto 3rem, auto; background-position: right 0.5rem top 3.5rem, 0 0.5rem, 62% 0.5rem, left bottom, 0 0; }
+  .board-wrap.room-spades { background-size: auto 3rem, auto, auto; }
+}
+/* The clear: the floor is stamped. */
+.floor-stamp {
+  position: absolute; left: 50%; top: 50%; width: min(56%, 21rem); aspect-ratio: 120 / 52; background: url(assets/stamp-gold.svg) center / contain no-repeat; pointer-events: none; z-index: 6;
+  transform: translate(-50%, -50%) rotate(-12deg); animation: stamp-slam 0.28s cubic-bezier(0.5, 0, 0.9, 0.6);
+}
+@keyframes stamp-slam { from { transform: translate(-50%, -50%) rotate(-4deg) scale(2.4); opacity: 0; } }
+.board-wrap.thud > svg.board { animation: thud 0.2s 0.24s; }
+@keyframes thud { 30% { transform: translateY(4px); } 60% { transform: translateY(-2px); } }
+
 /* ---------- board SVG ---------- */
 .board text { font-family: var(--sans); pointer-events: none; }
-.hex.floor { fill: rgba(255, 255, 255, 0.035); stroke: rgba(212, 175, 55, 0.28); stroke-width: 1.2; }
+/* Quiet hexes: the cards, ports and labels are what to look at. */
+.hex.floor { fill: rgba(255, 255, 255, 0.03); stroke: rgba(212, 175, 55, 0.15); stroke-width: 1; }
 svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
-.hex.table { fill: #0a3522; stroke: var(--gold); stroke-width: 1.6; }
-.hex.table-in { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
-.cell.selected .hex.table { fill: #0e4129; }
+.hex.table { fill: #10452c; stroke: rgba(212, 175, 55, 0.3); stroke-width: 1; }
+.hex.table-in { fill: none; stroke: none; }
+.cell.selected .hex.table { fill: #17553a; }
 .cell.bolted .hex.table { fill: #1d2a24; stroke: #9aa59f; stroke-width: 2.2; }
 .cell.bolted .bolt { fill: #6b756f; stroke: #c9d1cc; stroke-width: 0.8; }
 /* (Chips' and cards' shadows are drawn: see CARD_SHADOW in src/ui/board.js.) */
 .chip-shadow, .card-shadow { pointer-events: none; }
-.chip-ring { fill: none; stroke: rgba(255, 255, 255, 0.9); stroke-width: 3.2; stroke-dasharray: 4.2 3.6; }
-.chip-face { fill: rgba(0, 0, 0, 0.2); stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.8; }
-.chip-t { font-size: 7.6px; font-weight: 800; fill: #fff; letter-spacing: 0.02em; }
-.chip-t.small { font-size: 6.2px; }
+.plate rect { stroke: rgba(255, 255, 255, 0.75); stroke-width: 0.9; }
+.chip-t { font-size: 9.4px; font-weight: 800; fill: #fff; letter-spacing: 0.02em; }
+/* Small on the screen: a plain disc, and a label half as big again across it. */
+.far-ring { display: none; fill: rgba(0, 0, 0, 0.12); stroke: rgba(255, 255, 255, 0.75); stroke-width: 1; }
+.far .far-ring { display: inline; }
+.far .bust { display: none; }
+.far .plate > * { transform: translateY(0.5px) scale(1.25); }
 .shoe-deck { font-size: 7.5px; fill: var(--ink-2); font-weight: 700; }
 .hex.src { fill: #4c1521; stroke: var(--gold); stroke-width: 1.6; }
 .cardback { fill: #fdf8ec; stroke: rgba(0, 0, 0, 0.4); stroke-width: 0.6; }
@@ -1026,7 +1090,11 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
 .fixed-label.dark { fill: #3a2a05; }
 .hex.desk { fill: #d9b44a; stroke: #fff1b8; stroke-width: 1.6; }
 .cell.source.bolted .bolt, .cell.payout.bolted .bolt { fill: #6b756f; stroke: #e8e0c8; stroke-width: 0.7; }
-.deskchip { fill: #b3243a; stroke: #fff; stroke-width: 1.2; stroke-dasharray: 3 2.5; }
+.desk-tray { fill: rgba(122, 88, 16, 0.4); }
+.dc-side { stroke: #1d1404; stroke-width: 0.6; }
+.dc-top { stroke: #fff; stroke-width: 1.3; stroke-dasharray: 3.2 2; }
+.deskchip.drop { animation: chip-drop 0.32s cubic-bezier(0.4, 0, 0.7, 1.3) var(--drop-t, 0ms); }
+@keyframes chip-drop { from { transform: translateY(-26px); opacity: 0; } }
 .desk-sign { font: 800 13px var(--serif); fill: #3a2a05; }
 .paid-badge { fill: #1f7a45; stroke: #fff; stroke-width: 1.2; }
 .paid-badge-t { font-size: 9px; font-weight: 800; fill: #fff; }
@@ -1103,8 +1171,10 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
 .scard rect { fill: var(--card); stroke: rgba(0, 0, 0, 0.55); stroke-width: 0.6; }
 .card-shadow { fill: rgba(0, 0, 0, 0.32); stroke: rgba(0, 0, 0, 0.17); stroke-width: 1; }
 .scard text { font-family: var(--serif); font-weight: 700; }
+.spark { fill: #ffd76a; }
 .scard .rank { font-size: 8.4px; }
 .scard .suit { font-size: 8.4px; }
+.scard .under { font-size: 7.6px; }
 .scard.red text { fill: var(--red); }
 .scard.black text { fill: #16181d; }
 .scard.house rect { fill: #efe2bd; stroke: #8a6420; stroke-dasharray: 2 1.4; }
@@ -1127,8 +1197,8 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
 .scard.more rect { fill: #31584a; stroke: #fdf8ec; }
 .scard.more text { fill: #fff; font: 800 7.5px var(--sans); }
 /* Hands on the board: waiting to be placed (gold, dashed), waiting at an
-   input (on a tray with a notch pointing at the croupier), held by a
-   croupier waiting for more (on a blue plate in the middle, with a badge). */
+   input (on a tray on the edge, with a notch pointing at the croupier), held
+   by a croupier waiting for more (on a blue plate, with a badge). */
 .hand-glow { fill: rgba(242, 193, 78, 0.15); stroke: var(--gold-2); stroke-width: 1.2; stroke-dasharray: 3 2; }
 .hand-tray { fill: rgba(2, 20, 11, 0.6); stroke: rgba(244, 236, 216, 0.7); stroke-width: 0.9; }
 .tray-notch { fill: #f4ecd8; stroke: #06231a; stroke-width: 0.9; stroke-linejoin: round; }
@@ -1149,7 +1219,7 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
   position: relative; max-width: 53.75rem; width: 100%; max-height: 90vh; overflow-y: auto; padding: 1.5rem 1.75rem; border-radius: 0.875rem;
   background: linear-gradient(180deg, #0d3a26, #072a1a); border: 1px solid var(--gold-soft); box-shadow: 0 1.875rem 5rem rgba(0, 0, 0, 0.6);
 }
-.modal h2 { font: 700 1.625rem/1.2 var(--serif); margin: 0 0 0.625rem; color: var(--gold-2); }
+.modal h2 { font: 700 1.625rem/1.2 var(--title); margin: 0 0 0.625rem; color: var(--gold-2); }
 .modal h3 { font: 700 0.8125rem var(--sans); text-transform: uppercase; letter-spacing: 0.14em; color: var(--gold); margin: 1.125rem 0 0.5rem; }
 .modal-x { position: absolute; top: 0.625rem; right: 0.875rem; border: 0; background: none; font-size: 1.625rem; cursor: pointer; color: var(--muted); }
 .modal-x:hover { color: var(--ink); }
@@ -1167,6 +1237,8 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
 .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1.125rem 0; }
 .res-row { background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.75rem; }
 .res-k { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); font-weight: 700; }
+.res-stamp { position: absolute; right: 1.25rem; top: 1rem; width: 7rem; aspect-ratio: 120 / 52; background: url(assets/stamp-gold.svg) center / contain no-repeat; transform: rotate(10deg); opacity: 0.9; pointer-events: none; }
+@media (max-width: 600px) { .res-stamp { width: 4.75rem; right: 0.625rem; top: 0.75rem; } }
 .res-v { font: 700 2.5rem/1.1 var(--serif); color: var(--gold-2); display: flex; align-items: center; justify-content: center; gap: 0.375rem; flex-wrap: wrap; }
 .res-par { font: 800 0.9375rem var(--sans); }
 .res-new { font: 800 0.625rem var(--sans); background: var(--good); color: #062; border-radius: 999px; padding: 0.125rem 0.4375rem; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -1473,6 +1545,8 @@ svg.board { -webkit-touch-callout: none; }
 .roster-box[open] > summary::before { transform: rotate(90deg); }
 .roster { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.125rem 0 0.375rem; }
 .roster-row { display: flex; align-items: flex-start; gap: 0.5625rem; }
+.portrait { flex: none; width: 3.25rem; height: auto; overflow: visible; }
+.help-table .portrait { width: 3rem; }
 .roster-row .pal-chip { width: 1.875rem; height: 1.875rem; border-width: 0.15625rem; margin-top: 1px; }
 .roster-row .pal-chip span { width: 1.1875rem; height: 1.1875rem; font-size: 0.40625rem; }
 .roster-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.5rem; font-size: 0.8125rem; }
@@ -1650,7 +1724,7 @@ svg.board { -webkit-touch-callout: none; }
 /* the name, its suits and the tagline as the floors list's header has them
    (they move there on starting), the name bigger */
 .title-suits { color: var(--gold); letter-spacing: 0.6em; font-size: 1rem; opacity: 0.85; }
-.title-logo { font: 700 clamp(2.25rem, var(--logo, 10vw), 7rem)/1.05 var(--serif); margin: 0.375rem 0 0.5rem; letter-spacing: 0.02em; }
+.title-logo { font: 400 clamp(2.25rem, var(--logo, 10vw), 7rem)/1.05 var(--display); margin: 0.375rem 0 0.5rem; letter-spacing: 0.02em; }
 .title-logo span {
   display: inline-block;
   background: linear-gradient(180deg, #fff3c4, #e7c25a 45%, #b38b22); -webkit-background-clip: text; background-clip: text; color: transparent;

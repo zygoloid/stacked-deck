@@ -1,6 +1,7 @@
 // Level select, story and help screens.
 import { h, s, handEl, SPECIAL_FACE, SUIT_GLYPH, SUIT_NAME, uiScale, sealedMessagesOf } from './dom.js';
-import { CROUPIERS, PORT_STYLE, chipLabel, sampleCell } from './croupiers.js';
+import { CROUPIERS, PORT_STYLE, sampleCell } from './croupiers.js';
+import { portrait } from './faces.js';
 import { BONUS_SUITS } from '../levels.js';
 import { SPECIALS } from '../cards.js';
 import { CAMPAIGN as LEVELS, BONUS, FLOOR, ADVENT, ALL_LEVELS, findLevel, isAdvent } from './catalog.js';
@@ -1266,6 +1267,24 @@ const chartIcon = () => s('svg', { class: 'chart-icon', viewBox: '0 0 16 16', wi
   s('path', { d: 'M5 3V8.5H9V11.5H13.5', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 }),
   s('circle', { cx: 5, cy: 8.5, r: 1.6, fill: 'currentColor' }), s('circle', { cx: 9, cy: 11.5, r: 1.6, fill: 'currentColor' }));
 
+// Ink drawings for a few stories: [file in assets/, layout, what it shows].
+const STORY_ART = {
+  'first-night': ['parlour', 'art-wide', 'Ink drawing of the shuttered parlour: a long bar under a hanging lamp, and stairs climbing to a dark door'],
+  'lucky-seven': ['thursday', 'art-side', 'Ink portrait of Old Thursday in a battered top hat, a seven of hearts in his fingers'],
+  'lucky-number': ['dmitri', 'art-side', 'Ink portrait of Dmitri, spectacles on, writing in a ruled ledger under a clock at nine'],
+};
+
+// A paragraph of a story. The words of the Owner's `note`, if they are in it
+// (in quotes), are shown where they stand as a slip typed in violet: on a
+// line of its own after a colon, else within the sentence.
+function storyText(text, note) {
+  const at = note ? text.indexOf(`"${note}"`) : -1;
+  if (at < 0) return h('p', {}, text);
+  const before = text.slice(0, at), after = text.slice(at + note.length + 2).trimStart();
+  if (!/:\s*$/.test(before)) return h('p', {}, before, h('q', { class: 'slip-in' }, note), text.slice(at + note.length + 2));
+  return [h('p', {}, before.trimEnd()), h('blockquote', { class: 'slip' }, note), after ? h('p', {}, after) : null];
+}
+
 export function storyScreen(root, ctx, level) {
   const backHash = isAdvent(level) ? '#/advent' : '#/';
   const backText = isAdvent(level) ? '← Advent calendar' : '← All floors';
@@ -1283,7 +1302,8 @@ export function storyScreen(root, ctx, level) {
     h('article', { class: 'story-card' },
       storyHead(level),
       h('h1', {}, level.title),
-      (level.story ?? []).map((p) => h('p', {}, p)),
+      STORY_ART[level.id] ? h('img', { class: `story-art ${STORY_ART[level.id][1]}`, src: `assets/${STORY_ART[level.id][0]}.svg`, alt: STORY_ART[level.id][2] }) : null,
+      (level.story ?? []).map((p) => storyText(p, level.note)),
       h('div', { class: 'story-brief' }, h('span', { class: 'stat-k' }, 'Tonight'), h('div', {}, level.brief ?? '')),
       decoded.length ? h('div', { class: 'story-brief story-decoded' },
         h('span', { class: 'stat-k' }, decoded.length === 1 ? 'Decoded message' : 'Decoded messages'),
@@ -1408,7 +1428,7 @@ export function helpPanel(close, save, extraSpecials = []) {
   const unlocked = new Set([...(save ? specialCardsUnlocked(save) : []), ...extraSpecials]);
   const specials = SPECIALS.filter((c) => unlocked.has(c));
   const rows = Object.entries(CROUPIERS).map(([fn, c]) => h('tr', {},
-    h('td', {}, h('span', { class: 'pal-chip', style: { background: c.family } }, h('span', {}, chipLabel(fn === 'riffle' ? { kind: 'croupier', fn } : sampleCell(fn))))),
+    h('td', {}, portrait(fn === 'riffle' ? { kind: 'croupier', fn } : sampleCell(fn))),
     h('td', {}, h('b', {}, c.name), h('div', { class: 'muted small' }, fn)),
     h('td', {}, c.desc, c.params ? h('div', { class: 'muted small' }, 'Options: ', Object.values(c.params).map(optionText).join(', ')) : null),
     h('td', { class: 'ports-cell' }, c.deal ? portTag('to') : null, c.ports.map(portTag), (c.sides ?? []).map(portTag))));

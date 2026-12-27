@@ -120,6 +120,7 @@ export const LEVELS = [
       'Blacklisted across the river for refusing to stack a deck, you have taken over the floor at, of all places, The Stacked Deck, shuttered for thirty winters under a blind bank trust. Tonight opens quietly in the back room while the main hall is still being cleared; scouts from both river syndicates are already watching the door, and nobody in the room has ever seen the Owner upstairs.',
       'A heavy mahogany bar stands bolted right across the middle of the floor. Under the cash tray waits a card typed in faded violet ribbon and sealed with an ace of spades ("Do not move the bar"), and every croupier on the payroll knows one simple move, so nobody can be bribed or give the house away. Tonight, every card wins at either cashier\'s desk.',
     ],
+    note: 'Do not move the bar',
     brief: 'Pay out every card from both tables, at either desk.',
     // The tutorial, part 1 (src/ui/coach.js): the top table's machine, then
     // the player's turn. Nothing here says how to do the bottom table. The
@@ -327,6 +328,7 @@ export const LEVELS = [
       'Today\'s card under the cash tray announces an upstairs superstition: "The house lucky number is 7. Pay the neighbours." Back to single cards tonight: every 6 and every 8 wins.',
       'Your new croupier deals a stack of cards from a shoe, one at a time, over and over.',
     ],
+    note: 'The house lucky number is 7. Pay the neighbours.',
     brief: 'Pay out every 6 and every 8.',
     handSize: 1,
     floor: floorOf(hexRange(2), F8),
@@ -348,6 +350,7 @@ export const LEVELS = [
       'The Owner\'s superstition has caught on across the room. Tonight the note under the tray reads: "Pay the sevens. All four suits. Nothing else."',
       'At Table 4, Old Thursday beams, plucks a seven of hearts out of his cuff, and murmurs to nobody in particular that this building always did have a soft spot for sevens.',
     ],
+    note: 'Pay the sevens. All four suits. Nothing else.',
     brief: 'Pay out every 7.',
     handSize: 1,
     floor: floorOf(hexRange(2, [-1, 0]), F9, [[0, 1]]),
