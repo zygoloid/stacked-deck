@@ -219,12 +219,13 @@ function sidePos(d, nCards, frac = 0.58) {
   return [ux * dist, uy * dist];
 }
 
-// How a hand waiting at side `d` of a hex is stacked on that edge, between
+// How a hand waiting to be put down over side `d` of a hex (its croupier has
+// finished with it, but the next is not free) is stacked on that edge, between
 // the two croupiers: { x, y (its middle, from the hex's), row or column, how
 // far apart its cards are and how many it shows }. Along an upright edge a
 // stack is a column, along a slanted one a row, so either way it lies along
-// the edge and leaves the croupiers clear. When the edge has hands of both
-// its hexes (`shared`), each keeps to its own side of it.
+// the edge and leaves the croupiers clear. When there is another hand by the
+// edge (`shared`), it keeps to its own croupier's side of it.
 function edgeStack(d, n, shared) {
   const [ux, uy] = unit(d);
   if (d % 3 === 0) return { x: ux * (AP - (shared ? 8.5 : 0)), y: 0, col: true, step: n > 4 ? 7.5 : 8, max: 5 };
@@ -232,7 +233,21 @@ function edgeStack(d, n, shared) {
   const k = AP - 3;
   return { x: ux * k - uy * 12, y: uy * k + ux * 12, step: 7, max: 2 };
 }
-const HELD = { step: 8, max: 5, y: -7.5 }; // a hand a croupier holds, over its portrait
+// The side of the hand a croupier takes next, which is drawn over its portrait
+// (-1: none, or it holds a hand, which is there instead).
+function nextSlot(lc) {
+  if (lc.held && (lc.fn !== 'hand' || lc.held.buffer?.length)) return -1;
+  return [0, 1, 2, 3, 4, 5].map((i) => (lc.facing + i) % 6).find((d) => lc.slots[d]) ?? -1;
+}
+// A hand put down for a croupier, on side `d`, that it won't take next: beside
+// its portrait, on that side and clear of the edge.
+function besideStack(d, n) {
+  const [ux, uy] = unit(d);
+  if (d % 3 === 0) return { x: ux * 28, y: -3, col: true, step: n > 3 ? 7 : 8, max: 4 };
+  // (Upper ones are further out, clear of the badge over a held hand.)
+  return { x: ux * 27 + Math.sign(ux) * (uy < 0 ? (n > 1 ? 10 : 6) : 2), y: uy * 27, step: 7, max: 2 };
+}
+const HELD = { step: 8, max: 5, y: -7.5 }; // the hand a croupier holds, or takes next: over its portrait
 
 const lerp = (a, b, u) => a + (b - a) * u;
 const clamp01 = (u) => Math.max(0, Math.min(1, u));
@@ -748,15 +763,17 @@ export class Board {
     const moves = new Map(), wars = new Map();
     moves.sparks = [];
     if (!(this.anim.dur >= MOVE_MS)) return moves;
-    const add = (from, side, hand, x, y) => {
+    // (`here`: the middle of the croupier it is now with, if any; x, y: of the edge it crossed.)
+    const add = (from, side, hand, x, y, here = null) => {
       if (from?.kind !== 'croupier') return;
       const move = MOVES[from.fn === 'inshuffle' || from.fn === 'outshuffle' ? 'riffle' : from.fn];
       if (!move) return;
-      // A hand that was here already hasn't just been dealt.
+      // A hand that was on the edge, or with this croupier, already hasn't just been dealt.
       const was = hand.map((v) => this.anim.from.get(v)).filter(Boolean);
       if (!was.length) return;
       const mean = (k) => was.reduce((a, p) => a + p[k], 0) / was.length;
-      if (Math.hypot(mean('x') + CARD_W / 2 - x, mean('y') + CARD_H / 2 - y) < 15) return;
+      const mx = mean('x') + CARD_W / 2, my = mean('y') + CARD_H / 2;
+      if (Math.hypot(mx - x, my - y) < 15 || (here && Math.hypot(mx - here[0], my - here[1]) < 35)) return;
       const ports = arrowsOf(from).filter(([d]) => d === side).map(([, p]) => p);
       let port = ports[0];
       if (from.fn === 'burn' && (side === null || ports.length > 1)) port = hand.length === 1 ? 'burn' : 'rest';
@@ -767,7 +784,7 @@ export class Board {
     for (const lc of live.cells.values()) {
       const [x, y] = center([lc.q, lc.r]);
       lc.slots.forEach((hand, d) => {
-        if (hand) add(live.cells.get(hexKey([lc.q + DIRS[d][0], lc.r + DIRS[d][1]])), (d + 3) % 6, hand, x + unit(d)[0] * AP, y + unit(d)[1] * AP);
+        if (hand) add(live.cells.get(hexKey([lc.q + DIRS[d][0], lc.r + DIRS[d][1]])), (d + 3) % 6, hand, x + unit(d)[0] * AP, y + unit(d)[1] * AP, [x, y]);
       });
       for (const [d, hand] of lc.pending) if (hand.length) add(lc, d, hand, x + unit(d)[0] * AP, y + unit(d)[1] * AP);
     }
@@ -1212,12 +1229,10 @@ export class Board {
       if (this.paidNow && this.paidNowHex === `${lc.q},${lc.r}`) g.append(hand(this.paidNow, 0, -2, `paid-now${this.paidWrong ? ' wrong' : ''}`, 'paid'));
       return g;
     }
-    // Hands waiting at an input: stacked on the edge they came over, with a
-    // notch pointing at the croupier that will pick them up. An edge with
-    // hands of both its croupiers, or one waiting to be put down behind one
-    // waiting to be picked up, has them side by side.
-    const waiting = (c, d) => !!c && (!!c.slots[d] || c.pending.some(([p, h]) => p === d && h.length));
-    const across = (d) => this.liveCells?.get(hexKey([lc.q + DIRS[d][0], lc.r + DIRS[d][1]]));
+    // Hands put down for a croupier are with it: the one it takes next over
+    // its portrait, with a notch on the side it came from; any others beside
+    // it, with a notch pointing at it.
+    const next = nextSlot(lc);
     const notch = (key, x, y, st, n, [ux, uy]) => {
       const m = Math.min(n, st.max) - 1;
       const w = CARD_W + (st.col ? 0 : m * st.step), hh = CARD_H + (st.col ? m * st.step : 0);
@@ -1231,19 +1246,32 @@ export class Board {
     };
     lc.slots.forEach((cards, d) => {
       if (!cards) return;
-      const st = edgeStack(d, cards.length, waiting(across(d), (d + 3) % 6));
+      if (d === next) {
+        const el = hand(cards, 0, HELD.y, 'slot next', `s${d}`, HELD);
+        const w = CARD_W + (Math.min(cards.length, HELD.max) - 1) * HELD.step;
+        const [ux, uy] = unit(d);
+        // (From below, by the tray's lower corner: the label is under it.)
+        const nx = Math.sign(ux) * (d === 4 || d === 5 ? Math.min(w / 2 - 2, 6) : w / 2 + 2.5), ny = HELD.y + (d === 4 || d === 5 ? -CARD_H / 2 - 2.5 : d % 3 ? 7 : 0);
+        const px = -uy * 3.2, py = ux * 3.2;
+        g.append(el, s('polygon', {
+          class: 'tray-notch', 'data-k': `n${d}`, opacity: this.arriving < 1 ? this.arriving.toFixed(2) : undefined,
+          points: `${(nx + ux * 4.5 + px).toFixed(1)},${(ny + uy * 4.5 + py).toFixed(1)} ${nx.toFixed(1)},${ny.toFixed(1)} ${(nx + ux * 4.5 - px).toFixed(1)},${(ny + uy * 4.5 - py).toFixed(1)}`,
+        }));
+        return;
+      }
+      const st = besideStack(d, cards.length);
       const tray = hand(cards, st.x, st.y, 'slot', `s${d}`, st);
       g.append(notch(`n${d}`, st.x, st.y, st, cards.length, unit(d)), tray);
     });
+    // Hands it has finished with but can't put down yet: on the edge they are
+    // to cross. An edge with hands both ways has them side by side, and one
+    // whose next croupier has a hand beside it there keeps clear of that.
     for (const [side, cards] of lc.pending) {
       if (!cards.length) continue;
-      if (lc.kind === 'source' || lc.slots[side]) {
-        // (No room on the edge: nearer the middle.)
-        const [ux, uy] = unit(side);
-        g.append(hand(cards, ux * AP * 0.55, uy * AP * 0.55, 'pending', `p${side}`, { step: 7, max: 2 }));
-        continue;
-      }
-      const st = edgeStack(side, cards.length, waiting(across(side), (side + 3) % 6));
+      const over = this.liveCells?.get(hexKey([lc.q + DIRS[side][0], lc.r + DIRS[side][1]]));
+      const back = (side + 3) % 6;
+      const crowded = !!over && (over.pending.some(([p, h]) => p === back && h.length) || (!!over.slots?.[back] && nextSlot(over) !== back));
+      const st = edgeStack(side, cards.length, crowded);
       g.append(hand(cards, st.x, st.y, 'pending', `p${side}`, st));
     }
     // Hands a croupier holds while it waits for more: on a plate over

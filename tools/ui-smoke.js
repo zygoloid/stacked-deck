@@ -23,8 +23,9 @@
 // The title screen: its machine runs, Start deals the floors list (on a
 // phone too), it shows once a visit, the name opens it again, a key skips
 // it, and with reduced motion it stands still.
-// The look of it: waiting hands stacked on the edges they came over (side by
-// side when an edge has two), a croupier's cards acting out its move, big
+// The look of it: a hand with the croupier that has it, but one it has
+// finished with and can't put down on the edge it is to cross (side by side
+// when an edge has two), a croupier's cards acting out its move, big
 // labels in place of portraits zoomed out, chips piling up at the desk, the
 // PAID stamp on the clear, each suit's room, the Owner's notes as slips
 // where the story quotes them, and the fonts and pictures loading.
@@ -4290,26 +4291,35 @@ try {
           return [p[0] + t[0] + Number(o.getAttribute('x')) + o.getAttribute('width') / 2, p[1] + t[1] + Number(o.getAttribute('y')) + o.getAttribute('height') / 2];
         });
         const pass = (at, d) => ({ at, kind: 'croupier', fn: 'pass', out: { out: d } });
-        // One hand on the edge between the first pass and the second.
+        // A hand put down for the second pass is with it (at 173, 0).
         const one = run([pass([1, 0], 0), pass([2, 0], 0)], [['AS', '2S', '3S']], 6, ({ sim, moving }) => {
           if (moving || !sim.floor.cells.get('2,0').slots[3]) return null;
           return mid('.hand.slot').map(([x, y]) => [Math.round(x), Math.round(y)]).join(' ');
         });
-        // Two passes facing each other: hands both ways over one edge.
-        const both = run([pass([1, 0], 0), pass([2, 0], 3)], [['AS'], ['2S'], ['3S'], ['4S']], 12, ({ sim, moving }) => {
-          if (moving || !sim.floor.cells.get('2,0').slots[3] || !sim.floor.cells.get('1,0').slots[0]) return null;
-          const xs = mid('.hand.slot, .hand.pending').filter(([x]) => Math.abs(x - 129.9) < 20).map(([x]) => x).sort((a, b) => a - b);
-          return { n: xs.length, apart: xs.length > 1 ? xs[xs.length - 1] - xs[0] : 0 };
-        });
+        // Hands two passes can't put down: on the edge, side by side if they
+        // are to cross it both ways.
+        const waits = (ways) => {
+          const cells = [pass([1, 0], 0), pass([2, 0], 3)];
+          return run(cells, [['AS']], 1, ({ sim, board, moving }) => {
+            if (moving) return null;
+            const card = (c) => [{ c, src: 'house' }];
+            sim.floor.cells.get('1,0').pending = [[0, card('2S')]];
+            if (ways > 1) sim.floor.cells.get('2,0').pending = [[3, card('3S')]];
+            board.render({ cells, live: sim.floor, anim: null });
+            return mid('.hand.pending').map((p) => p.map(Math.round)).sort((a, b) => a[0] - b[0]);
+          });
+        };
+        const edge = waits(1), both = waits(2);
         // A cut's halves tilt as they part.
         const cut = run([{ at: [1, 0], kind: 'croupier', fn: 'cut', out: { top: 0, bottom: 1 } }], [['AS', '2S', '3S', '4S']], 6,
           ({ moving }) => moving && [...svg.querySelectorAll('.l-cards .scard')].filter((e) => /rotate/.test(e.getAttribute('transform'))).length || null);
         const settled = [...svg.querySelectorAll('.l-cards .scard')].filter((e) => /rotate/.test(e.getAttribute('transform'))).length;
         svg.remove();
-        return { one, both, cut, settled };
+        return { one, edge, both, cut, settled };
       });
-      check(r.one === '130,0', `a waiting hand is stacked on the edge between the two croupiers (${r.one})`);
-      check(r.both?.n === 2 && r.both.apart >= 15, `an edge with hands both ways has them side by side (${JSON.stringify(r.both)})`);
+      check(r.one === '173,-7' || r.one === '173,-8', `a hand put down for a croupier is with it (${r.one})`);
+      check(r.edge?.join(' ') === '130,0', `a hand that can't be put down yet waits on the edge between the two croupiers (${r.edge?.join(' ')})`);
+      check(r.both?.length === 2 && r.both[1][0] - r.both[0][0] >= 15 && r.both[0][0] < 130 && r.both[1][0] > 130, `an edge with hands both ways has them side by side (${JSON.stringify(r.both)})`);
       check(r.cut === 4 && r.settled === 0, `a Cut's halves tilt as they part, and land straight (${r.cut} tilted, ${r.settled} after)`);
       // A real floor: its room, labels zoomed out, chips at the desk, the stamp.
       const lv = LEVELS.find((l) => l.id === 'velvet-rope');

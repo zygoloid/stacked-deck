@@ -492,12 +492,14 @@ title, but `tools/ui-smoke.js` checks the title itself.
   screen, or zoomed out) the svg has the class `far`, and the portraits give
   way to plain discs with a bigger label. `Board.watchSize` keeps that up to
   date; portraits are parsed once and copied.
-* **Waiting hands** are stacked on the edge they came over (`edgeStack`): a
-  column along an upright edge, a row along a slanted one, up to five cards
-  or four and a "+n", with a notch pointing at the croupier that will take
-  them. Cards under others show their suit by their rank. An edge with a hand
-  each way, or with a blocked hand (dashed gold) behind a waiting one, has
-  them side by side. Hovering or tapping any hand shows it all.
+* **Hands** are with the croupier that has them: the one it holds or will take
+  next over its portrait (`HELD`; a notch shows the side it came from), any
+  others put down for it beside the portrait (`besideStack`). A hand it has
+  finished with but can't put down yet waits on the edge it is to cross
+  (`edgeStack`, dashed gold): a column along an upright edge, a row along a
+  slanted one, side by side if both croupiers have one waiting there. Long
+  hands are cut short with a "+n", and cards under others show their suit by
+  their rank. Hovering or tapping any hand shows it all.
 * **Moves**: in a step slow enough to see (`MOVE_MS`: 1× and stepping by hand)
   `findMoves` works out which cards a Riffle, Cut, Burn or War has just handed
   on, and `MOVES` gives their path. It only draws: the engine knows nothing
