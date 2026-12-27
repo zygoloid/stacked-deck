@@ -23,9 +23,8 @@
 // The title screen: its machine runs, Start deals the floors list (on a
 // phone too), it shows once a visit, the name opens it again, a key skips
 // it, and with reduced motion it stands still.
-// The look of it: a hand with the croupier that has it, but one it has
-// finished with and can't put down on the edge it is to cross (side by side
-// when an edge has two), a croupier's cards acting out its move, big
+// The look of it: hands passed on are on the edge they came over (side by
+// side when it has two), blocked ones on their croupier's arrow, a croupier's cards acting out its move, big
 // labels in place of portraits zoomed out, chips piling up at the desk, the
 // PAID stamp on the clear, each suit's room, the Owner's notes as slips
 // where the story quotes them, and the fonts and pictures loading.
@@ -4296,17 +4295,19 @@ try {
           if (moving || !sim.floor.cells.get('2,0').slots[3]) return null;
           return mid('.hand.slot').map(([x, y]) => [Math.round(x), Math.round(y)]).join(' ');
         });
-        // Hands two passes can't put down: on the edge, side by side if they
-        // are to cross it both ways.
+        // A hand passed on, with one blocked behind it; or one each way.
         const waits = (ways) => {
           const cells = [pass([1, 0], 0), pass([2, 0], 3)];
           return run(cells, [['AS']], 1, ({ sim, board, moving }) => {
             if (moving) return null;
             const card = (c) => [{ c, src: 'house' }];
-            sim.floor.cells.get('1,0').pending = [[0, card('2S')]];
-            if (ways > 1) sim.floor.cells.get('2,0').pending = [[3, card('3S')]];
+            const [a, b] = ['1,0', '2,0'].map((k) => sim.floor.cells.get(k));
+            for (const c of [a, b]) c.slots.fill(null);
+            b.slots[3] = card('2S');
+            if (ways > 1) a.slots[0] = card('3S');
+            else a.pending = [[0, card('4S')]];
             board.render({ cells, live: sim.floor, anim: null });
-            return mid('.hand.pending').map((p) => p.map(Math.round)).sort((a, b) => a[0] - b[0]);
+            return ['.hand.pending', '.hand.slot'].map((q) => mid(q).map((p) => Math.round(p[0])).sort((x, y) => x - y));
           });
         };
         const edge = waits(1), both = waits(2);
@@ -4317,9 +4318,10 @@ try {
         svg.remove();
         return { one, edge, both, cut, settled };
       });
-      check(r.one === '173,-7' || r.one === '173,-8', `a hand put down for a croupier is with it (${r.one})`);
-      check(r.edge?.join(' ') === '130,0', `a hand that can't be put down yet waits on the edge between the two croupiers (${r.edge?.join(' ')})`);
-      check(r.both?.length === 2 && r.both[1][0] - r.both[0][0] >= 15 && r.both[0][0] < 130 && r.both[1][0] > 130, `an edge with hands both ways has them side by side (${JSON.stringify(r.both)})`);
+      check(r.one === '130,0', `a hand passed on is on the edge between the two croupiers (${r.one})`);
+      // (The passes' middles are at 87 and 173, the edge at 130.)
+      check(r.edge?.[0].length === 1 && r.edge[0][0] > 100 && r.edge[0][0] < 122 && r.edge[1][0] - r.edge[0][0] >= 18, `a blocked hand is on its own croupier's arrow, clear of the one passed on (${JSON.stringify(r.edge)})`);
+      check(r.both?.[1].length === 2 && r.both[1][1] - r.both[1][0] >= 15 && r.both[1][0] < 130 && r.both[1][1] > 130, `an edge with hands both ways has them side by side (${JSON.stringify(r.both)})`);
       check(r.cut === 4 && r.settled === 0, `a Cut's halves tilt as they part, and land straight (${r.cut} tilted, ${r.settled} after)`);
       // A real floor: its room, labels zoomed out, chips at the desk, the stamp.
       const lv = LEVELS.find((l) => l.id === 'velvet-rope');
@@ -4329,6 +4331,13 @@ try {
       await page.reload();
       await page.waitForSelector('svg.board');
       check(await page.locator('.board-wrap.room-spades').count() === 1, 'a spades floor is in the spades room');
+      const flooring = await page.evaluate(async () => {
+        const wrap = document.querySelector('.board-wrap'), m = document.querySelector('svg.board').getScreenCTM(), r = wrap.getBoundingClientRect();
+        const [x, y] = wrap.style.getPropertyValue('--floor-at').split(' ').map(parseFloat);
+        const url = getComputedStyle(wrap).backgroundImage.match(/url\("([^"]*)"\)/)?.[1];
+        return { loads: !!url && (await fetch(url)).ok, off: Math.hypot(m.e - r.x - x, m.f - r.y - y), top: getComputedStyle(document.querySelector('.table-top')).fill };
+      });
+      check(flooring.loads && flooring.off < 2 && flooring.top.startsWith('rgb('), `the table is solid, and the flooring keeps its place under it (${JSON.stringify(flooring)})`);
       const drawn = () => page.evaluate(() => {
         const vis = (q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).display !== 'none'; };
         return { far: document.querySelector('svg.board').classList.contains('far'), bust: vis('.cell .bust'), label: vis('.cell .chip-t') };

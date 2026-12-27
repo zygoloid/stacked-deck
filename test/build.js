@@ -23,7 +23,7 @@ try {
   for (const site of ['live', 'beta']) {
     const text = ['style.css', 'index.html'].map((f) => readFileSync(join(dir, site, f), 'utf8')).join('\n');
     const used = new Set(text.match(/assets\/[\w./-]+\.(?:svg|woff2)/g));
-    assert(used.size >= 10, 'assets are used');
+    assert(used.size >= 9, 'assets are used');
     for (const f of [...used, 'assets/parlour.svg', 'assets/thursday.svg', 'assets/dmitri.svg']) assert(existsSync(join(dir, site, f)), `${site}: ${f}`);
   }
   assert(!existsSync(join(dir, 'live/solutions')), 'the live site has no reference solutions');

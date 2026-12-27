@@ -492,14 +492,14 @@ title, but `tools/ui-smoke.js` checks the title itself.
   screen, or zoomed out) the svg has the class `far`, and the portraits give
   way to plain discs with a bigger label. `Board.watchSize` keeps that up to
   date; portraits are parsed once and copied.
-* **Hands** are with the croupier that has them: the one it holds or will take
-  next over its portrait (`HELD`; a notch shows the side it came from), any
-  others put down for it beside the portrait (`besideStack`). A hand it has
-  finished with but can't put down yet waits on the edge it is to cross
-  (`edgeStack`, dashed gold): a column along an upright edge, a row along a
-  slanted one, side by side if both croupiers have one waiting there. Long
-  hands are cut short with a "+n", and cards under others show their suit by
-  their rank. Hovering or tapping any hand shows it all.
+* **Hands** passed on but not yet picked up are stacked on the edge they came
+  over (`edgeStack`): a column along an upright edge, a row along a slanted
+  one, with a notch pointing at the croupier that will take them, side by side
+  if the edge has hands both ways. A hand a croupier has finished with but
+  can't pass on is on that arrow of its own (`blockedStack`, dashed gold), and
+  one it holds is over its portrait (`HELD`). Long hands are cut short with a
+  "+n", and cards under others show their suit by their rank. Hovering or
+  tapping any hand shows it all.
 * **Moves**: in a step slow enough to see (`MOVE_MS`: 1× and stepping by hand)
   `findMoves` works out which cards a Riffle, Cut, Burn or War has just handed
   on, and `MOVES` gives their path. It only draws: the engine knows nothing
@@ -508,9 +508,13 @@ title, but `tools/ui-smoke.js` checks the title itself.
   them all). On the clear, `Board.sweep` flies the cards left to the desk, the
   editor (`celebrate`) stamps the floor, then the results open; a key or a
   press skips it, and reduced motion leaves it out.
-* **Rooms**: chapters 1-4 each have a background (`ROOMS` in
-  `src/ui/editor.js`, `.room-*` in `style.css`), made of still pictures, so
-  nothing behind the floor is ever painted again.
+* **The table and the room**: everything is seen from straight above. The
+  floor's hexes, empty or not, are one solid table top with a wooden rail
+  (`tablePath`), so nothing shows through it. Under it is the room's flooring,
+  a tile for each of chapters 1-4 (`ROOMS` in `src/ui/editor.js`, `.room-*` in
+  `style.css`, `assets/floor-*.svg`) and plain elsewhere, as the background of
+  `.board-wrap`; `applyView` moves and scales it with the table. Don't draw
+  anything side-on there.
 
 ## Save format (localStorage key `stacked-deck-v1`)
 

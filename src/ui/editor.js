@@ -169,7 +169,7 @@ export function openEditor(root, ctx, level) {
   // ---------- DOM skeleton ----------
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'board');
-  const board = new Board(svg, level);
+  const board = new Board(svg, level, { table: true });
   const elCount = h('span', { class: 'stat-v' });
   const palette = h('section', { class: 'panel palette' });
   const inspector = h('section', { class: 'panel inspector' });
