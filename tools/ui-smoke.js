@@ -379,8 +379,8 @@ try {
         draw({ from, t: 0 });
         if (sim.floor.paid.length) {
           const xy = (p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-          const floorStart = at(svg.querySelector('.hand.dropped .scard'));
-          const desk = at(svg.querySelector('.paid-now .scard'));
+          const floorStart = at(svg.querySelector('.scard.to-dropped'));
+          const desk = at(svg.querySelector('.scard.to-paid-now'));
           draw(null);
           const floorLanded = at(svg.querySelector('.hand.dropped .scard'));
           const shownCount = svg.querySelectorAll('.hand.dropped .scard').length;
@@ -389,7 +389,7 @@ try {
           sim.floor.step();
           sim.paidNow = null;
           draw({ from: from2, t: 0 });
-          const fading = [...svg.querySelectorAll('.l-cards > .scard.black')].map(at);
+          const fading = [...svg.querySelectorAll('.l-cards > .scard.black:not(.peekable)')].map(at);
           draw(null);
           const afterNext = svg.querySelectorAll('.hand.dropped .scard').length;
           out = { desk, paid: paid && xy(paid), dropped: dropped && xy(dropped), floorStart, floorLanded, shownCount, fading, afterNext };
@@ -2835,7 +2835,7 @@ try {
     await page.keyboard.press('Escape');
     for (let i = 0; i < 4; i++) await page.keyboard.press('.');
     const tag = await page.textContent('.l-cards .held-tag').catch(() => '');
-    const held = await page.locator('.l-cards .hand.hand-buffer .scard').count();
+    const held = await page.locator('.l-cards :is(.hand.hand-buffer .scard, .scard.hand-buffer)').count();
     check(/^held [1-4]\/4$/.test(tag) && held >= 1, `Hand croupier's held cards are drawn ("${tag}", ${held} cards)`);
     const sp = await page.locator('.l-cards .scard.spc').count();
     check(sp >= 2, `special cards drawn on the board (${sp})`);
@@ -4336,8 +4336,37 @@ try {
             for (const [v, y] of end) if (before.has(v) && Math.abs(before.get(v) - y) > 5) glide = { before: before.get(v), start: start.get(v), mid: mid2.get(v), end: y, drawn: drawn.some((d) => Math.abs(d - mid2.get(v)) < 0.02) };
           }
         }
+        // A step, or a step back, starts from just what was there: the same cards
+        // over the same others, and nothing yet under a "+n" or out from under it.
+        const jumps = [];
+        for (const fn of ['deal', 'sort', 'inshuffle']) {
+          const from = { at: [1, 0], kind: 'croupier', fn, out: fn === 'deal' ? { to: [1, 0, 0, 0, 0, 0, 5] } : { out: 0 } };
+          const cells = [from, pass([2, 0], 0)];
+          const board = new Board(svg, level), sim = new Sim({ cells: [...level.fixed, ...cells] }, Array.from({ length: 4 }, () => ['KS', '5D', '10C', '2H', '9S', '3D', 'JC']), () => true);
+          const draw = (anim) => { board.render({ cells, live: sim.round ? sim.floor : null, anim }); return over(); };
+          const over = () => {
+            const m = svg.getScreenCTM().inverse();
+            const cards = [...svg.querySelectorAll('.l-cards .scard')].filter((e) => e.getAttribute('opacity') !== '0.00').map((e) => { const q = m.multiply(e.getScreenCTM()); return { x: q.e, y: q.f, name: `${e.textContent}@${Math.round(q.e)},${Math.round(q.f)}` }; });
+            // (Not those right under another.)
+            const seen = cards.filter((a, i) => !cards.slice(i + 1).some((c) => Math.hypot(a.x - c.x, a.y - c.y) < 0.5));
+            return seen.flatMap((a, i) => seen.slice(i + 1).filter((c) => Math.abs(a.x - c.x) < 14 && Math.abs(a.y - c.y) < 19).map((c) => `${a.name} under ${c.name}`)).sort().join('; ');
+          };
+          const go = (step, way) => {
+            const was = draw(null);
+            if (was) piles++;
+            const start = board.positions, undone = step();
+            const first = draw({ from: start, t: 0, dur: 400, back: way === 'back' ? undone : undefined });
+            if (first !== was) jumps.push(`${fn} ${way} ${sim.round}: ${was} -> ${first}`);
+            draw(null);
+          };
+          sim.step();
+          let piles = 0;
+          for (let i = 0; i < 7; i++) go(() => sim.step(), 'on');
+          for (let i = 0; i < 6; i++) go(() => sim.back(), 'back');
+          if (piles < 5) jumps.push(`${fn}: too few piles to tell (${piles})`);
+        }
         svg.remove();
-        return { one, edge, both, cut, settled, glide };
+        return { one, edge, both, cut, settled, glide, jumps };
       });
       check(r.one === '130,0', `a hand passed on is on the edge between the two croupiers (${r.one})`);
       // (The passes' middles are at 87 and 173, the edge at 130.)
@@ -4345,6 +4374,7 @@ try {
       check(r.both?.[1].length === 2 && r.both[1][1] - r.both[1][0] >= 15 && r.both[1][0] < 130 && r.both[1][1] > 130, `an edge with hands both ways has them side by side (${JSON.stringify(r.both)})`);
       const gl = r.glide;
       check(gl && gl.start === gl.before && gl.drawn && Math.min(gl.before, gl.end) + 1 < gl.mid && gl.mid < Math.max(gl.before, gl.end) - 1, `a card's suit glides as another covers it (${JSON.stringify(gl)})`);
+      check(r.jumps.length === 0, `no card jumps over or under another as a step or a step back starts (${r.jumps.slice(0, 2).join(' / ').slice(0, 600)})`);
       check(r.cut === 4 && r.settled === 0, `a Cut's halves tilt as they part, and land straight (${r.cut} tilted, ${r.settled} after)`);
       // A real floor: its room, labels zoomed out, chips at the desk, the stamp.
       const lv = LEVELS.find((l) => l.id === 'velvet-rope');

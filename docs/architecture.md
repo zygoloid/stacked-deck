@@ -509,7 +509,10 @@ title, but `tools/ui-smoke.js` checks the title itself.
   can't pass on is on that arrow of its own (`blockedStack`, dashed gold), and
   one it holds is over its portrait (`HELD`). Long hands are cut short with a
   "+n", and cards under others show their suit by
-  their rank (`FACES`; it glides there as the card is covered). Hovering or
+  their rank (`FACES`; it glides there as the card is covered). While cards
+  move they are drawn in one list of their own, not hand by hand, and keep
+  the order they were in until they are clear of each other (`stackOrder`), so
+  that nothing jumps as a step starts. Hovering or
   tapping any hand shows it all.
 * **Moves**: in a step slow enough to see (`MOVE_MS`: 1× and stepping by hand)
   `findMoves` works out which cards a Riffle, Cut, Burn or War has just handed

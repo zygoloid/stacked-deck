@@ -1211,7 +1211,7 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
 .drop-badge text { font: 800 5.6px var(--sans); fill: var(--ink-2); }
 .peekable { cursor: zoom-in; }
 .peek-hit { fill: transparent; pointer-events: all; }
-.hand.paid-now.wrong .scard rect { stroke: var(--bad); stroke-width: 2; }
+:is(.hand.paid-now.wrong .scard, .scard.to-paid-now.wrong) rect { stroke: var(--bad); stroke-width: 2; }
 
 /* ---------- modals ---------- */
 .modal-back { position: fixed; inset: 0; background: rgba(0, 10, 5, 0.6); display: grid; place-items: center; z-index: 40; padding: 1.25rem; backdrop-filter: blur(0.125rem); }

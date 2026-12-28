@@ -157,6 +157,9 @@ function morphChildren(old, fresh) {
 function morph(old, fresh) {
   for (const a of [...old.attributes]) if (!fresh.hasAttribute(a.name)) old.removeAttribute(a.name);
   for (const a of fresh.attributes) if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+  // (A card's face is `drawn`: the same again, its children are the same.)
+  if (fresh.drawn !== undefined && old.drawn === fresh.drawn) return;
+  old.drawn = fresh.drawn;
   morphChildren(old, fresh);
 }
 
@@ -179,6 +182,7 @@ function cardSvg(c, x, house, y = 0, opacity = 1, { face: at = FACES.open, rot =
     class: `scard ${cardClass(c)}${house ? ' house' : ''}`, transform: `translate(${x.toFixed(1)},${y.toFixed(1)})${rot ? ` rotate(${rot.toFixed(1)},${CARD_W / 2},${CARD_H / 2})` : ''}`,
     opacity: opacity < 1 ? opacity.toFixed(2) : undefined,
   }, cardShadow(), s('rect', { width: CARD_W, height: CARD_H, rx: 2.2 }));
+  g.drawn = `${c} ${at}`;
   if (isSpecialCard(c)) {
     const f = SPECIAL_FACE[c];
     if (c === '$$') g.append(s('rect', { class: 'sp-band', x: 1.5, y: 1.5, width: CARD_W - 3, height: CARD_H - 3, rx: 1.4 }));
@@ -201,6 +205,69 @@ function cardSvg(c, x, house, y = 0, opacity = 1, { face: at = FACES.open, rot =
   g.append(s('text', { x: rx, y: ry, class: 'rank', style, textLength: narrow ? ten : undefined, lengthAdjust: narrow ? 'spacingAndGlyphs' : undefined }, rankText(c)),
     s('text', { x: sx, y: sy, class: 'suit', style, 'text-anchor': 'end' }, SUIT_GLYPH[c[1]]));
   return g;
+}
+
+// The card standing for the last `n` of a long hand, at (x, y).
+const moreCard = (n, x, y, opacity = 1) => s('g', { class: 'scard more', transform: `translate(${x.toFixed(1)},${y.toFixed(1)})`, opacity: opacity < 1 ? opacity.toFixed(2) : undefined },
+  cardShadow(), s('rect', { width: CARD_W, height: CARD_H, rx: 2.2 }),
+  s('text', { x: CARD_W / 2, y: 13, 'text-anchor': 'middle' }, `+${n}`));
+
+// A name for each card object, to tell it from others like it.
+const cardIds = new WeakMap();
+let lastCardId = 0;
+const cardId = (card) => {
+  if (!cardIds.has(card)) cardIds.set(card, `${++lastCardId}`);
+  return cardIds.get(card);
+};
+
+const cardsTouch = (a, b) => Math.abs(a.x - b.x) < CARD_W && Math.abs(a.y - b.y) < CARD_H;
+// The order to draw cards on the move in, back to front. `items` are in the
+// order they end up in: { id, x, y, hand, from: { x, y, z } | undefined, to: { x, y } }.
+// Cards on top of each other as they set off stay as they were (by z) until
+// they are clear of each other, which `apart` (kept through the step) records;
+// ones that never are, and end the other way round, change half way (`late`).
+// A pile's cards going to different hands stay as they were all the way.
+function stackOrder(items, apart, late) {
+  const below = items.map(() => []);
+  const byX = items.map((_, i) => i).sort((a, c) => items[a].x - items[c].x);
+  const pair = (a, c) => (a.id < c.id ? `${a.id}|${c.id}` : `${c.id}|${a.id}`);
+  // Pairs that set off together, and the pile each card was in.
+  if (!apart.pairs) {
+    const pile = apart.pile = new Map(items.map((it) => [it.id, it.id]));
+    apart.pairs = items.flatMap((a, i) => items.slice(i + 1).filter((c) => a.from && c.from && cardsTouch(a.from, c.from)).map((c) => [a.id, c.id]));
+    for (const [i, j] of apart.pairs) {
+      const x = pile.get(i), y = pile.get(j);
+      if (x !== y) for (const [k, v] of pile) if (v === y) pile.set(k, x);
+    }
+    apart.set = new Set(apart.pairs.map(([i, j]) => (i < j ? `${i}|${j}` : `${j}|${i}`)));
+  }
+  const asWas = (a, c) => {
+    if (!a.from || !c.from || a.from.z === c.from.z || (late && cardsTouch(a.to, c.to))) return false;
+    if (a.hand !== c.hand) return apart.pile.has(a.id) && apart.pile.get(a.id) === apart.pile.get(c.id);
+    return apart.set.has(pair(a, c)) && !apart.has(pair(a, c));
+  };
+  const at = new Map(items.map((it) => [it.id, it]));
+  for (const [i, j] of apart.pairs) {
+    const a = at.get(i), c = at.get(j);
+    if (a && c && !cardsTouch(a, c)) apart.add(pair(a, c));
+  }
+  byX.forEach((i, k) => {
+    for (let m = k + 1; m < byX.length && items[byX[m]].x - items[i].x < CARD_W; m++) {
+      const lo = Math.min(i, byX[m]), hi = Math.max(i, byX[m]), a = items[lo], c = items[hi];
+      if (!cardsTouch(a, c)) continue;
+      if (asWas(a, c) && a.from.z > c.from.z) below[lo].push(hi);
+      else below[hi].push(lo);
+    }
+  });
+  const out = [], seen = new Set();
+  const visit = (i) => {
+    if (seen.has(i)) return;
+    seen.add(i);
+    below[i].forEach(visit);
+    out.push(items[i]);
+  };
+  items.forEach((_, i) => visit(i));
+  return out;
 }
 
 // Every hand on a live cell: in its slots, waiting to be placed, or held.
@@ -257,6 +324,12 @@ const clamp01 = (u) => Math.max(0, Math.min(1, u));
 // the card's start and end, `c` the croupier's middle (less half a card).
 const via = (f, c, t, u, h = 0.45) => (u < h ? [lerp(f.x, c.x, ease(u / h)), lerp(f.y, c.y, ease(u / h))]
   : [lerp(c.x, t.x, ease((u - h) / (1 - h))), lerp(c.y, t.y, ease((u - h) / (1 - h)))]);
+// A hand whose cards change places goes card by card, so that they come apart
+// to pass each other rather than through each other.
+const restack = (f, t, c, u, { i, n }) => {
+  const e = ease(clamp01((u - 0.45 * (i / Math.max(1, n - 1))) / 0.55));
+  return [lerp(f.x, t.x, e), lerp(f.y, t.y, e)];
+};
 const MOVES = {
   // The halves part, tilted, and drop together card by card.
   riffle(f, t, c, u, { i, n }) {
@@ -769,7 +842,11 @@ export class Board {
     this.landing = new Map();
     this.peeks.length = this.staticPeeks;
     const items = [];
-    if (this.anim && live && !this.anim.back) this.anim.moves ??= this.findMoves(live, dropped);
+    // Cards on the move are drawn over all the hands' trays, in an order of
+    // their own (stackOrder), not hand by hand.
+    this.flying = this.anim && this.anim.t < 1 ? [] : null;
+    this.mores = new Set();
+    if (this.anim && live) this.anim.moves ??= this.findMoves(live, dropped);
     this.liveCells = live?.cells;
     if (live) {
       dropped.forEach((d, i) => items.push(this.droppedSvg(d, live, i)));
@@ -783,9 +860,25 @@ export class Board {
       const e = ease(this.anim.t), copied = this.anim.back?.copiedFrom;
       for (const [card, p] of this.anim.vanished) {
         const to = copied && this.landing.get(copied.get(card));
-        if (to) items.push(cardSvg(p.c, p.x + (to.x - p.x) * e, p.house, p.y + (to.y - p.y) * e, 1, { face: mixFace(p.face, to.face ?? FACES.open, e) }));
-        else items.push(cardSvg(p.c, p.x, p.house, p.y, (p.op ?? 1) * (1 - e), { face: p.face }));
+        const x = to ? p.x + (to.x - p.x) * e : p.x, y = to ? p.y + (to.y - p.y) * e : p.y;
+        this.flying.push({ id: cardId(card), card, x, y, from: p, to: to ?? p, el: cardSvg(p.c, x, p.house, y, to ? 1 : (p.op ?? 1) * (1 - e), { face: to ? mixFace(p.face, to.face ?? FACES.open, e) : p.face }) });
       }
+      // A "+n" whose cards are out from under it fades, going with the first.
+      const at = new Map(this.flying.map((f) => [f.card, f]));
+      for (const [card, p] of this.anim.from) {
+        const m = p.more;
+        if (!m || this.mores.has(m)) continue;
+        this.mores.add(m);
+        const f = at.get(card);
+        if (f) this.flying.push({ id: `o${f.id}`, x: f.x, y: f.y, from: m, to: f.to, el: moreCard(m.n, f.x, f.y, (p.op ?? 1) * (1 - e)) });
+      }
+      stackOrder(this.flying, this.anim.apart ??= new Set(), this.anim.t >= 0.5).forEach((f, z) => {
+        f.el.setAttribute('data-k', `c${f.id}`);
+        items.push(f.el);
+        const p = this.positions.get(f.card);
+        if (p) p.z = z;
+        if (f.more) f.more.z = z;
+      });
     }
     // Where a War's cards meet, a spark.
     const u = this.anim?.t ?? 1;
@@ -804,7 +897,8 @@ export class Board {
   }
 
   // Which cards a croupier with a move of its own (MOVES) has just handed on:
-  // a Map from card to { move, c: the croupier's middle, port, i, n }, with
+  // a Map from card to { move, c: the croupier's middle, port, i, n }, and
+  // which hands' cards change places (restack), with
   // where Wars were fought as its `sparks`. Only for steps slow enough to see.
   findMoves(live, dropped) {
     const moves = new Map(), wars = new Map();
@@ -812,6 +906,9 @@ export class Board {
     if (!(this.anim.dur >= MOVE_MS)) return moves;
     // (x, y: the middle of the edge it is to cross, or has.)
     const add = (from, side, hand, x, y) => {
+      const old = hand.map((v) => this.cameFrom(v));
+      if (old.some((p, i) => p && old.some((q, j) => q && j > i && p.z > q.z && cardsTouch(p, q)))) hand.forEach((v, i) => moves.set(v, { move: restack, i, n: hand.length }));
+      if (this.anim.back) return;
       if (from?.kind !== 'croupier') return;
       const move = MOVES[from.fn === 'inshuffle' || from.fn === 'outshuffle' ? 'riffle' : from.fn];
       if (!move) return;
@@ -834,6 +931,7 @@ export class Board {
       lc.slots.forEach((hand, d) => {
         if (hand) add(live.cells.get(hexKey([lc.q + DIRS[d][0], lc.r + DIRS[d][1]])), (d + 3) % 6, hand, x + unit(d)[0] * AP, y + unit(d)[1] * AP);
       });
+      if (lc.held) for (const hand of liveHands({ ...lc, slots: [], pending: [] })) add(null, null, hand);
       for (const [d, hand] of lc.pending) if (hand.length) add(lc, d, hand, x + unit(d)[0] * AP, y + unit(d)[1] * AP);
     }
     for (const { at, side, hand } of dropped) add(live.cells.get(hexKey(at)), side, hand, Infinity, 0);
@@ -1167,36 +1265,52 @@ export class Board {
       deco = s('rect', { class: 'hand-drop', x: -2.5, y: -2.5, width: w + 5, height: hh + 5, rx: 3.5 });
     }
     if (deco) g.append(deco);
-    const place = (i, k) => {
-      const ax = ox + x0 + cx(i), ay = oy + y0 + cy(i);
-      const fb = fallbackFrom ? { x: fallbackFrom.x - w / 2 + cx(i), y: fallbackFrom.y - hh / 2 + cy(i), op: 0 } : null;
+    // Draws one with its corner at (x, y): in the hand, or as a card on the move.
+    const [hx, hy] = this.flying ? [ox + x0, oy + y0] : [0, 0];
+    const put = (id, el, x, y, more = {}) => {
+      if (!this.flying) { g.append(el); return; }
+      el.setAttribute('class', `${el.getAttribute('class')} peekable to-${cls}`);
+      el.setAttribute('data-peek', g.getAttribute('data-peek'));
+      this.flying.push({ id, hand: g, x, y, ...more, el });
+    };
+    const place = (i) => {
+      const at = Math.min(i, shown);
+      const ax = ox + x0 + cx(at), ay = oy + y0 + cy(at);
+      const fb = fallbackFrom ? { x: fallbackFrom.x - w / 2 + cx(at), y: fallbackFrom.y - hh / 2 + cy(at), op: 0 } : null;
       const [dx, dy, op, rot = 0] = this.motion(hand[i], ax, ay, targetOp, fb);
-      // (One under the "+n" has no face showing.)
-      const to = i < shown ? faceAt(i) : undefined;
-      const face = to && (this.anim ? mixFace(this.cameFrom(hand[i])?.face, to, ease(Math.min(1, this.anim.t))) : to);
-      for (let j = i; j < i + k; j++) {
-        if (typeof hand[j] === 'object') {
-          this.positions.set(hand[j], { x: ax + dx, y: ay + dy, c: cards[j], house: house[j], op, face });
-          this.landing.set(hand[j], { x: ax, y: ay, face: to });
-        }
+      const to = i < shown ? faceAt(i) : FACES.open, from = this.cameFrom(hand[i]);
+      const face = this.anim ? mixFace(from?.face, to, ease(Math.min(1, this.anim.t))) : to;
+      if (typeof hand[i] === 'object') {
+        this.positions.set(hand[i], { x: ax + dx, y: ay + dy, c: cards[i], house: house[i], op, face, z: this.positions.size });
+        this.landing.set(hand[i], { x: ax, y: ay, face: to });
       }
-      return [dx, dy, op, rot, face];
+      return { dx, dy, op, rot, face, from, to: { x: ax, y: ay }, id: typeof hand[i] === 'object' ? cardId(hand[i]) : `${this.peeks.length}.${i}` };
     };
     // Whether the hand is arriving: its tray, plate or glow (and what the
     // cell draws with it, this.arriving) fades in as its cards move.
     this.arriving = 1;
-    for (let i = 0; i < shown; i++) {
-      const [dx, dy, op, rot, face] = place(i, 1);
+    let under = null;
+    for (let i = 0; i < cards.length; i++) {
+      const p = place(i), { dx, dy, op } = p;
       if (i === 0 && this.anim && this.anim.t < 1 && (Math.abs(dx) + Math.abs(dy) > 0.5 || op < targetOp - 0.01)) this.arriving = ease(this.anim.t);
-      g.append(cardSvg(cards[i], cx(i) + dx, house[i], cy(i) + dy, op, { face, rot }));
+      const at = Math.min(i, shown);
+      if (i >= shown) {
+        // Going under the "+n": seen until it is there, unless it was under one.
+        if (i === shown || (!under.from?.more && p.from?.more)) under = p;
+        if (!this.flying || !p.from || p.from.more) continue;
+      }
+      const X = hx + cx(at) + dx, Y = hy + cy(at) + dy;
+      put(p.id, cardSvg(cards[i], X, house[i], Y, op, { face: p.face, rot: p.rot }), X, Y, { card: hand[i], from: p.from, to: p.to });
     }
     if (deco && this.arriving < 1) deco.setAttribute('opacity', this.arriving.toFixed(2));
     if (collapsed) {
-      // The hidden cards travel with the "+n" card.
-      const [dx, dy, op] = place(shown, cards.length - shown);
-      g.append(s('g', { class: 'scard more', transform: `translate(${(cx(shown) + dx).toFixed(1)},${(cy(shown) + dy).toFixed(1)})`, opacity: op < 1 ? op.toFixed(2) : undefined },
-        cardShadow(), s('rect', { width: CARD_W, height: CARD_H, rx: 2.2 }),
-        s('text', { x: CARD_W / 2, y: 13, 'text-anchor': 'middle' }, `+${cards.length - shown}`)));
+      const { dx, dy, op, from } = under, n = cards.length - shown, was = from?.more;
+      if (was) this.mores.add(was);
+      const o = this.flying && from && !was ? op * ease(this.anim.t) : op;
+      const more = { n, x: ox + x0 + cx(shown) + dx, y: oy + y0 + cy(shown) + dy, z: this.positions.size - 0.5 };
+      if (o > 0.5) for (const v of hand.slice(shown)) if (typeof v === 'object') this.positions.get(v).more = more;
+      const X = hx + cx(shown) + dx, Y = hy + cy(shown) + dy;
+      put(`n${under.id}`, moreCard(n, X, Y, o), X, Y, { from: was, to: under.to, more });
     }
     if (dropped) {
       g.append(s('g', {
