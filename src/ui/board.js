@@ -160,11 +160,21 @@ function morph(old, fresh) {
   morphChildren(old, fresh);
 }
 
+// Where a card's rank and suit are: [rank x, y, suit's right edge, y, font size,
+// width of a 10]. On its own, or covered in part by the next card of its hand,
+// which leaves its left ('row') or top ('col') showing. A card on the move
+// between two of these has its rank and suit part of the way (mixFace).
+const FACES = {
+  open: [2, 8.6, CARD_W - 2, CARD_H - 2.2, 8.4, 8.4],
+  row: [1, 8.4, 5.2, 16.8, 7.6, 6.6],
+  col: [1, 7, CARD_W - 1.2, 6.9, 7.6, 6.6],
+};
+const mixFace = (a, b, u) => (!a || a === b || u >= 1 ? b : a.map((v, i) => v + (b[i] - v) * u));
+
 // One little card at (x, y). Special cards get a centred face and their own
 // colours (style.css: .scard.sp.joker.mono / .joker.colour / .ad.front / .ad.back).
-// `under`: covered in part by the next card of its hand, which leaves its left
-// ('row') or top ('col') showing: its suit goes there too. `rot`: in degrees.
-function cardSvg(c, x, house, y = 0, opacity = 1, { under = null, rot = 0 } = {}) {
+// `face`: where its rank and suit are (FACES). `rot`: in degrees.
+function cardSvg(c, x, house, y = 0, opacity = 1, { face: at = FACES.open, rot = 0 } = {}) {
   const g = s('g', {
     class: `scard ${cardClass(c)}${house ? ' house' : ''}`, transform: `translate(${x.toFixed(1)},${y.toFixed(1)})${rot ? ` rotate(${rot.toFixed(1)},${CARD_W / 2},${CARD_H / 2})` : ''}`,
     opacity: opacity < 1 ? opacity.toFixed(2) : undefined,
@@ -185,15 +195,11 @@ function cardSvg(c, x, house, y = 0, opacity = 1, { under = null, rot = 0 } = {}
     g.append(face);
     return g;
   }
-  if (under) {
-    const col = under === 'col', ten = rankText(c).length > 1;
-    g.append(s('text', { x: 1, y: col ? 7 : 8.4, class: 'rank under', textLength: ten ? 6.6 : undefined, lengthAdjust: ten ? 'spacingAndGlyphs' : undefined }, rankText(c)),
-      col ? s('text', { x: CARD_W - 1.2, y: 6.9, class: 'suit under', 'text-anchor': 'end' }, SUIT_GLYPH[c[1]])
-        : s('text', { x: 0.8, y: 16.8, class: 'suit under' }, SUIT_GLYPH[c[1]]));
-    return g;
-  }
-  g.append(s('text', { x: 2, y: 8.6, class: 'rank' }, rankText(c)),
-    s('text', { x: CARD_W - 2, y: CARD_H - 2.2, class: 'suit', 'text-anchor': 'end' }, SUIT_GLYPH[c[1]]));
+  const [rx, ry, sx, sy, size, ten] = at.map((v) => +v.toFixed(2));
+  const style = size === FACES.open[4] ? undefined : `font-size:${size}px`;
+  const narrow = rankText(c).length > 1 && at !== FACES.open;
+  g.append(s('text', { x: rx, y: ry, class: 'rank', style, textLength: narrow ? ten : undefined, lengthAdjust: narrow ? 'spacingAndGlyphs' : undefined }, rankText(c)),
+    s('text', { x: sx, y: sy, class: 'suit', style, 'text-anchor': 'end' }, SUIT_GLYPH[c[1]]));
   return g;
 }
 
@@ -777,8 +783,8 @@ export class Board {
       const e = ease(this.anim.t), copied = this.anim.back?.copiedFrom;
       for (const [card, p] of this.anim.vanished) {
         const to = copied && this.landing.get(copied.get(card));
-        if (to) items.push(cardSvg(p.c, p.x + (to.x - p.x) * e, p.house, p.y + (to.y - p.y) * e));
-        else items.push(cardSvg(p.c, p.x, p.house, p.y, (p.op ?? 1) * (1 - e)));
+        if (to) items.push(cardSvg(p.c, p.x + (to.x - p.x) * e, p.house, p.y + (to.y - p.y) * e, 1, { face: mixFace(p.face, to.face ?? FACES.open, e) }));
+        else items.push(cardSvg(p.c, p.x, p.house, p.y, (p.op ?? 1) * (1 - e), { face: p.face }));
       }
     }
     // Where a War's cards meet, a spark.
@@ -851,7 +857,7 @@ export class Board {
       cards.forEach((p, i) => {
         const u = clamp01((now - i * gap) / 360), e = u * u * (3 - 2 * u);
         if (u >= 1) return;
-        const el = cardSvg(p.c, lerp(p.x, p.to[0] - CARD_W / 2, e), p.house, lerp(p.y, p.to[1] - CARD_H / 2, e) - 22 * Math.sin(u * Math.PI));
+        const el = cardSvg(p.c, lerp(p.x, p.to[0] - CARD_W / 2, e), p.house, lerp(p.y, p.to[1] - CARD_H / 2, e) - 22 * Math.sin(u * Math.PI), 1, { face: mixFace(p.face, FACES.open, e) });
         el.setAttribute('data-k', `sweep${i}`);
         g.append(el);
       });
@@ -1112,8 +1118,7 @@ export class Board {
   motion(card, ax, ay, targetOp = 1, fallbackFrom = null) {
     const a = this.anim;
     if (!a || a.t >= 1) return [0, 0, targetOp];
-    const from = (card && typeof card === 'object'
-      ? a.from.get(card) ?? a.from.get(this.copiedFrom?.get(card)) : undefined) ?? fallbackFrom;
+    const from = this.cameFrom(card) ?? fallbackFrom;
     const e = ease(a.t);
     if (!from) return [0, 0, targetOp * e];
     const k = 1 - e, op0 = from.op ?? 1;
@@ -1121,6 +1126,11 @@ export class Board {
     const p = how?.move(from, { x: ax, y: ay }, how.c, a.t, how);
     if (p) return [p[0] - ax, p[1] - ay, op0 + (targetOp - op0) * e, p[2]];
     return [(from.x - ax) * k, (from.y - ay) * k, op0 + (targetOp - op0) * e];
+  }
+
+  // Where a card (or the one it is a copy of) was drawn before this step.
+  cameFrom(card) {
+    return card && typeof card === 'object' ? this.anim?.from.get(card) ?? this.anim?.from.get(this.copiedFrom?.get(card)) : undefined;
   }
 
   // A hand as little cards centred on (x, y) in a cell at `origin` (board
@@ -1136,7 +1146,7 @@ export class Board {
     const x0 = x - w / 2, y0 = y - hh / 2;
     const cx = (i) => (col ? 0 : i * step), cy = (i) => (col ? i * step : 0);
     // (A card under the next, its corner still showing: only when they are close.)
-    const under = (i) => (step < CARD_STEP && i < n - 1 ? (col ? 'col' : 'row') : null);
+    const faceAt = (i) => (step < CARD_STEP && i < n - 1 ? FACES[col ? 'col' : 'row'] : FACES.open);
     const collapsed = cards.length > shown;
     const dropped = cls.includes('dropped');
     // Every hand shows in full, in bigger cards, on hover or tap (a short one
@@ -1161,21 +1171,24 @@ export class Board {
       const ax = ox + x0 + cx(i), ay = oy + y0 + cy(i);
       const fb = fallbackFrom ? { x: fallbackFrom.x - w / 2 + cx(i), y: fallbackFrom.y - hh / 2 + cy(i), op: 0 } : null;
       const [dx, dy, op, rot = 0] = this.motion(hand[i], ax, ay, targetOp, fb);
+      // (One under the "+n" has no face showing.)
+      const to = i < shown ? faceAt(i) : undefined;
+      const face = to && (this.anim ? mixFace(this.cameFrom(hand[i])?.face, to, ease(Math.min(1, this.anim.t))) : to);
       for (let j = i; j < i + k; j++) {
         if (typeof hand[j] === 'object') {
-          this.positions.set(hand[j], { x: ax + dx, y: ay + dy, c: cards[j], house: house[j], op });
-          this.landing.set(hand[j], { x: ax, y: ay });
+          this.positions.set(hand[j], { x: ax + dx, y: ay + dy, c: cards[j], house: house[j], op, face });
+          this.landing.set(hand[j], { x: ax, y: ay, face: to });
         }
       }
-      return [dx, dy, op, rot];
+      return [dx, dy, op, rot, face];
     };
     // Whether the hand is arriving: its tray, plate or glow (and what the
     // cell draws with it, this.arriving) fades in as its cards move.
     this.arriving = 1;
     for (let i = 0; i < shown; i++) {
-      const [dx, dy, op, rot] = place(i, 1);
+      const [dx, dy, op, rot, face] = place(i, 1);
       if (i === 0 && this.anim && this.anim.t < 1 && (Math.abs(dx) + Math.abs(dy) > 0.5 || op < targetOp - 0.01)) this.arriving = ease(this.anim.t);
-      g.append(cardSvg(cards[i], cx(i) + dx, house[i], cy(i) + dy, op, { under: under(i), rot }));
+      g.append(cardSvg(cards[i], cx(i) + dx, house[i], cy(i) + dy, op, { face, rot }));
     }
     if (deco && this.arriving < 1) deco.setAttribute('opacity', this.arriving.toFixed(2));
     if (collapsed) {

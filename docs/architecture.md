@@ -508,7 +508,8 @@ title, but `tools/ui-smoke.js` checks the title itself.
   if the edge has hands both ways. A hand a croupier has finished with but
   can't pass on is on that arrow of its own (`blockedStack`, dashed gold), and
   one it holds is over its portrait (`HELD`). Long hands are cut short with a
-  "+n", and cards under others show their suit by their rank. Hovering or
+  "+n", and cards under others show their suit by
+  their rank (`FACES`; it glides there as the card is covered). Hovering or
   tapping any hand shows it all.
 * **Moves**: in a step slow enough to see (`MOVE_MS`: 1× and stepping by hand)
   `findMoves` works out which cards a Riffle, Cut, Burn or War has just handed

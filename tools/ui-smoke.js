@@ -4315,13 +4315,36 @@ try {
         const cut = run([{ at: [1, 0], kind: 'croupier', fn: 'cut', out: { top: 0, bottom: 1 } }], [['AS', '2S', '3S', '4S']], 6,
           ({ moving }) => moving && [...svg.querySelectorAll('.l-cards .scard')].filter((e) => /rotate/.test(e.getAttribute('transform'))).length || null);
         const settled = [...svg.querySelectorAll('.l-cards .scard')].filter((e) => /rotate/.test(e.getAttribute('transform'))).length;
+        // A card going under another in a gathered hand: its suit glides to where it shows.
+        const suitOf = (b) => [...b.positions].map(([v, p]) => [v, p.face?.[3]]);
+        let glide = null;
+        {
+          const cells = [{ at: [1, 0], kind: 'croupier', fn: 'gather', out: { out: 0 } }, pass([2, 0], 0)];
+          const board = new Board(svg, level), sim = new Sim({ cells: [...level.fixed, ...cells] }, [['AS'], ['2S']], () => true);
+          const draw = (anim) => board.render({ cells, live: sim.floor, anim });
+          draw(null);
+          for (let i = 0; i < 8 && !glide; i++) {
+            const from = board.positions, before = new Map(suitOf(board));
+            // (The second hand comes to its other side.)
+            const lc = sim.floor.cells.get('1,0');
+            if (lc.slots[3] && lc.held) { lc.slots[4] = lc.slots[3]; lc.slots[3] = null; }
+            sim.step();
+            const at = (t) => { draw({ from, t, dur: 400 }); return new Map(suitOf(board)); };
+            const start = at(0), mid2 = at(0.5), drawn = [...svg.querySelectorAll('.l-cards .suit')].map((e) => Number(e.getAttribute('y')));
+            draw(null);
+            const end = new Map(suitOf(board));
+            for (const [v, y] of end) if (before.has(v) && Math.abs(before.get(v) - y) > 5) glide = { before: before.get(v), start: start.get(v), mid: mid2.get(v), end: y, drawn: drawn.some((d) => Math.abs(d - mid2.get(v)) < 0.02) };
+          }
+        }
         svg.remove();
-        return { one, edge, both, cut, settled };
+        return { one, edge, both, cut, settled, glide };
       });
       check(r.one === '130,0', `a hand passed on is on the edge between the two croupiers (${r.one})`);
       // (The passes' middles are at 87 and 173, the edge at 130.)
       check(r.edge?.[0].length === 1 && r.edge[0][0] > 100 && r.edge[0][0] < 122 && r.edge[1][0] - r.edge[0][0] >= 18, `a blocked hand is on its own croupier's arrow, clear of the one passed on (${JSON.stringify(r.edge)})`);
       check(r.both?.[1].length === 2 && r.both[1][1] - r.both[1][0] >= 15 && r.both[1][0] < 130 && r.both[1][1] > 130, `an edge with hands both ways has them side by side (${JSON.stringify(r.both)})`);
+      const gl = r.glide;
+      check(gl && gl.start === gl.before && gl.drawn && Math.min(gl.before, gl.end) + 1 < gl.mid && gl.mid < Math.max(gl.before, gl.end) - 1, `a card's suit glides as another covers it (${JSON.stringify(gl)})`);
       check(r.cut === 4 && r.settled === 0, `a Cut's halves tilt as they part, and land straight (${r.cut} tilted, ${r.settled} after)`);
       // A real floor: its room, labels zoomed out, chips at the desk, the stamp.
       const lv = LEVELS.find((l) => l.id === 'velvet-rope');

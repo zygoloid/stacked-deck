@@ -1175,7 +1175,6 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
 .spark { fill: #ffd76a; }
 .scard .rank { font-size: 8.4px; }
 .scard .suit { font-size: 8.4px; }
-.scard .under { font-size: 7.6px; }
 .scard.red text { fill: var(--red); }
 .scard.black text { fill: #16181d; }
 .scard.house rect { fill: #efe2bd; stroke: #8a6420; stroke-dasharray: 2 1.4; }
