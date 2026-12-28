@@ -1031,23 +1031,31 @@ svg.arrow path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linec
 .ghost-t { background: var(--bad); color: #200; font-weight: 800; padding: 1px 0.375rem; border-radius: 0.375rem; font-size: 0.75rem; }
 
 /* Each suit's floors have a room of their own. */
-/* Everything is seen from above: flooring, and on it the table (.table-*). */
-.board-wrap { background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.4)), #0a2219; }
-.board-wrap.room-hearts, .board-wrap.room-diamonds, .board-wrap.room-clubs, .board-wrap.room-spades {
-  background-image: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.4)), var(--flooring);
-  background-position: 0 0, var(--floor-at, 0 0);
-  background-size: auto, calc(var(--tile) * var(--floor-u, 1px)) auto;
+/* The room, seen from above: old floorboards, a patterned carpet on them that
+   is the floor's hexes, and tables on that (board.js, roomPatterns). */
+.board-wrap {
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.45)), url(assets/floor-boards.svg) var(--floor-at, 0 0) / calc(320 * var(--floor-u, 1px)) auto #2c231b;
+  --cp-ground: #16342c; --cp-petal: #1f463a; --cp-bud: #54502f; --cp-ring: #57302f; --cp-binding: #6d5a2c; --cp-line: #4a2226;
 }
-.board-wrap.room-hearts { --flooring: url(assets/floor-boards.svg); --tile: 320; }
-.board-wrap.room-diamonds { --flooring: url(assets/floor-lozenges.svg); --tile: 60; }
-.board-wrap.room-clubs { --flooring: url(assets/floor-parquet.svg); --tile: 120; }
-.board-wrap.room-spades { --flooring: url(assets/floor-carpet.svg); --tile: 100; }
-.table-shadow, .table-rail, .table-lip, .table-top { pointer-events: none; stroke-linejoin: round; }
-.table-shadow { fill: none; stroke: rgba(0, 0, 0, 0.4); stroke-width: 20; }
-.table-rail { fill: none; stroke: #4a2814; stroke-width: 15; }
-.table-lip { fill: none; stroke: #8a5a2e; stroke-width: 7; }
+.board-wrap.room-dusty { --cp-ground: #2a3632; --cp-petal: #34433d; --cp-bud: #4b4a3a; --cp-ring: #4d3d3a; --cp-binding: #5a5138; --cp-line: #41302e; }
+.board-wrap.room-swept { --cp-ground: #1f342e; --cp-petal: #29443b; --cp-bud: #504d35; --cp-ring: #523633; --cp-binding: #645532; --cp-line: #46282a; }
+.board-wrap.room-red { --cp-ground: #4a141c; --cp-petal: #5a1c25; --cp-bud: #7a5a2c; --cp-ring: #6e3a2a; --cp-binding: #a8842f; --cp-line: #2e0b10; }
+.board-wrap.room-winter { --cp-ground: #1b2a42; --cp-petal: #253853; --cp-bud: #56627a; --cp-ring: #4a3a52; --cp-binding: #7a7f8c; --cp-line: #14203a; }
+.board-wrap.room-bare { background: radial-gradient(ellipse at center, #15110e, #0a0807); --cp-binding: #4a3a2a; --cp-line: #1a130d; }
+.cp-ground { fill: var(--cp-ground); }
+.cp-petal { fill: var(--cp-petal); }
+.cp-bud { fill: var(--cp-bud); }
+.cp-ring { fill: none; stroke: var(--cp-ring); stroke-width: 2; }
+.bd-ground, .bd-0 { fill: #33281e; }
+.bd-1 { fill: #2d231a; }
+.bd-gap { fill: none; stroke: #19130e; stroke-width: 1.6; }
+.carpet-shadow, .carpet-binding, .carpet-line, .carpet { fill: none; pointer-events: none; stroke-linejoin: round; }
+.carpet-shadow { stroke: rgba(0, 0, 0, 0.35); stroke-width: 19; }
+.carpet-binding { stroke: var(--cp-binding); stroke-width: 13; }
+.carpet-line { stroke: var(--cp-line); stroke-width: 8; }
 /* (Its stroke closes the hairlines between the hexes.) */
-.table-top { fill: #0d3a25; stroke: #0d3a25; stroke-width: 4; }
+.carpet { fill: url(#carpet); stroke: url(#carpet); stroke-width: 4; }
+.room-bare .carpet { fill: url(#boards); stroke: url(#boards); }
 /* The clear: the floor is stamped. */
 .floor-stamp {
   position: absolute; left: 50%; top: 50%; width: min(56%, 21rem); aspect-ratio: 120 / 52; background: url(assets/stamp-gold.svg) center / contain no-repeat; pointer-events: none; z-index: 6;
@@ -1060,31 +1068,29 @@ svg.arrow path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linec
 /* ---------- board SVG ---------- */
 .board text { font-family: var(--sans); pointer-events: none; }
 /* Quiet hexes: the cards, ports and labels are what to look at. */
-.hex.floor { fill: rgba(255, 255, 255, 0.03); stroke: rgba(212, 175, 55, 0.15); stroke-width: 1; }
+.hex.floor { fill: transparent; stroke: rgba(236, 214, 150, 0.17); stroke-width: 1; }
 svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
-.hex.table { fill: #10452c; stroke: rgba(212, 175, 55, 0.3); stroke-width: 1; }
 .hex.table-in { fill: none; stroke: none; }
-.cell.selected .hex.table { fill: #17553a; }
-.cell.bolted .hex.table { fill: #1d2a24; stroke: #9aa59f; stroke-width: 2.2; }
-.cell.bolted .bolt { fill: #6b756f; stroke: #c9d1cc; stroke-width: 0.8; }
+.table { stroke-width: 2.5; }
+.table-shadow { fill: rgba(0, 0, 0, 0.45); pointer-events: none; }
+.table.src { fill: #4c1521; stroke: var(--gold); }
+.table.desk { fill: #d9b44a; stroke: #fff1b8; }
+.cell.selected .table { stroke: #fff3c4; stroke-width: 3.4; }
+.foot rect { fill: #59635d; stroke: #1a1f1c; stroke-width: 0.8; }
+.foot .bolt { fill: #aab4ae; stroke: #2b322e; stroke-width: 0.8; }
 /* (Chips' and cards' shadows are drawn: see CARD_SHADOW in src/ui/board.js.) */
 .chip-shadow, .card-shadow { pointer-events: none; }
 .plate rect { stroke: rgba(255, 255, 255, 0.75); stroke-width: 0.9; }
 .chip-t { font-size: 9.4px; font-weight: 800; fill: #fff; letter-spacing: 0.02em; }
-/* Small on the screen: a plain disc, and a label half as big again across it. */
-.far-ring { display: none; fill: rgba(0, 0, 0, 0.12); stroke: rgba(255, 255, 255, 0.75); stroke-width: 1; }
-.far .far-ring { display: inline; }
+/* Small on the screen: a plain table, and a label half as big again on it. */
 .far .bust { display: none; }
 .far .plate > * { transform: translateY(0.5px) scale(1.25); }
 .shoe-deck { font-size: 7.5px; fill: var(--ink-2); font-weight: 700; }
-.hex.src { fill: #4c1521; stroke: var(--gold); stroke-width: 1.6; }
 .cardback { fill: #fdf8ec; stroke: rgba(0, 0, 0, 0.4); stroke-width: 0.6; }
 .cardback-inner { fill: #8c2234; stroke: none; }
 .src-count { font: 800 10px var(--sans); fill: #fff; }
-.fixed-label { font-size: 7px; font-weight: 800; letter-spacing: 0.14em; fill: var(--ink); }
+.fixed-label { font-size: 6.2px; font-weight: 800; letter-spacing: 0.08em; fill: var(--ink); }
 .fixed-label.dark { fill: #3a2a05; }
-.hex.desk { fill: #d9b44a; stroke: #fff1b8; stroke-width: 1.6; }
-.cell.source.bolted .bolt, .cell.payout.bolted .bolt { fill: #6b756f; stroke: #e8e0c8; stroke-width: 0.7; }
 .desk-tray { fill: rgba(122, 88, 16, 0.4); }
 .dc-side { stroke: #1d1404; stroke-width: 0.6; }
 .dc-top { stroke: #fff; stroke-width: 1.3; stroke-dasharray: 3.2 2; }
@@ -1098,7 +1104,7 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
 @keyframes alert { from { opacity: 1; } to { opacity: 0.2; } }
 
 /* Opening Night's 2-hex mahogany bar and the 1-hex floor safe set into [0, 0]. */
-.hex.bar-rest { fill: rgba(16, 10, 6, 0.24); stroke: rgba(212, 175, 55, 0.22); stroke-dasharray: 4 3; }
+.hex.bar-rest { fill: url(#boards); stroke: rgba(212, 175, 55, 0.22); stroke-dasharray: 4 3; }
 .bolt-mark { fill: rgba(0, 0, 0, 0.42); stroke: rgba(212, 175, 55, 0.28); stroke-width: 0.7; }
 .prop-bar { cursor: grab; }
 .prop-bar.bolted { cursor: default; }
@@ -1111,8 +1117,8 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
 .bar-glass { fill: rgba(20, 9, 4, 0.48); stroke: #e8cc7a; stroke-width: 1.1; }
 
 .prop-safe { cursor: pointer; }
-.hex.safe { fill: #192620; stroke: var(--gold); stroke-width: 1.6; }
-.prop-safe.selected .hex.safe { fill: #1f3028; }
+.hex.safe { fill: url(#boards); stroke: var(--gold); stroke-width: 1.6; }
+.prop-safe.selected .hex.safe { stroke-width: 3; }
 .safe-rim { fill: #2c332f; stroke: #9ea8a2; stroke-width: 1.3; }
 .safe-door { fill: #a47f2c; stroke: #edd182; stroke-width: 1.2; }
 .safe-tick { stroke: #2c1f05; stroke-width: 1.1; stroke-linecap: round; }
@@ -1505,9 +1511,9 @@ svg.board { -webkit-touch-callout: none; }
 }
 .box-select.armed { width: 0; height: 0; box-shadow: 0 0 0 0.375rem rgba(111, 183, 255, 0.35); border-radius: 50%; }
 .board .cell.lifted { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.55)); }
-.board .cell.lifted .hex.table, .board .cell.lifted .hex.src, .board .cell.lifted .hex.desk { stroke: #6fb7ff; stroke-width: 2.4; stroke-dasharray: 6 3; }
-.board .cell.lifted.bad .hex.table { fill: rgba(140, 38, 50, 0.85); stroke: var(--bad); }
-.board .cell.lifted.covers .hex.table, .board .cell.lifted.covers .hex.src, .board .cell.lifted.covers .hex.desk { stroke: #f0a63a; }
+.board .cell.lifted .table { stroke: #6fb7ff; stroke-width: 2.4; stroke-dasharray: 6 3; }
+.board .cell.lifted.bad .table { fill: rgba(140, 38, 50, 0.85); stroke: var(--bad); }
+.board .cell.lifted.covers .table { stroke: #f0a63a; }
 .cover-tag rect { fill: #f0a63a; stroke: rgba(0, 0, 0, 0.5); stroke-width: 0.6; }
 .cover-tag text { font-size: 7px; font-weight: 800; fill: #2a1a02; }
 .lift-bar, .sel-bar {
@@ -1675,7 +1681,7 @@ svg.board { -webkit-touch-callout: none; }
 .perf-switch { display: flex; align-items: center; gap: 0.25rem; cursor: pointer; }
 .perf-shared-layer .board-wrap { will-change: auto; }
 .perf-no-fade svg.board [opacity] { opacity: 1 !important; }
-.perf-no-card-shadow .card-shadow, .perf-no-chip-shadow .chip-shadow { display: none; }
+.perf-no-card-shadow .card-shadow, .perf-no-chip-shadow :is(.chip-shadow, .table-shadow) { display: none; }
 .perf-no-dash svg.board * { stroke-dasharray: none !important; }
 .perf-no-trays :is(.hand-tray, .hand-glow, .hand-plate, .hand-drop, .tray-notch, .held-badge, .drop-badge) { display: none; }
 .perf-no-card-text .l-cards text { display: none; }

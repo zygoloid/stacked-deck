@@ -52,8 +52,7 @@ const EXTRA = {
 function bustHtml(fn, look, prop) {
   const [skin, hair, style, extra, art, hands] = CAST[fn] ?? CAST.pass;
   const [lx, ly] = look;
-  return `<circle r="16.2" fill="#fff" fill-opacity=".1"/>
-<path d="M-13.9,8.3C-11.5,5.6 -8,5 -4,4L4,4C8,5 11.5,5.6 13.9,8.3A16.2,16.2 0 0 1 -13.9,8.3Z" fill="#f7f1e2"/>
+  return `<path d="M-13.9,8.3C-11.5,5.6 -8,5 -4,4L4,4C8,5 11.5,5.6 13.9,8.3A16.2,16.2 0 0 1 -13.9,8.3Z" fill="#f7f1e2"/>
 <path d="M-8.5,13.79C-8.3,9 -7,6.6 -4.6,4.8L0,13 4.6,4.8C7,6.6 8.3,9 8.5,13.79A16.2,16.2 0 0 1 -8.5,13.79Z" fill="#1b1a22"/>
 <path d="M-2.4,0H2.4V4.6Q0,7 -2.4,4.6Z" fill="${skin}"/><path d="M-2.4,2Q0,4.2 2.4,2V3.4Q0,5.4 -2.4,3.4Z" fill="#000" fill-opacity=".18"/>
 <g transform="translate(${(lx * 0.8).toFixed(2)},${(ly * 0.5).toFixed(2)})">
@@ -63,7 +62,7 @@ ${HAIR[style](hair)}
 ${extra === 'beard' ? '' : '<path d="M-1.6,-.6Q0,.5 1.6,-.6" stroke="#7a3a2a" stroke-width=".7" fill="none" stroke-linecap="round"/>'}${extra ? EXTRA[extra](hair) : ''}
 </g>
 <path d="M0,5.6 -3.2,3.8V7.4ZM0,5.6 3.2,3.8V7.4Z" fill="#c0293f"/>
-<circle r="16.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".9"/>${prop ? `<g transform="translate(0,-2.6)">${art}${hands.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${skin}" stroke="#3a2416" stroke-width=".4"/>`).join('')}</g>` : ''}`;
+${prop ? `<g transform="translate(0,-2.6)">${art}${hands.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${skin}" stroke="#3a2416" stroke-width=".4"/>`).join('')}</g>` : ''}`;
 }
 
 // The bust for a cell, as an SVG group. Each drawing is parsed once and then
@@ -93,5 +92,6 @@ const plateWidth = (label) => Math.max(23, [...label].reduce((w, ch) => w + (ch 
 // The portrait on its own, for a panel: what they hold too, and the plate.
 export function portrait(cell, cls = '') {
   return s('svg', { class: `portrait ${cls}`.trim(), viewBox: '-19 -19 38 40', 'aria-hidden': 'true' },
-    s('circle', { r: 17, fill: infoFor(cell)?.family ?? '#555' }), bust(cell, { prop: true }), plate(cell, 14.5));
+    s('circle', { r: 17, fill: infoFor(cell)?.family ?? '#555' }), s('circle', { r: 16.2, fill: '#fff', 'fill-opacity': 0.1 }), bust(cell, { prop: true }),
+    s('circle', { r: 16.6, fill: 'none', stroke: '#fff', 'stroke-opacity': 0.7, 'stroke-width': 0.9 }), plate(cell, 14.5));
 }

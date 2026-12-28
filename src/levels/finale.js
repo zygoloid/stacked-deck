@@ -110,6 +110,7 @@ export const LEVELS = [
   },
   {
     id: 'red-carpet',
+    room: 'red',
     title: 'Red Carpet',
     difficulty: 7,
     story: [

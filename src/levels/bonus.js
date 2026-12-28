@@ -1326,6 +1326,7 @@ export const LEVELS = [
   },
   {
     id: 'dumbwaiter',
+    room: 'bare',
     unlockAfter: ['one-deck', 'red-carpet', 'deja-vu'],
     title: 'Dumbwaiter',
     difficulty: 6,

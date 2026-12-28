@@ -22,7 +22,7 @@ const SWITCHES = [
   ['sharedLayer', 'Board area not on its own layer', 'perf-shared-layer', 'As before: no will-change on the board area, so the browser puts it in whatever layer the page\'s layout leads to'],
   ['noFade', 'No fading', 'perf-no-fade', 'Cards, trays and badges that fade in or out are drawn solid'],
   ['noCardShadow', 'No card shadows', 'perf-no-card-shadow', null],
-  ['noChipShadow', 'No chip shadows', 'perf-no-chip-shadow', null],
+  ['noChipShadow', 'No table shadows', 'perf-no-chip-shadow', null],
   ['noDash', 'No dashed lines', 'perf-no-dash', 'Chip rings, house cards, waiting hands: solid lines'],
   ['noTrays', 'No trays or badges', 'perf-no-trays', 'The trays, plates, glows and badges drawn with hands'],
   ['noCardText', 'No card text', 'perf-no-card-text', 'Cards without their ranks and suits'],

@@ -6,7 +6,7 @@ build step: plain ES modules served as static files.
 ```
 index.html, style.css      page shell
 assets/                    the fonts (and their licences), the PAID stamp, the story
-                           drawings and the pieces of the rooms (all SVG)
+                           drawings and the floorboards (all SVG)
 src/cards.js               cards, deck order, hand predicates, PRNG
 src/engine.js              floor simulator (Floor, runTest, FUNCTIONS)
 src/score.js               machines: engine spec, scoring, validation, canonical
@@ -232,6 +232,7 @@ whenever a rule changes; the level select shows it.
   note: 'Be generous.',         // the Owner's note, if the story quotes one: the exact words between
                                 //   its double quotes, shown there as a slip typed in violet (optional)
   brief: 'Pay out every card.', // one-line goal, always visible
+  room: 'bare',                 // where it is played, if not the usual room: 'bare' boards, 'red' carpet (optional)
   handSize: 1,                  // or [min, max] for hands of mixed sizes
   decks: 1,                     // a hand may hold the same card up to this many times (default 1)
   floor: [[q, r], ...],         // hexes where the player may place croupiers
@@ -493,12 +494,14 @@ title, but `tools/ui-smoke.js` checks the title itself.
 
 ## The floor's look (`src/ui/board.js`, `src/ui/faces.js`)
 
-* **Croupiers** are a portrait in a disc of their family's colour over a name
-  plate with their short label; their eyes (and a chevron) turn to the side
-  they face. When the floor is drawn at less than `FAR` px a unit (a small
-  screen, or zoomed out) the svg has the class `far`, and the portraits give
-  way to plain discs with a bigger label. `Board.watchSize` keeps that up to
-  date; portraits are parsed once and copied.
+* **Tables**: each player, desk and croupier has a round table (`table`),
+  smaller than its hex so that there is floor between them, and the hexes are
+  places on the floor, not tables. A croupier's is in its family's colour, with
+  its portrait and a name plate; its eyes (and a chevron) turn to the side it
+  faces. When the floor is drawn at less than `FAR` px a unit (a small screen,
+  or zoomed out) the svg has the class `far`, and the portraits give way to
+  bigger labels. `Board.watchSize` keeps that up to date; portraits are parsed
+  once and copied. A table that can't be moved has bolted steel feet (`feet`).
 * **Hands** passed on but not yet picked up are stacked on the edge they came
   over (`edgeStack`): a column along an upright edge, a row along a slanted
   one, with a notch pointing at the croupier that will take them, side by side
@@ -515,13 +518,14 @@ title, but `tools/ui-smoke.js` checks the title itself.
   them all). On the clear, `Board.sweep` flies the cards left to the desk, the
   editor (`celebrate`) stamps the floor, then the results open; a key or a
   press skips it, and reduced motion leaves it out.
-* **The table and the room**: everything is seen from straight above. The
-  floor's hexes, empty or not, are one solid table top with a wooden rail
-  (`tablePath`), so nothing shows through it. Under it is the room's flooring,
-  a tile for each of chapters 1-4 (`ROOMS` in `src/ui/editor.js`, `.room-*` in
-  `style.css`, `assets/floor-*.svg`) and plain elsewhere, as the background of
-  `.board-wrap`; `applyView` moves and scales it with the table. Don't draw
-  anything side-on there.
+* **The room**: everything is seen from straight above. The floor's hexes are
+  a carpet (`carpetPath`, filled with `roomPatterns`), one figure to a hex, on
+  the floorboards that are the background of `.board-wrap`; `applyView` moves
+  and scales those with it. `roomOf` in `src/ui/editor.js` picks the room's
+  class (`.room-*` in `style.css`, which has the colours) from the chapter, or
+  from the level's `room` if it is somewhere else: docs/story.md, "The room".
+  Don't draw anything side-on there. The title screen and credits draw
+  machines without a room.
 
 ## Save format (localStorage key `stacked-deck-v1`)
 

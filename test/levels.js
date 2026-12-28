@@ -99,6 +99,7 @@ async function checkOneLevel(level, bonusSpecialsMap) {
   checkL(/^[a-z0-9-]+$/.test(level.id), 'id is lowercase-kebab');
   for (const f of ['title', 'brief']) checkL(typeof level[f] === 'string' && level[f].length, `has ${f}`);
   checkL(Array.isArray(level.story) && level.story.length >= 1 && level.story.length <= 3, 'story has 1-3 paragraphs');
+  if (level.room !== undefined) checkL(['bare', 'red'].includes(level.room), 'room is one that style.css has (.room-*)');
   if (level.note !== undefined) checkL(level.story.some((p) => p.includes(`"${level.note}"`)), 'the note is quoted in the story');
   const [minSize, maxSize] = [].concat(level.handSize, level.handSize).slice(0, 2);
   checkL(Number.isInteger(minSize) && Number.isInteger(maxSize) && minSize >= 1 && minSize <= maxSize, 'handSize');

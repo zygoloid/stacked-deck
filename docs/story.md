@@ -54,6 +54,24 @@ Tone: dry, warm, and understated. Each floor's story is one to three short
 paragraphs that set the scene, advance the plot, and introduce any new
 croupier or special card. It never explains how to solve the floor.
 
+## The room
+
+One room, from `Opening Night` to `Déjà Vu`: the back room of a corner parlour
+shut for thirty winters. What the stories say of it, which the floor is drawn
+to match (docs/architecture.md, "The floor's look"):
+
+* old floorboards, which creak by the bar, with the brass floor safe set into
+  them under it;
+* a loud patterned carpet on them, where dropped cards go. It isn't red: the
+  red one is what both families roll out in `Red Carpet`. It is dusty in
+  Chapter 1, cleaner in Chapter 2 and as it once was from Chapter 3;
+* tables with room to walk between them, bolted down until `High Card` and
+  wherever a floor says so.
+
+Elsewhere: the upstairs office (`Dumbwaiter`) and the service corridor (`Next
+Door`) have bare boards, and the Advent floors are played at The Winterfeldt
+Grand, which has a blue carpet. Give a level set somewhere else a `room`.
+
 ## Cast
 
 * **You (gender-open second person)**: blacklisted dealer who grew up far

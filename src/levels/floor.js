@@ -217,6 +217,7 @@ export const LEVELS = [
   },
   {
     id: 'next-door',
+    room: 'bare',
     card: '9H',
     title: 'Next Door',
     difficulty: 4,

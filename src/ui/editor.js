@@ -28,8 +28,10 @@ import { perfMeter } from './perf.js';
 import { scatterPlot, solutionList, scoreText, parMark } from './scatter.js';
 import { createCoach } from './coach.js';
 
-// The look of the room round the felt, by campaign chapter (style.css, .room-*).
-const ROOMS = { 1: 'hearts', 2: 'diamonds', 3: 'clubs', 4: 'spades' };
+// The room (style.css, .room-*). It is the same back room all along (docs/story.md,
+// "The room"): its carpet dusty when it opens, cleaner once there are takings,
+// and as it once was from chapter 3 on. A level played elsewhere says so (`room`).
+const roomOf = (level) => level.room ?? (isAdvent(level) ? 'winter' : { 1: 'dusty', 2: 'swept' }[level.chapter] ?? 'house');
 
 // The instructions say "click" where there is a mouse, "tap" on a touch-only screen.
 const hasMouse = () => !!window.matchMedia?.('(any-pointer: fine)').matches;
@@ -169,7 +171,7 @@ export function openEditor(root, ctx, level) {
   // ---------- DOM skeleton ----------
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'board');
-  const board = new Board(svg, level, { table: true });
+  const board = new Board(svg, level, { room: true });
   const elCount = h('span', { class: 'stat-v' });
   const palette = h('section', { class: 'panel palette' });
   const inspector = h('section', { class: 'panel inspector' });
@@ -224,7 +226,7 @@ export function openEditor(root, ctx, level) {
       solBtn,
       h('button', { class: 'btn ghost', onclick: () => ctx.go(`#/level/${level.id}/story`), title: 'Read the story again' }, 'Story'),
       h('button', { class: 'btn ghost', onclick: () => ctx.help(), title: 'Help (?)' }, '? Help')),
-    h('main', { class: 'stage' }, coach.el, h('div', { class: `board-wrap${ROOMS[level.chapter] ? ` room-${ROOMS[level.chapter]}` : ''}` }, svg, toast, peek, radial, picker, boxSel, liftBar, selBar,
+    h('main', { class: 'stage' }, coach.el, h('div', { class: `board-wrap room-${roomOf(level)}` }, svg, toast, peek, radial, picker, boxSel, liftBar, selBar,
       h('div', { class: 'history' }, undoBtn, redoBtn),
       h('div', { class: 'zoom' },
         h('button', { title: 'Zoom in (+)', 'aria-label': 'Zoom in', onmousedown: keepFocus, onclick: () => zoomCenter(1 / 1.25) }, '+'),

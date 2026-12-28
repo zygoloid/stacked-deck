@@ -26,7 +26,7 @@
 // The look of it: hands passed on are on the edge they came over (side by
 // side when it has two), blocked ones on their croupier's arrow, a croupier's cards acting out its move, big
 // labels in place of portraits zoomed out, chips piling up at the desk, the
-// PAID stamp on the clear, each suit's room, the Owner's notes as slips
+// PAID stamp on the clear, the room's carpet and the tables on it, the Owner's notes as slips
 // where the story quotes them, and the fonts and pictures loading.
 // --all also solves every bonus floor that has a reference solution.
 import { spawn, execSync } from 'node:child_process';
@@ -3153,11 +3153,11 @@ try {
     await dp.waitForFunction(() => document.querySelectorAll('.perf-row').length === 2, null, { timeout: 5000 }).catch(() => {});
     const rows = await dp.locator('.perf-row').allInnerTexts();
     check(rows.length === 2 && /^1→0: \d+ frames/.test(rows[0]) && /^0→1: \d+ frames/.test(rows[1]), `the frame meter records a step and a step back (${JSON.stringify(rows)})`);
-    const shadow = dp.locator('.perf-switch', { hasText: 'No chip shadows' }).locator('input');
+    const shadow = dp.locator('.perf-switch', { hasText: 'No table shadows' }).locator('input');
     await shadow.check();
-    const hidden = await dp.locator('svg.board .chip-shadow').first().evaluate((e) => getComputedStyle(e).display === 'none');
+    const hidden = await dp.locator('svg.board .table-shadow').first().evaluate((e) => getComputedStyle(e).display === 'none');
     await shadow.uncheck();
-    check(hidden && await dp.locator('svg.board .chip-shadow').first().evaluate((e) => getComputedStyle(e).display !== 'none'), 'a frame meter switch leaves the chip shadows out, and back in');
+    check(hidden && await dp.locator('svg.board .table-shadow').first().evaluate((e) => getComputedStyle(e).display !== 'none'), 'a frame meter switch leaves the table shadows out, and back in');
     await dp.click('.perf-meter > summary');
     // Outside the live site, a solution scored on a floor that has changed
     // since (here: one saved with no record of its floor) is re-scored on
@@ -4330,14 +4330,15 @@ try {
       await page.goto(`${base}?unlockall#/level/${lv.id}`);
       await page.reload();
       await page.waitForSelector('svg.board');
-      check(await page.locator('.board-wrap.room-spades').count() === 1, 'a spades floor is in the spades room');
       const flooring = await page.evaluate(async () => {
-        const wrap = document.querySelector('.board-wrap'), m = document.querySelector('svg.board').getScreenCTM(), r = wrap.getBoundingClientRect();
+        const wrap = document.querySelector('.board-wrap.room-house'), m = document.querySelector('svg.board').getScreenCTM(), r = wrap.getBoundingClientRect();
         const [x, y] = wrap.style.getPropertyValue('--floor-at').split(' ').map(parseFloat);
         const url = getComputedStyle(wrap).backgroundImage.match(/url\("([^"]*)"\)/)?.[1];
-        return { loads: !!url && (await fetch(url)).ok, off: Math.hypot(m.e - r.x - x, m.f - r.y - y), top: getComputedStyle(document.querySelector('.table-top')).fill };
+        return { loads: !!url && (await fetch(url)).ok, off: Math.hypot(m.e - r.x - x, m.f - r.y - y), carpet: getComputedStyle(document.querySelector('.carpet')).fill, ground: getComputedStyle(document.querySelector('#carpet .cp-ground')).fill };
       });
-      check(flooring.loads && flooring.off < 2 && flooring.top.startsWith('rgb('), `the table is solid, and the flooring keeps its place under it (${JSON.stringify(flooring)})`);
+      check(flooring.loads && flooring.off < 2 && flooring.carpet.includes('#carpet') && flooring.ground === 'rgb(22, 52, 44)', `the hexes are the house carpet, and the floorboards keep their place under it (${JSON.stringify(flooring)})`);
+      const tables = await page.evaluate(() => [...document.querySelectorAll('.l-body .cell')].map((c) => [c.querySelectorAll('circle.table').length, c.querySelector('.table').getBoundingClientRect().width / document.querySelector('.hex.floor').getBoundingClientRect().width]));
+      check(tables.length > 5 && tables.every(([n, w]) => n === 1 && w < 0.85), 'everyone has one table, with floor round it');
       const drawn = () => page.evaluate(() => {
         const vis = (q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).display !== 'none'; };
         return { far: document.querySelector('svg.board').classList.contains('far'), bust: vis('.cell .bust'), label: vis('.cell .chip-t') };
@@ -4354,6 +4355,10 @@ try {
       check(await page.locator('.floor-stamp').count() === 1 && await page.locator('.modal.results').count() === 0, 'clearing a floor stamps it PAID first');
       await page.keyboard.press('ArrowDown');
       check(await page.locator('.modal.results').count() === 1 && await page.locator('.floor-stamp').count() === 0, 'a key goes straight to the results, and the stamp is gone');
+      for (const [id, room] of [['first-night', 'dusty'], ['high-card', 'swept'], ['red-carpet', 'red'], ['dumbwaiter', 'bare'], ['advent-weathervane', 'winter']]) {
+        await page.goto(`${base}?unlockall#/level/${id}`);
+        check(await page.waitForSelector(`.board-wrap.room-${room}`, { timeout: 3000 }).then(() => true, () => false), `${id} is played on the ${room} floor`);
+      }
       // The Owner's notes, where the stories quote them.
       const noted = [...LEVELS, ...FLOOR_LEVELS].filter((l) => l.note);
       const wrong = [];

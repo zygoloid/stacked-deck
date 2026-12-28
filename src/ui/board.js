@@ -11,7 +11,8 @@ import { bust, plate } from './faces.js';
 
 export const R = 50;                       // hex circumradius
 const AP = R * Math.sqrt(3) / 2;           // apothem
-const CHIP = 17;                           // chip radius
+const CHIP = 17;                           // a portrait's radius
+const TABLE = 32;                          // a table's: smaller than its hex, so there is floor between them
 const DROP_OPACITY = 0.72;                 // cards resting on the floor for one turn
 const rad = (d) => (d * Math.PI) / 3;      // side d -> angle (clockwise from east)
 const unit = (d) => [Math.cos(rad(d)), Math.sin(rad(d))];
@@ -279,9 +280,39 @@ const MOVES = {
   },
 };
 
+// What a room's floor is made of, for style.css (.carpet, .room-*), which has
+// the colours: the house carpet, with one figure to a hex, and bare boards.
+function roomPatterns() {
+  const w = 2 * AP, h = 3 * R;
+  const each = (at, html) => at.map(([x, y]) => `<g transform="translate(${x.toFixed(2)},${y})">${html}</g>`).join('');
+  const petals = Array.from({ length: 6 }, (_, i) => `<path transform="rotate(${i * 60})" d="M0,-5C5.5,-10 5.5,-17 0,-23C-5.5,-17 -5.5,-10 0,-5Z"/>`).join('');
+  const buds = Array.from({ length: 6 }, (_, i) => `<circle cx="${(19 * Math.cos(rad(i))).toFixed(1)}" cy="${(19 * Math.sin(rad(i))).toFixed(1)}" r="1.7"/>`).join('');
+  const hexes = [[0, 0], [w, 0], [0, h], [w, h], [AP, h / 2]];
+  const corners = [[0, R], [AP, R / 2], [w, R], [0, 2 * R], [AP, 2.5 * R], [w, 2 * R]];
+  const plank = R * 0.6;
+  return [
+    s('pattern', { id: 'carpet', width: w.toFixed(3), height: h, patternUnits: 'userSpaceOnUse', html:
+      `<rect class="cp-ground" width="${w.toFixed(2)}" height="${h}"/>${each(hexes, `<g class="cp-petal">${petals}</g><g class="cp-bud">${buds}<circle r="3"/></g>`)}${each(corners, '<circle class="cp-ring" r="6"/><circle class="cp-bud" r="1.8"/>')}` }),
+    s('pattern', { id: 'boards', width: 6 * R, height: 4 * plank, patternUnits: 'userSpaceOnUse', html:
+      `<rect class="bd-ground" width="${6 * R}" height="${4 * plank}"/>${[70, 215, 130, 270].map((x, i) => `<rect class="bd-${i % 2}" y="${i * plank}" width="${6 * R}" height="${plank}"/><path class="bd-gap" d="M0,${i * plank}H${6 * R}M${x},${i * plank}v${plank}"/>`).join('')}` }),
+  ];
+}
+const mix = (hex, to, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + parseInt(to.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
+const longHex = (c) => (c.length === 4 ? `#${[...c.slice(1)].map((x) => x + x).join('')}` : c);
+// A table, seen from above: its shadow, and its top in `cls`'s colours, or its
+// croupier's.
+function table(cls, family) {
+  const c = family && longHex(family);
+  return [s('circle', { class: 'table-shadow', cy: 3.5, r: TABLE + 2 }),
+    s('circle', { class: `table ${cls}`, r: TABLE, fill: c && mix(c, '#000000', 0.12), stroke: c && mix(c, '#ffffff', 0.38) })];
+}
+// What holds a table that can't be moved: a bolted steel foot at each corner of its hex.
+const feet = () => Array.from({ length: 6 }, (_, i) => s('g', { class: 'foot', transform: `rotate(${i * 60 + 30})` },
+  s('rect', { x: TABLE - 3, y: -4, width: 14, height: 8, rx: 2.5 }), s('circle', { class: 'bolt', cx: TABLE + 6.5, r: 2.1 })));
+
 export class Board {
-  // `table`: draw the floor as a table standing in a room (the editor's).
-  constructor(svg, level, { table = false } = {}) {
+  // `room`: draw the floor of the room the tables stand in (the editor's).
+  constructor(svg, level, { room = false } = {}) {
     this.svg = svg;
     this.level = level;
     const hexes = [...level.floor, ...level.fixed.map((c) => c.at)];
@@ -291,8 +322,8 @@ export class Board {
       x: Math.min(...xs) - AP - pad, y: Math.min(...ys) - R - pad,
       w: Math.max(...xs) - Math.min(...xs) + 2 * (AP + pad), h: Math.max(...ys) - Math.min(...ys) + 2 * (R + pad),
     };
-    // The table: every hex as one solid top, with a rail round it.
-    this.tablePath = table && hexes.map((h) => {
+    // The carpet: every hex as one shape, with a binding round it.
+    this.carpetPath = room && hexes.map((h) => {
       const [x, y] = center(h);
       return `M${HEX.split(' ').map((p) => p.split(',').map(Number)).map(([a, b]) => `${(x + a).toFixed(1)},${(y + b).toFixed(1)}`).join('L')}Z`;
     }).join('');
@@ -331,7 +362,7 @@ export class Board {
     if (this.px?.width) {
       const k = Math.min(this.px.width / v.w, this.px.height / v.h);
       this.svg.classList.toggle('far', k < FAR);
-      // The room's flooring (style.css, .room-*) moves and scales with the table.
+      // The floorboards (style.css, .board-wrap) move and scale with the carpet.
       const room = this.svg.closest('.board-wrap');
       room?.style.setProperty('--floor-u', `${k.toFixed(4)}px`);
       room?.style.setProperty('--floor-at', `${((this.px.width - v.w * k) / 2 - v.x * k).toFixed(1)}px ${((this.px.height - v.h * k) / 2 - v.y * k).toFixed(1)}px`);
@@ -435,11 +466,10 @@ export class Board {
     this.nextGone = new Map();
     this.nextBack = new Map();
     const gFloor = s('g', { class: 'l-floor' }), gBody = s('g', { class: 'l-body' });
-    if (this.tablePath) gFloor.append(
-      s('path', { class: 'table-shadow', d: this.tablePath, transform: 'translate(0,5)' }),
-      s('path', { class: 'table-rail', d: this.tablePath }),
-      s('path', { class: 'table-lip', d: this.tablePath }),
-      s('path', { class: 'table-top', d: this.tablePath }));
+    if (this.carpetPath) {
+      svg.querySelector('defs').append(...roomPatterns());
+      for (const cls of ['carpet-shadow', 'carpet-binding', 'carpet-line', 'carpet']) gFloor.append(s('path', { class: cls, d: this.carpetPath }));
+    }
     const gArrow = s('g', { class: 'l-arrows' }), gCards = s('g', { class: 'l-cards' }), gOver = s('g', { class: 'l-over' });
     // A picked-up group floats over everything on the floor, ports and all.
     const gLift = s('g', { class: 'l-lift' });
@@ -838,32 +868,32 @@ export class Board {
     const moveHint = !this.moves ? '. Bolted to the floor here: it can\'t be moved.'
       : this.level.stayInRoom ? '. Drag to move it within its room.' : '. Drag to move it.';
     if (cell.kind === 'source') {
-      g.append(s('polygon', { class: 'hex src', points: HEX }),
+      if (!this.moves) { g.classList.add('bolted'); g.append(...feet()); }
+      g.append(...table('src'),
         s('rect', { class: 'cardback', x: -11, y: -22, width: 22, height: 30, rx: 3 }),
         s('rect', { class: 'cardback-inner', x: -8, y: -19, width: 16, height: 24, rx: 2 }),
-        s('text', { class: 'fixed-label', y: 22, 'text-anchor': 'middle' }, cell.seat === undefined ? 'PLAYER' : `PLAYER ${'ABCDEF'[cell.seat]}`));
+        s('text', { class: 'fixed-label', y: 20, 'text-anchor': 'middle' }, cell.seat === undefined ? 'PLAYER' : `PLAYER ${'ABCDEF'[cell.seat]}`));
       // Hands still to come: a lone player's, or a seated player's own.
       const seated = cell.seat !== undefined;
       const left = this.handsLeft(cell, live);
       if (left !== null) g.append(s('text', { class: 'src-count', y: -3, 'text-anchor': 'middle' }, String(left)));
-      this.fixedBolts(g);
       g.append(s('title', {}, (seated ? `Player ${'ABCDEF'[cell.seat]}: hands out their own test hands (marked ${'ABCDEF'[cell.seat]} in the list)` : 'Card player: hands out the test hands')
         + moveHint));
       return g;
     }
     if (cell.kind === 'payout') {
-      g.append(s('polygon', { class: 'hex desk', points: HEX }));
+      if (!this.moves) { g.classList.add('bolted'); g.append(...feet()); }
+      g.append(...table('desk'));
       const paid = this.paidHere(cell, live);
       g.append(s('ellipse', { class: 'desk-tray', cy: 5, rx: 29, ry: 14 }));
       if (paid) g.append(...this.deskChips(paid, performance.now() - (this.deskDrop.get(hexKey(cell.at)) ?? -Infinity)));
       else g.append(s('text', { class: 'desk-sign', y: 11, 'text-anchor': 'middle' }, '$'));
-      g.append(s('text', { class: 'fixed-label dark', y: 26, 'text-anchor': 'middle' }, cell.desk === undefined ? 'CHIP DESK' : `DESK ${DESK_NAMES[cell.desk]}`));
+      g.append(s('text', { class: 'fixed-label dark', y: 23, 'text-anchor': 'middle' }, cell.desk === undefined ? 'CHIP DESK' : `DESK ${DESK_NAMES[cell.desk]}`));
       // Hands paid at this desk.
       if (paid) {
         g.append(s('circle', { class: 'paid-badge', cx: 24, cy: -22, r: 10 }),
           s('text', { class: 'paid-badge-t', x: 24, y: -18.5, 'text-anchor': 'middle' }, String(paid)));
       }
-      this.fixedBolts(g);
       g.append(s('title', {}, (cell.desk === undefined ? 'Chip desk: hands that reach it are paid out'
         : `Chip desk ${DESK_NAMES[cell.desk]}: hands that reach it are paid out here (marked → ${DESK_NAMES[cell.desk]} in the expected payouts)`)
         + moveHint));
@@ -871,26 +901,16 @@ export class Board {
     }
     const info = infoFor(cell) ?? { family: '#555', name: cell.fn };
     // A shoe or croupier the floor bolts down (part of the level's fixed
-    // cells): drawn on a darker table with a bolt in each corner.
+    // cells): drawn with its table's feet bolted down.
     const bolted = this.level.fixed.includes(cell);
     if (bolted) g.classList.add('bolted');
-    // The table and chip (a group of their own, for a bolted one's tooltip).
+    // The table and croupier (a group of their own, for a bolted one's tooltip).
     const face = s('g', {});
     g.append(face);
-    face.append(s('polygon', { class: 'hex table', points: HEX }),
-      s('polygon', { class: 'hex table-in', points: HEX_IN }));
-    if (bolted) {
-      for (let i = 0; i < 6; i++) {
-        const a = rad(i) - Math.PI / 6;
-        face.append(s('circle', { class: 'bolt', cx: ((R - 9) * Math.cos(a)).toFixed(2), cy: ((R - 9) * Math.sin(a)).toFixed(2), r: 2.2 }));
-      }
-    }
-    face.append(s('circle', { class: 'chip-shadow', cy: -1, r: CHIP_SHADOW_R, fill: 'url(#chip-shadow)' }),
-      s('g', { class: 'chip', transform: 'translate(0,-3)' },
-        s('circle', { r: CHIP, fill: info.family }),
-        // (Far off, only the disc and the label are drawn: style.css.)
-        s('circle', { class: 'far-ring', r: CHIP - 1.2 }),
-        bust(cell, { side: cell.kind === 'croupier' ? this.facing(cell, live) : null })),
+    if (bolted) face.append(...feet());
+    face.append(...table('of-croupier', info.family),
+      // (Far off, only the table and the label are drawn: style.css.)
+      s('g', { class: 'chip', transform: 'translate(0,-5.5) scale(1.2)' }, bust(cell, { side: cell.kind === 'croupier' ? this.facing(cell, live) : null })),
       plate(cell));
     if (cell.kind === 'croupier') {
       // A small chevron showing which side the croupier faces (it looks there
@@ -903,12 +923,12 @@ export class Board {
     if (cell.kind === 'shoe') {
       const deck = cell.deck ?? [];
       const prev = deck.length ? deck.slice(0, 3).map(cardText).join(' ') + (deck.length > 3 ? ' …' : '') : 'empty';
-      const label = s('text', { class: 'shoe-deck', y: CHIP + 11, 'text-anchor': 'middle' }, prev + (cell.once ? ' ¹' : ''));
+      const label = s('text', { class: 'shoe-deck', y: CHIP + 7.5, 'text-anchor': 'middle' }, prev + (cell.once ? ' ¹' : ''));
       if (deck.length) {
         // The whole deck on hover or tap (an invisible hit area: text ignores the pointer).
         const w = [...label.textContent].length * 4.2 + 6;
         g.append(s('g', { class: 'peekable', 'data-peek': this.peek({ cards: deck, title: `Shoe deck (${cardCount(deck.length)}, top first)` }) },
-          s('rect', { class: 'peek-hit', x: -w / 2, y: CHIP + 4, width: w, height: 9 }), label));
+          s('rect', { class: 'peek-hit', x: -w / 2, y: CHIP + 1, width: w, height: 9 }), label));
       } else g.append(label);
     }
     // A placed croupier is explained by its panel when selected, so it has
@@ -933,17 +953,6 @@ export class Board {
         s('ellipse', { class: 'dc-top', cx: x, cy: y, rx: 9, ry: 3.8, fill: DESK_CHIPS[c] })));
     }
     return out;
-  }
-
-  // On a floor whose players and desks can't be moved: a bolt in each
-  // corner of their hexes, as on a bolted croupier's table.
-  fixedBolts(g) {
-    if (this.moves) return;
-    g.classList.add('bolted');
-    for (let i = 0; i < 6; i++) {
-      const a = rad(i) - Math.PI / 6;
-      g.append(s('circle', { class: 'bolt', cx: ((R - 7) * Math.cos(a)).toFixed(2), cy: ((R - 7) * Math.sin(a)).toFixed(2), r: 2 }));
-    }
   }
 
   // An arrow, pill or input mark `el` that a click would take away (`gone`)
