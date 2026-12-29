@@ -7,9 +7,9 @@ import { listField } from './listfield.js';
 import { stepper } from './stepper.js';
 import { formatList, SIDE_TEXT } from './listtext.js';
 import { Board, R, center, axialRound } from './board.js';
-import { portrait } from './faces.js';
+import { portrait, token } from './faces.js';
 import {
-  CROUPIERS, PORT_STYLE, SIDE_NAMES, infoFor, newCell, portsOf, getPort, setPort, isRequired, chipLabel, sampleCell,
+  CROUPIERS, PORT_STYLE, SIDE_NAMES, infoFor, newCell, portsOf, getPort, setPort, isRequired, sampleCell,
   paletteTools, riffleFns, rotateCell, rotateAt, mirrorCell, mirrorAt, flipCell, flipAt,
 } from './croupiers.js';
 import { floorBadge } from './floors.js';
@@ -1197,7 +1197,7 @@ export function openEditor(root, ctx, level) {
             }
           },
         },
-        h('span', { class: 'pal-chip', style: { background: info.family } }, h('span', {}, chipLabel(sample))),
+        token(sample),
         h('span', { class: 'pal-name' }, info.name),
         i < 9 ? h('kbd', {}, String(i + 1)) : null);
       }).filter(Boolean)),
@@ -1303,7 +1303,7 @@ export function openEditor(root, ctx, level) {
       const moved = barAt[0] !== 0 || barAt[1] !== 0 || barDir !== 0;
       inspector.replaceChildren(
         h('div', { class: 'insp-head' },
-          h('span', { class: 'pal-chip big', style: { background: '#6a351d' } }, h('span', {}, 'BAR')),
+          token(null, { cls: 'big', text: 'BAR', family: '#6a351d' }),
           h('div', {}, h('h3', {}, 'Mahogany bar'), h('div', { class: 'insp-at' }, `hex ${h0[0]}, ${h0[1]} – ${h1[0]}, ${h1[1]}`)),
           h('button', { class: 'btn small', title: 'Deselect (Esc)', onclick: () => dropSelection() }, 'Done')),
         h('p', { class: 'insp-desc' }, 'Heavy mahogany counter across the middle of the floor. With its bolts out, drag it onto other floor hexes to move it aside.'),
@@ -1318,7 +1318,7 @@ export function openEditor(root, ctx, level) {
     if (selectedProp === 'safe') {
       inspector.replaceChildren(
         h('div', { class: 'insp-head' },
-          h('span', { class: 'pal-chip big', style: { background: '#8a6420' } }, h('span', {}, 'SAFE')),
+          token(null, { cls: 'big', text: 'SAFE', family: '#8a6420' }),
           h('div', {}, h('h3', {}, 'Floor safe'), h('div', { class: 'insp-at' }, 'hex 0, 0')),
           h('button', { class: 'btn small', title: 'Deselect (Esc)', onclick: () => dropSelection() }, 'Done')),
         h('p', { class: 'insp-desc' }, safeOpen
@@ -1341,7 +1341,7 @@ export function openEditor(root, ctx, level) {
           const info = CROUPIERS[name];
           if (!info) return null;
           return h('div', { class: 'roster-row', 'data-tool': name },
-            h('span', { class: 'pal-chip', style: { background: info.family } }, h('span', {}, chipLabel(paletteSample(name)))),
+            token(paletteSample(name)),
             h('div', {},
               h('div', { class: 'roster-head' }, h('b', {}, info.name), h('span', { class: 'port-list' }, portsOf(sampleCell(name)).map(portTag))),
               h('div', { class: 'roster-desc' }, info.desc)));
@@ -1383,7 +1383,7 @@ export function openEditor(root, ctx, level) {
     const parts = [
       h('div', { class: 'insp-head' },
         c.kind === 'croupier' || c.kind === 'shoe' ? portrait(c)
-          : h('span', { class: 'pal-chip big', style: { background: info.family } }, h('span', {}, chipLabel(c))),
+          : token(c, { cls: 'big' }),
         h('div', {}, h('h3', {}, info.name), h('div', { class: 'insp-at' }, template ? `${Tap()} an empty hex to place` : `hex ${c.at[0]}, ${c.at[1]}`)),
         template
           ? h('button', { class: 'btn small', title: 'Stop placing (Esc)', onclick: () => setTool(null) }, 'Done')
@@ -1952,7 +1952,7 @@ export function openEditor(root, ctx, level) {
         : null;
       ghost.className = 'drag-ghost';
       ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
-      ghost.replaceChildren(h('span', { class: 'pal-chip', style: { background: '#6a351d' } }, h('span', {}, 'BAR')));
+      ghost.replaceChildren(token(null, { text: 'BAR', family: '#6a351d' }));
       renderBoard();
       return;
     }
@@ -1970,13 +1970,11 @@ export function openEditor(root, ctx, level) {
     drag.overSide = overBoard && loc && loc.dist > 0.45 ? loc.side : undefined;
     drag.overPalette = overPalette;
     const name = drag.kind === 'new' ? drag.tool : (cellAt(drag.key)?.kind === 'shoe' ? 'shoe' : cellAt(drag.key)?.fn);
-    const info = drag.kind === 'new' ? CROUPIERS[name] : infoFor(cellAt(drag.key) ?? {});
     // (A player or desk dropped on the palette isn't removed.)
     const trash = overPalette && drag.kind === 'move' && !isMover(cellAt(drag.key));
     ghost.className = `drag-ghost${trash ? ' trash' : ''}`;
     ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
-    ghost.replaceChildren(h('span', { class: 'pal-chip', style: { background: info?.family } },
-      h('span', {}, drag.kind === 'new' ? chipLabel(paletteSample(name)) : chipLabel(cellAt(drag.key)))),
+    ghost.replaceChildren(token(drag.kind === 'new' ? paletteSample(name) : cellAt(drag.key)),
     ...(trash ? [h('span', { class: 'ghost-t' }, 'remove')] : []));
     renderBoard();
   }
@@ -2222,7 +2220,7 @@ export function openEditor(root, ctx, level) {
           class: 'picker-item', 'data-tool': name, role: 'menuitem', 'aria-label': info.name,
           onclick: () => { if (pickerArmed && performance.now() >= noPickUntil) pickPlace(name); },
         },
-        h('span', { class: 'pal-chip', style: { background: info.family } }, h('span', {}, chipLabel(paletteSample(name)))),
+        token(paletteSample(name)),
         h('span', { class: 'picker-name' }, info.name),
         i < 9 ? h('kbd', {}, String(i + 1)) : null);
         // What it does: on a long press (letting go doesn't place it), or with a mouse over it.

@@ -1148,7 +1148,7 @@ try {
   for (const [id, want] of [['beat-the-dealer', 'WAR·H'], ['new-rules', 'WAR·T'], ['hot-streak', 'WAR']]) {
     await page.goto(`${base}?unlockall#/level/${id}`);
     await page.waitForSelector('svg.board');
-    const label = (await page.textContent('.pal-item[data-tool="war"] .pal-chip')).trim();
+    const label = (await page.textContent('.pal-item[data-tool="war"] .token')).trim();
     check(label === want, `${id}: palette War chip reads ${label}`);
   }
 
@@ -2411,11 +2411,11 @@ try {
     await page.goto(`${base}?unlockall#/level/${lv.id}`);
     await page.waitForSelector('svg.board');
     check(await page.locator('.pal-item').count() === 16 &&
-      (await page.textContent('.pal-item[data-tool="riffle"] .pal-chip')).trim() === 'RIFF',
+      (await page.textContent('.pal-item[data-tool="riffle"] .token')).trim() === 'RIFF',
     'full palette has 16 croupiers with Riffle showing RIFF until picked');
     await page.click('.pal-item[data-tool="riffle"]');
     await page.click('.inspector [data-param="shuffle"] button:nth-child(2)');
-    check((await page.textContent('.pal-item[data-tool="riffle"] .pal-chip')).trim() === 'IN', 'setting Riffle to In before placing shows IN on the palette chip');
+    check((await page.textContent('.pal-item[data-tool="riffle"] .token')).trim() === 'IN', 'setting Riffle to In before placing shows IN on the palette chip');
     const at = lv.floor.find((x) => !lv.fixed.some((c) => c.at.join() === x.join()));
     await clickHex(at);
     const cellsFor = () => page.evaluate((id) => JSON.parse(localStorage.getItem('stacked-deck-v1')).levels[id].cells, lv.id);
@@ -2425,7 +2425,7 @@ try {
     await page.keyboard.press('Delete');
     await page.click('.pal-item[data-tool="hand"]');
     await page.click('.inspector [data-param="n"] button:nth-child(3)');
-    check((await page.textContent('.pal-item[data-tool="hand"] .pal-chip')).trim() === 'HND3', 'setting n before placing a Hand shows on the palette chip');
+    check((await page.textContent('.pal-item[data-tool="hand"] .token')).trim() === 'HND3', 'setting n before placing a Hand shows on the palette chip');
     await clickHex(at);
     const hc = (await cellsFor()).find((c) => c.fn === 'hand');
     check(hc?.n === 3, `the Hand is placed with n = 3 (${JSON.stringify(hc)})`);
@@ -4407,12 +4407,12 @@ try {
       check(tables.length > 5 && tables.every(([n, w]) => n === 1 && w < 0.85), 'everyone has one table, with floor round it');
       const drawn = () => page.evaluate(() => {
         const vis = (q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).display !== 'none'; };
-        return { far: document.querySelector('svg.board').classList.contains('far'), bust: vis('.cell .bust'), label: vis('.cell .chip-t') };
+        return { far: document.querySelector('svg.board').classList.contains('far'), bust: vis('.cell .bust'), simple: vis('.cell .far-bust'), label: vis('.cell .chip-t') };
       });
       const near = await drawn();
       for (let i = 0; i < 4; i++) await page.click('.zoom button[aria-label="Zoom out"]');
       const far = await drawn();
-      check(!near.far && near.bust && near.label && far.far && !far.bust && far.label, `zoomed out, the portraits give way to bigger labels (${JSON.stringify([near, far])})`);
+      check(!near.far && near.bust && !near.simple && near.label && far.far && !far.bust && far.simple && far.label, `zoomed out, the portraits give way to simpler ones and bigger labels (${JSON.stringify([near, far])})`);
       await page.click('.zoom button[aria-label="Fit the floor"]');
       for (let i = 0; i < 40 && !(await page.locator('.floor-stamp, .modal.results').count()) && !(await page.locator('.sim-status.good').count()); i++) await page.keyboard.press('.');
       const chips = await page.evaluate(() => [document.querySelectorAll('.cell.payout .deskchip').length, Number(document.querySelector('.cell.payout .paid-badge-t')?.textContent)]);

@@ -1,6 +1,7 @@
-// The croupiers' portraits: a head and shoulders in a disc of the croupier's
-// family colour, one person for each kind. Used on the floor (board.js), in
-// the inspector and in the help panel. Everything is drawn inside the disc
+// The croupiers' portraits: a head and shoulders at a round table in the
+// croupier's family colour, one person for each kind. Used on the floor
+// (board.js), in the inspector and the help panel (portrait), and in the
+// palette, the picker and other lists (token). Everything is drawn inside the disc
 // (radius 17, centred on 0,0) without clipping or filters, which are slow to
 // paint on a floor full of croupiers.
 import { s } from './dom.js';
@@ -80,6 +81,40 @@ export function bust(cell, { side = null, prop = false } = {}) {
   return g.cloneNode(true);
 }
 
+// The same person drawn simply, to be told by their hair, hat or beard when
+// the floor is drawn small (board.js, .far): no eyes, no hands.
+export function farBust(cell) {
+  const fn = toolOf(cell), key = `${fn}|far`;
+  if (!drawn.has(key)) {
+    const [skin, hair, style, extra] = CAST[fn] ?? CAST.pass;
+    drawn.set(key, s('g', { class: 'far-bust', transform: 'translate(0,-6.5) scale(1.5)', html:
+      `<path d="M-13.5,9.5C-12,5.4 -8,4.6 -4,3.6H4C8,4.6 12,5.4 13.5,9.5Z" fill="#f7f1e2"/><path d="M-3,1H3V4.4L0,6.6 -3,4.4Z" fill="${skin}"/>
+<ellipse cy="-4.6" rx="5.7" ry="6.4" fill="${skin}"/>${HAIR[style](hair)}${['visor', 'beard', 'moustache'].includes(extra) ? EXTRA[extra](hair) : ''}` }));
+  }
+  return drawn.get(key).cloneNode(true);
+}
+
+// A croupier's table top, in its family's colour.
+const longHex = (c) => (c.length === 4 ? `#${[...c.slice(1)].map((x) => x + x).join('')}` : c);
+const mix = (hex, to, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + parseInt(to.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
+export function tableColours(family) {
+  const c = longHex(family);
+  return { fill: mix(c, '#000000', 0.12), stroke: mix(c, '#ffffff', 0.38) };
+}
+
+// A little copy of what stands on the floor, for a list, a button or a drag:
+// a croupier at their table, a player's or a desk, or (`text`, `family`) a
+// plain round table with a word on it.
+export function token(cell, { cls = '', text = null, family = infoFor(cell ?? {})?.family ?? '#555' } = {}) {
+  const top = (attrs) => s('circle', { r: 32, 'stroke-width': 2.8, ...attrs });
+  const word = (t, y, fill, size) => s('text', { class: 'token-t', y, fill, 'font-size': size, 'text-anchor': 'middle' }, t);
+  return s('svg', { class: `token ${cls}`.trim(), viewBox: '-34 -34 68 68', 'aria-hidden': 'true' },
+    ...(text !== null ? [top(tableColours(family)), word(text, 6, '#fff', 17)]
+      : cell.kind === 'source' ? [top({ class: 'table src' }), s('rect', { x: -10, y: -23, width: 20, height: 27, rx: 3, fill: '#8c1d33', stroke: '#fdf8ec', 'stroke-width': 3 }), word(chipLabel(cell), 19, '#fdf8ec', 13)]
+        : cell.kind === 'payout' ? [top({ class: 'table desk' }), word('$', 2, '#3d2b06', 25), word(chipLabel(cell), 19, '#3d2b06', 13)]
+          : [top(tableColours(family)), s('g', { transform: 'translate(0,-7) scale(1.35)' }, bust(cell)), s('g', { class: 'token-plate' }, plate(cell, 0))]));
+}
+
 // A croupier's name plate: its short label on its family's colour.
 export function plate(cell, y = 10.6) {
   const label = chipLabel(cell), w = plateWidth(label);
@@ -89,9 +124,9 @@ export function plate(cell, y = 10.6) {
 }
 const plateWidth = (label) => Math.max(23, [...label].reduce((w, ch) => w + (ch === '·' ? 3 : ch === 'I' || ch === '1' ? 4.4 : ch === 'W' || ch === 'M' ? 8.4 : 6.5), 7));
 
-// The portrait on its own, for a panel: what they hold too, and the plate.
+// The portrait on its own, for a panel: the table close to, what they hold
+// too, and the plate.
 export function portrait(cell, cls = '') {
   return s('svg', { class: `portrait ${cls}`.trim(), viewBox: '-19 -19 38 40', 'aria-hidden': 'true' },
-    s('circle', { r: 17, fill: infoFor(cell)?.family ?? '#555' }), s('circle', { r: 16.2, fill: '#fff', 'fill-opacity': 0.1 }), bust(cell, { prop: true }),
-    s('circle', { r: 16.6, fill: 'none', stroke: '#fff', 'stroke-opacity': 0.7, 'stroke-width': 0.9 }), plate(cell, 14.5));
+    s('circle', { r: 17.2, ...tableColours(infoFor(cell)?.family ?? '#555'), 'stroke-width': 1.4 }), bust(cell, { prop: true }), plate(cell, 14.5));
 }

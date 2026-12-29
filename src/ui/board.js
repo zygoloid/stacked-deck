@@ -7,7 +7,7 @@ import { hexKey } from './model.js';
 import { DIRS } from '../engine.js';
 import { fixedOf, isMover, desksMove, buildable, moverFloor, addDir } from '../score.js';
 import { DESK_NAMES } from './sim.js';
-import { bust, plate } from './faces.js';
+import { bust, farBust, plate, tableColours } from './faces.js';
 
 export const R = 50;                       // hex circumradius
 const AP = R * Math.sqrt(3) / 2;           // apothem
@@ -89,7 +89,8 @@ export function dealLabel(positions, maxW = Infinity) {
 
 const CARD_W = 15, CARD_H = 20, CARD_STEP = 11, MAX_SHOWN = 6;
 // Zoomed out so far that a hex is drawn at less than FAR px a unit, the
-// croupiers' portraits give way to bigger labels (style.css, .board.far).
+// croupiers' portraits give way to simpler ones and bigger labels (style.css,
+// .board.far).
 const FAR = 0.86;
 const MOVE_MS = 250;   // croupiers' moves are acted out only in steps at least this long
 const DESK_CHIPS = ['#b3243a', '#22709a', '#2f8f57', '#16181d'];
@@ -376,14 +377,11 @@ function roomPatterns() {
       `<rect class="bd-ground" width="${6 * R}" height="${4 * plank}"/>${[70, 215, 130, 270].map((x, i) => `<rect class="bd-${i % 2}" y="${i * plank}" width="${6 * R}" height="${plank}"/><path class="bd-gap" d="M0,${i * plank}H${6 * R}M${x},${i * plank}v${plank}"/>`).join('')}` }),
   ];
 }
-const mix = (hex, to, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + parseInt(to.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
-const longHex = (c) => (c.length === 4 ? `#${[...c.slice(1)].map((x) => x + x).join('')}` : c);
 // A table, seen from above: its shadow, and its top in `cls`'s colours, or its
 // croupier's.
 function table(cls, family) {
-  const c = family && longHex(family);
   return [s('circle', { class: 'table-shadow', cy: 3.5, r: TABLE + 2 }),
-    s('circle', { class: `table ${cls}`, r: TABLE, fill: c && mix(c, '#000000', 0.12), stroke: c && mix(c, '#ffffff', 0.38) })];
+    s('circle', { class: `table ${cls}`, r: TABLE, ...(family ? tableColours(family) : {}) })];
 }
 // What holds a table that can't be moved: a bolted steel foot at each corner of its hex.
 const feet = () => Array.from({ length: 6 }, (_, i) => s('g', { class: 'foot', transform: `rotate(${i * 60 + 30})` },
@@ -1013,9 +1011,9 @@ export class Board {
     g.append(face);
     if (bolted) face.append(...feet());
     face.append(...table('of-croupier', info.family),
-      // (Far off, only the table and the label are drawn: style.css.)
+      // (Far off, a simpler figure and a bigger label: style.css.)
       s('g', { class: 'chip', transform: 'translate(0,-5.5) scale(1.2)' }, bust(cell, { side: cell.kind === 'croupier' ? this.facing(cell, live) : null })),
-      plate(cell));
+      farBust(cell), plate(cell));
     if (cell.kind === 'croupier') {
       // A small chevron showing which side the croupier faces (it looks there
       // first, then clockwise), as its eyes do.

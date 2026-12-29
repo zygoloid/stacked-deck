@@ -614,18 +614,11 @@ a.tile > :not(.tile-pip):not(.tile-corner):not(.tile-foil) { position: relative;
   font-size: 0.53125rem; line-height: 1.2; opacity: 0.5;
 }
 .pal-name { font-weight: 600; font-size: 0.71875rem; line-height: 1.1; min-width: 0; }
-.palette .pal-item .pal-chip { width: 1.75rem; height: 1.75rem; border-width: 0.15625rem; }
-.palette .pal-item .pal-chip span { width: 1.1875rem; height: 1.1875rem; font-size: 0.40625rem; }
-.pal-chip {
-  flex: none; display: grid; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: 50%;
-  border: 0.1875rem dashed rgba(255, 255, 255, 0.85); box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.45), inset 0 0 0 0.125rem rgba(0, 0, 0, 0.25);
-}
-.pal-chip span {
-  display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: rgba(0, 0, 0, 0.22);
-  font: 800 0.46875rem/1 var(--sans); letter-spacing: 0.02em; color: #fff; outline: 1px solid rgba(255, 255, 255, 0.5);
-}
-.pal-chip.big { width: 2.625rem; height: 2.625rem; }
-.pal-chip.big span { width: 1.75rem; height: 1.75rem; font-size: 0.53125rem; }
+/* What stands on the floor, small (faces.js, token): in lists, buttons and drags. */
+.token { flex: none; display: block; width: 2.375rem; height: 2.375rem; filter: drop-shadow(0 0.0625rem 0.125rem rgba(0, 0, 0, 0.5)); }
+.token.big { width: 3.25rem; height: 3.25rem; }
+.token-t { font-family: var(--sans); font-weight: 800; }
+.token-plate { transform: translateY(17px) scale(1.5); }
 .pal-hint { color: var(--muted); font-size: 0.71875rem; margin: 0 0.125rem; }
 .pal-tools { display: flex; gap: 0.25rem; }
 .pal-tools .btn { justify-content: center; padding: 0.1875rem 0.5625rem; }
@@ -1032,8 +1025,8 @@ svg.arrow path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linec
 
 /* drag ghost */
 .drag-ghost { position: fixed; left: -1.3125rem; top: -1.3125rem; pointer-events: none; z-index: 50; display: flex; align-items: center; gap: 0.375rem; }
-.drag-ghost .pal-chip { width: 2.625rem; height: 2.625rem; opacity: 0.9; }
-.drag-ghost.trash .pal-chip { filter: grayscale(1); opacity: 0.6; }
+.drag-ghost .token { width: 2.625rem; height: 2.625rem; opacity: 0.9; }
+.drag-ghost.trash .token { filter: grayscale(1); opacity: 0.6; }
 .ghost-t { background: var(--bad); color: #200; font-weight: 800; padding: 1px 0.375rem; border-radius: 0.375rem; font-size: 0.75rem; }
 
 /* Each suit's floors have a room of their own. */
@@ -1088,8 +1081,8 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
 .chip-shadow, .card-shadow { pointer-events: none; }
 .plate rect { stroke: rgba(255, 255, 255, 0.75); stroke-width: 0.9; }
 .chip-t { font-size: 9.4px; font-weight: 800; fill: #fff; letter-spacing: 0.02em; }
-/* Small on the screen: a plain table, and a label half as big again on it. */
-.far .bust { display: none; }
+/* Small on the screen: a simpler portrait, and a bigger label. */
+.far .bust, .board:not(.far) .far-bust { display: none; }
 .far .plate > * { transform: translateY(0.5px) scale(1.25); }
 .shoe-deck { font-size: 7.5px; fill: var(--ink-2); font-weight: 700; }
 .cardback { fill: #fdf8ec; stroke: rgba(0, 0, 0, 0.4); stroke-width: 0.6; }
@@ -1503,8 +1496,6 @@ svg.board { -webkit-touch-callout: none; }
   border-radius: 0.5625rem; border: 1px solid transparent; background: rgba(255, 255, 255, 0.04); cursor: pointer;
 }
 .picker-item:hover { background: rgba(212, 175, 55, 0.14); border-color: var(--gold-soft); }
-.picker-item .pal-chip { width: 2rem; height: 2rem; border-width: 0.15625rem; }
-.picker-item .pal-chip span { width: 1.3125rem; height: 1.3125rem; font-size: 0.4125rem; }
 .picker-name { font-size: 0.65625rem; font-weight: 600; line-height: 1.1; text-align: center; }
 .picker-item kbd { position: absolute; top: 0.125rem; right: 0.125rem; min-width: 0; padding: 0 0.125rem; border: 0; background: none; font-size: 0.53125rem; opacity: 0.5; }
 .board .pick-hex { fill: rgba(242, 193, 78, 0.16); stroke: var(--gold-2); stroke-width: 2; stroke-dasharray: 5 3; pointer-events: none; }
@@ -1553,8 +1544,6 @@ svg.board { -webkit-touch-callout: none; }
 .roster-row { display: flex; align-items: flex-start; gap: 0.5625rem; }
 .portrait { flex: none; width: 3.25rem; height: auto; overflow: visible; }
 .help-table .portrait { width: 3rem; }
-.roster-row .pal-chip { width: 1.875rem; height: 1.875rem; border-width: 0.15625rem; margin-top: 1px; }
-.roster-row .pal-chip span { width: 1.1875rem; height: 1.1875rem; font-size: 0.40625rem; }
 .roster-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.5rem; font-size: 0.8125rem; }
 .roster-head .port-list { margin: 0; gap: 0.1875rem; }
 .roster-head .port-tag { min-width: 0; padding: 0 0.375rem; font-size: 0.625rem; line-height: 1.5; }

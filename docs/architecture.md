@@ -500,7 +500,8 @@ title, but `tools/ui-smoke.js` checks the title itself.
   its portrait and a name plate; its eyes (and a chevron) turn to the side it
   faces. When the floor is drawn at less than `FAR` px a unit (a small screen,
   or zoomed out) the svg has the class `far`, and the portraits give way to
-  bigger labels. `Board.watchSize` keeps that up to date; portraits are parsed
+  simpler ones (`farBust`: hair, hats and beards) and bigger labels. Lists,
+  buttons and drags show the same table small (`token` in `faces.js`). `Board.watchSize` keeps that up to date; portraits are parsed
   once and copied. A table that can't be moved has bolted steel feet (`feet`).
 * **Hands** passed on but not yet picked up are stacked on the edge they came
   over (`edgeStack`): a column along an upright edge, a row along a slanted
