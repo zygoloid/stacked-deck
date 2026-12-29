@@ -843,6 +843,19 @@ try {
   await page.goto(base);
   await page.waitForSelector('.tile');
   check(await page.locator(`a.tile.solved[data-level="${FIRST}"]`).count() === 1, `level select marks ${FIRST} solved`);
+  // Its PAID stamp fades to a trace, not away, as the card is picked, and the whole brief shows.
+  {
+    const look = () => page.$eval(`a.tile[data-level="${FIRST}"]`, (el) => [Number(getComputedStyle(el, '::after').opacity), getComputedStyle(el.querySelector('.tile-brief')).getPropertyValue('--brief-out')]);
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.waitForTimeout(350);
+    const rest = await look();
+    await page.$eval(`a.tile[data-level="${FIRST}"]`, (el) => el.classList.add('shown'));
+    await page.waitForTimeout(350);
+    const picked = await look();
+    await page.$eval(`a.tile[data-level="${FIRST}"]`, (el) => el.classList.remove('shown'));
+    check(rest[0] > 0.8 && picked[0] > 0.1 && picked[0] < 0.4 && picked[1] === '100%' && rest[1] !== '100%', `a picked card's PAID stamp fades to a trace under its whole brief (${JSON.stringify([rest, picked])})`);
+  }
   check(await page.locator(`a.tile[data-level="${LEVELS[3].id}"]`).count() === 1, `clearing a floor opens ${LEVELS[3].id}`);
   check(await page.locator(`a.tile[data-level="${LEVELS[4].id}"]`).count() === 0, `${LEVELS[4].id} still locked`);
   {

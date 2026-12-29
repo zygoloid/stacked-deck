@@ -386,20 +386,26 @@ a.tile > :not(.tile-pip):not(.tile-corner):not(.tile-foil) { position: relative;
 .tile-friends.beaten { background: rgba(180, 90, 20, 0.12); color: #934810; }
 .tile.solved:not(.special) { --paper: #fafaf8; --paper-2: #ecebe6; }
 /* A cleared floor is stamped PAID across its suit, in ink over the print; the
-   brief gives way to it after a line or two. Hovering or focusing the card
-   lifts the stamp and shows the whole brief. */
+   brief gives way to it after a line or two. On the card being looked at
+   (pointed at, focused, or picked in a hand) the stamp fades to a trace, and
+   the rest of the brief fades in: it is solid to --brief-in, gone by --brief-out. */
+@property --brief-in { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+@property --brief-out { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
 .tile.solved::after {
   content: ''; position: absolute; left: 50%; top: 60%; z-index: 1; width: 62cqi; aspect-ratio: 120 / 52; transform: translate(-50%, -50%) rotate(-14deg);
-  background: url(assets/stamp.svg) center / contain no-repeat; opacity: 0.9; pointer-events: none; transition: opacity 0.15s, transform 0.15s;
+  background: url(assets/stamp.svg) center / contain no-repeat; opacity: 0.9; pointer-events: none; transition: opacity 0.25s;
 }
-.tile.solved .tile-pip { top: 60%; opacity: 0.2; }
+.tile.solved .tile-pip { top: 60%; opacity: 0.2; transition: opacity 0.25s; }
 .tile.solved.red .tile-pip { opacity: 0.28; }
 .tile.solved.f-colour .tile-pip { opacity: 0.3; }
-.tile.solved .tile-brief { max-height: 4.1em; margin-bottom: auto; mask-image: linear-gradient(#000 45%, transparent); -webkit-mask-image: linear-gradient(#000 45%, transparent); }
-a.tile.solved:is(:hover, :focus-visible)::after, .tile-slot:hover a.tile.solved::after { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(1.3); }
-a.tile.solved:is(:hover, :focus-visible) .tile-pip, .tile-slot:hover a.tile.solved .tile-pip { opacity: 0.09; }
-a.tile.solved:is(:hover, :focus-visible) .tile-brief, .tile-slot:hover a.tile.solved .tile-brief { max-height: none; margin-bottom: 0; mask-image: linear-gradient(180deg, #000 calc(100% - 1.4em), transparent); -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 1.4em), transparent); }
-@media (prefers-reduced-motion: reduce) { .tile.solved::after { transition: none; } }
+.tile.solved .tile-brief {
+  --brief-in: 1.85em; --brief-out: 4.1em; transition: --brief-in 0.25s, --brief-out 0.25s;
+  mask-image: linear-gradient(#000 var(--brief-in), transparent var(--brief-out)); -webkit-mask-image: linear-gradient(#000 var(--brief-in), transparent var(--brief-out));
+}
+:is(a.tile.solved:is(:hover, :focus-visible, .shown), :is(.tile-slot:hover, .shown) a.tile.solved)::after { opacity: 0.22; }
+:is(a.tile.solved:is(:hover, :focus-visible, .shown), :is(.tile-slot:hover, .shown) a.tile.solved) .tile-pip { opacity: 0.09; }
+:is(a.tile.solved:is(:hover, :focus-visible, .shown), :is(.tile-slot:hover, .shown) a.tile.solved) .tile-brief { --brief-in: calc(100% - 1.4em); --brief-out: 100%; }
+@media (prefers-reduced-motion: reduce) { .tile.solved::after, .tile.solved :is(.tile-pip, .tile-brief) { transition: none; } }
 /* the best known score on one count: gold foil; on both: holographic. The
    sheen and the rainbow are one large picture under each suit, and each
    card shows the piece under the place it rests in the suit (--px, --py,
