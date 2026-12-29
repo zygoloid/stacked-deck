@@ -16,6 +16,7 @@
 // it goes behind the page (body.title-deal: z-index -1, with the floors
 // list's own felt hidden; both felts are the same), so the cards fly over
 // the desk.
+import { play, soundButton } from './sound.js';
 import { h, s, uiScale } from './dom.js';
 import { Board, R, center } from './board.js';
 import { Floor } from '../engine.js';
@@ -72,7 +73,8 @@ export function showTitle(host, { progress = null, onClose = () => {} } = {}) {
     h('div', { class: 'title-felt-bg' }), felt, svg, h('div', { class: 'title-shade' }),
     h('div', { class: 'title-front' },
       h('div', { class: 'title-head' }, suits, h('h1', { class: 'title-logo' }, logo), tagline),
-      h('div', { class: 'title-go' }, startBtn, progress ? h('p', { class: 'title-progress' }, progress) : null)));
+      h('div', { class: 'title-go' }, startBtn, progress ? h('p', { class: 'title-progress' }, progress) : null)),
+    soundButton('title-sound'));
   host.replaceChildren(el);
   document.body.classList.add('title-open');
 
@@ -173,7 +175,7 @@ export function showTitle(host, { progress = null, onClose = () => {} } = {}) {
   const anims = [];
   const track = (a) => { anims.push(a); return a; };
   const onKey = (e) => {
-    if (e.target.closest?.('input, textarea, select')) return;
+    if (e.target.closest?.('input, textarea, select, .sound-btn')) return;
     if (!started && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); start(); }
     else if (started && !finished) { e.preventDefault(); finish(); }
     // (Scrolling the page under the title.)
@@ -190,6 +192,7 @@ export function showTitle(host, { progress = null, onClose = () => {} } = {}) {
   function start() {
     if (started) return;
     started = true;
+    play('chip');
     el.classList.add('starting');
     if (still) {
       track(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' })).finished.then(finish, () => {});
@@ -255,6 +258,7 @@ export function showTitle(host, { progress = null, onClose = () => {} } = {}) {
           { ...opts, fill: 'both' })).finished.then(() => back.remove(), () => back.remove());
       }
       flights.push(track(card.animate(frames, opts)).finished);
+      play('card', { gain: 0.6, after: (i * gap + FLY_MS * 0.6) / 1000 });
     });
     // The felt and the machine go at once, the desk as the first cards leave it.
     if (deskEl) {

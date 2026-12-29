@@ -4425,6 +4425,33 @@ try {
         await page.goto(`${base}?unlockall#/level/${id}`);
         check(await page.waitForSelector(`.board-wrap.room-${room}`, { timeout: 3000 }).then(() => true, () => false), `${id} is played on the ${room} floor`);
       }
+      // Sound: none before a press, then what was done; off stays off.
+      {
+        const sp = await browser.newPage({ viewport: { width: 390, height: 844 } });
+        const heard = () => sp.evaluate(async () => (await import(document.querySelector('script[type=module][src*="main.js"]').src.replace('main.js', 'sound.js'))).heard.splice(0));
+        await sp.goto(`${base}?unlockall#/level/two-pair`);
+        await sp.waitForSelector('svg.board');
+        const early = await heard();
+        const wide = await sp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        const at = await sp.evaluate(() => { const r = [...document.querySelectorAll('.hex.floor')].map((e) => e.getBoundingClientRect()).find((q) => q.y > 200); return [r.x + r.width / 2, r.y + r.height / 2]; });
+        await sp.mouse.click(...at);
+        await sp.click('.picker-item[data-tool="pass"]');
+        const placed = await heard();
+        await sp.keyboard.press('Control+z');
+        const undone = await heard();
+        for (let i = 0; i < 3; i++) { await sp.keyboard.press('.'); await sp.waitForTimeout(450); }
+        const run = await heard();
+        check(early.length === 0 && placed.includes('place') && undone.includes('remove') && run.includes('card'), `the floor makes its sounds, once something is pressed (${JSON.stringify([early, placed, undone, run])})`);
+        await sp.click('.topbar .sound-btn');
+        await heard();
+        await sp.keyboard.press(',');
+        const off = await heard();
+        await sp.reload();
+        await sp.waitForSelector('svg.board');
+        await sp.keyboard.press('.');
+        check(off.length === 0 && (await heard()).length === 0 && await sp.getAttribute('.topbar .sound-btn', 'aria-pressed') === 'false' && wide <= 0, `the sound button turns it off for good, and fits a phone (${wide})`);
+        await sp.close();
+      }
       // The Owner's notes, where the stories quote them.
       const noted = [...LEVELS, ...FLOOR_LEVELS].filter((l) => l.note);
       const wrong = [];

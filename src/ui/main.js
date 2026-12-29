@@ -21,6 +21,7 @@ import { h } from './dom.js';
 import { CHANNEL } from '../build.js';
 import { devMode } from './dev.js';
 import { showTitle, titleSeen } from './title.js';
+import { play } from './sound.js';
 
 const root = document.getElementById('app');
 const helpHost = document.getElementById('help');
@@ -157,6 +158,7 @@ function route() {
   if (location.hash === '#/epilogue' && (isEpilogueOpen(save) || devMode())) {
     document.title = 'Epilogue · Stacked Deck';
     document.body.dataset.screen = 'story';
+    play('page');
     cleanup = epilogueScreen(root, ctx);
     return;
   }
@@ -174,6 +176,7 @@ function route() {
       document.title = `${level.title} · Stacked Deck`;
       document.body.dataset.screen = m[2] ? 'story' : 'editor';
       lastFloor = level.id;
+      if (m[2]) play('page');
       cleanup = m[2] ? storyScreen(root, ctx, level) : openEditor(root, ctx, level);
       return;
     }

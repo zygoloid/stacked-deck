@@ -532,6 +532,28 @@ title, but `tools/ui-smoke.js` checks the title itself.
   Don't draw anything side-on there. The title screen and credits draw
   machines without a room.
 
+## Sound (`src/ui/sound.js`, `src/ui/synth.js`)
+
+There are no recordings: `synth.js` makes each sound (`SOUNDS`) by arithmetic,
+as the noises of the room itself: cards, clay chips, wood on boards, the
+stamp, the safe, a vibraphone for good news. `sound.js` plays them. Nothing is
+set up until the player presses something (browsers allow no sound before
+that), the audio device is let go when it has been quiet a while or the page is
+hidden, and `soundButton` (on the title, the floors lists and the editor) turns
+it off, kept in this browser (`stacked-deck-sound`).
+
+* `play(name, { gain, after, speed })` plays one. The same sound twice at once
+  is played once.
+* `playRound` is a round of a run: a flick or few for the cards that moved
+  (`Board.moved`), a shuffle or a clash if one was seen (`Board.acts`), a chip
+  for a payout. Too fast to animate, it is a steady patter however fast the run.
+* `editSound` in the editor finds what an edit sounds like from what it changed.
+* A sound never says anything the screen doesn't: every turn of the safe's
+  dial is alike, and nothing tells a good machine from a bad one before the
+  test does.
+* `node test/sound.js -v --wav <dir>` lists the sounds and writes them out to
+  listen to.
+
 ## Save format (localStorage key `stacked-deck-v1`)
 
 ```js

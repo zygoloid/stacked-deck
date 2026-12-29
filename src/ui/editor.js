@@ -8,6 +8,7 @@ import { stepper } from './stepper.js';
 import { formatList, SIDE_TEXT } from './listtext.js';
 import { Board, R, center, axialRound } from './board.js';
 import { portrait, token } from './faces.js';
+import { play as playSound, playRound, soundButton } from './sound.js';
 import {
   CROUPIERS, PORT_STYLE, SIDE_NAMES, infoFor, newCell, portsOf, getPort, setPort, isRequired, sampleCell,
   paletteTools, riffleFns, rotateCell, rotateAt, mirrorCell, mirrorAt, flipCell, flipAt,
@@ -156,11 +157,13 @@ export function openEditor(root, ctx, level) {
     if (!hasBarSafe || safeCovered() || running || safeOpen) return;
     safeAngle += dir === 'R' ? 60 : -60;
     safeTurns = (safeTurns + dir).slice(-32);
+    playSound('dial'); // (every turn alike: it gives nothing away)
     if (safeTurns.endsWith(SAFE_COMBO)) {
       safeOpen = true;
       unlockFloorSafe(save);
       ctx.persist();
       ctx.cloud?.epilogueUnlocked?.();
+      playSound('bolts', { after: 0.08 });
       clearTimeout(safeOpenTimer);
       safeOpenTimer = setTimeout(() => { safeOpenTimer = 0; ctx.go('#/epilogue'); }, 750);
     }
@@ -225,7 +228,8 @@ export function openEditor(root, ctx, level) {
           h('span', { class: 'stat-v' }, `${par.croupiers ?? '–'} / ${par.rounds ?? '–'}`)) : null),
       solBtn,
       h('button', { class: 'btn ghost', onclick: () => ctx.go(`#/level/${level.id}/story`), title: 'Read the story again' }, 'Story'),
-      h('button', { class: 'btn ghost', onclick: () => ctx.help(), title: 'Help (?)' }, '? Help')),
+      h('button', { class: 'btn ghost', onclick: () => ctx.help(), title: 'Help (?)' }, '? Help'),
+      soundButton()),
     h('main', { class: 'stage' }, coach.el, h('div', { class: `board-wrap room-${roomOf(level)}` }, svg, toast, peek, radial, picker, boxSel, liftBar, selBar,
       h('div', { class: 'history' }, undoBtn, redoBtn),
       h('div', { class: 'zoom' },
@@ -258,7 +262,15 @@ export function openEditor(root, ctx, level) {
     if (undo.length > 200) undo.shift();
     redo.length = 0;
     fn();
+    if (!keepInspector) editSound(undo[undo.length - 1]);
     changed({ keepInspector });
+  }
+  // What an edit sounds like: from how the floor differs from `was` (editState).
+  function editSound(was) {
+    if (`${was.barAt}|${was.barDir}` !== `${barAt}|${barDir}`) { playSound('scrape'); return; }
+    if (was.cells === JSON.stringify(cells)) return;
+    const old = JSON.parse(was.cells), places = (cs) => cs.map((c) => hexKey(c.at)).sort().join(' ');
+    playSound(cells.length > old.length ? 'place' : cells.length < old.length ? 'remove' : places(cells) !== places(old) ? 'place' : 'tick');
   }
   // What the list field was showing (a caret, a selection, an unfinished
   // entry, text being edited) goes when the selection changes.
@@ -293,6 +305,7 @@ export function openEditor(root, ctx, level) {
   function restoreCells(st) {
     lift = null;
     closePicker();
+    const was = editState();
     cells = JSON.parse(st.cells);
     if (hasBarSafe && Array.isArray(st.barAt)) {
       barAt = [...st.barAt];
@@ -308,6 +321,7 @@ export function openEditor(root, ctx, level) {
     activePort = selected ? st.activePort : null;
     listTexts.clear();
     for (const [k, t] of JSON.parse(st.texts ?? '[]')) listTexts.set(k, t);
+    editSound(was);
     changed();
   }
 
@@ -566,11 +580,20 @@ export function openEditor(root, ctx, level) {
     if (!sim && !makeSim()) return;
     if (sim.finished) { stop(); return; }
     const t0 = perf?.begin(), r0 = sim.round;
-    const from = board.positions;
+    const from = board.positions, paid0 = sim.floor.paid.length;
     sim.step();
     startAnim(from, animDuration(2));
+    const secs = (anim?.dur ?? 0) / 1000;
     afterStep();
+    roundSound(from, paid0, secs);
     perf?.end(t0, `${r0}→${sim.round}`, anim?.dur ?? 0);
+  }
+  // The round just drawn: its cards had been at `from`, with `paid0` hands paid.
+  function roundSound(from, paid0, secs) {
+    playRound({
+      moved: board.moved(from), acts: secs ? board.acts() : [], secs, dropped: sim.floor.justDropped.length,
+      paid: sim.paidWrong ? 0 : sim.floor.paid.length - paid0,
+    });
   }
   function afterStep() {
     if (sim.finished) {
@@ -593,6 +616,7 @@ export function openEditor(root, ctx, level) {
     if (undone) startAnim(from, animDuration(2), undone);
     hideToast();
     renderBoard(); renderTests(); renderTransport();
+    if (undone) playRound({ moved: board.moved(from), secs: (anim?.dur ?? 0) / 1000, back: true });
     if (undone) perf?.end(t0, `${r0}→${sim.round}`, anim?.dur ?? 0);
   }
   function play() {
@@ -619,7 +643,7 @@ export function openEditor(root, ctx, level) {
     lastT = t;
     const t0 = perf?.begin();
     const from = board.positions;
-    const r0 = sim.round;
+    const r0 = sim.round, paid0 = sim.floor.paid.length;
     if (rate === Infinity) {
       const t0 = performance.now();
       while (!sim.finished && performance.now() - t0 < 14) sim.step();
@@ -629,11 +653,12 @@ export function openEditor(root, ctx, level) {
     }
     const stepped = sim.round !== r0;
     if (stepped) startAnim(sim.round - r0 === 1 ? from : null, animDuration(rate));
-    if (sim.finished) { afterStep(); return; }
+    const secs = (anim?.dur ?? 0) / 1000;
+    if (sim.finished) { afterStep(); roundSound(from, paid0, stepped ? secs : 0); return; }
     // Redraw the board for a step or while cards move (only what the run
     // changes); the panels only for a step.
     if (stepped || anim) renderBoard({ runOnly: true });
-    if (stepped) { renderTests(); renderTransport(); }
+    if (stepped) { renderTests(); renderTransport(); roundSound(from, paid0, secs); }
     if (stepped) perf?.end(t0, `${r0}→${sim.round}`, anim?.dur ?? 0);
     raf = requestAnimationFrame(tick);
   }
@@ -645,7 +670,7 @@ export function openEditor(root, ctx, level) {
   }
   function reportStatus() {
     const st = sim.status;
-    if (st.kind === 'passed') showToast(`${testName(testIndex)} passed in ${st.rounds} rounds.`, 'good');
+    if (st.kind === 'passed') { playSound('pass', { after: 0.3 }); showToast(`${testName(testIndex)} passed in ${st.rounds} rounds.`, 'good'); }
     else { fails++; showToast(failureText(), 'bad'); }
   }
   function failureText() {
@@ -770,7 +795,9 @@ export function openEditor(root, ctx, level) {
     };
     const skip = (e) => { e.preventDefault(); e.stopPropagation(); finish(); };
     for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, skip, true);
+    playSound('riffle', { after: 0.2 });
     const unsweep = board.sweep(() => {
+      playSound('stamp', { after: 0.24 });
       stamp = h('div', { class: 'floor-stamp', 'aria-hidden': 'true' });
       wrap.append(stamp);
       wrap.classList.add('thud');
@@ -780,6 +807,7 @@ export function openEditor(root, ctx, level) {
 
   // ---------- results ----------
   function showResults({ croupiers, rounds, prev, wasSolved, found, isNew }) {
+    playSound('clear');
     const next = ctx.nextLevel(level);
     const tinker = coach.active();
     const unlockedBonus = BONUS.filter((b) => unlockIds(b).includes(level.id) &&
@@ -1032,6 +1060,7 @@ export function openEditor(root, ctx, level) {
 
   // ---------- toast ----------
   function showToast(msg, kind = '') {
+    if (kind === 'bad') playSound('wrong', { after: anim ? 0.25 : 0 });
     toast.className = `toast ${kind}`;
     toast.replaceChildren(h('span', {}, msg), h('button', { class: 'toast-x', onclick: hideToast, title: 'Dismiss', 'aria-label': 'Dismiss' }, '×'));
   }

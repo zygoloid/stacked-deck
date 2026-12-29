@@ -894,6 +894,22 @@ export class Board {
     else morphChildren(this.gCards, s('g', {}, items));
   }
 
+  // How many cards are going somewhere else than where `from` (this.positions
+  // of the draw before) had them, new ones too.
+  moved(from) {
+    let n = 0;
+    for (const [card, to] of this.landing) {
+      const p = from.get(card);
+      if (!p || Math.abs(p.x - to.x) + Math.abs(p.y - to.y) > 4) n++;
+    }
+    return n;
+  }
+  // The names (in MOVES) of the moves now being made.
+  acts() {
+    const now = new Set([...this.anim?.moves?.values() ?? []].map((m) => m.move));
+    return Object.keys(MOVES).filter((k) => now.has(MOVES[k]));
+  }
+
   // Which cards a croupier with a move of its own (MOVES) has just handed on:
   // a Map from card to { move, c: the croupier's middle, port, i, n }, and
   // which hands' cards change places (restack), with

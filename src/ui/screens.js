@@ -1,4 +1,5 @@
 // Level select, story and help screens.
+import { play, soundButton } from './sound.js';
 import { h, s, handEl, SPECIAL_FACE, SUIT_GLYPH, SUIT_NAME, uiScale, sealedMessagesOf } from './dom.js';
 import { CROUPIERS, PORT_STYLE, sampleCell } from './croupiers.js';
 import { portrait } from './faces.js';
@@ -120,6 +121,7 @@ export function levelSelect(root, ctx, focus = null) {
         h('div', { class: 'marquee-meta' },
           decks.length > 1 ? null : h('span', { class: 'meta-count' }, `${solvedCount} / ${LEVELS.length} floors cleared`),
           h('button', { class: 'btn ghost small', onclick: () => ctx.help() }, '? How to play'),
+          soundButton(),
           cloud ? accountButton(cloud) : null,
           h('button', { class: 'btn ghost small', title: 'Download your progress, or load a save file', onclick: () => saveFileDialog(ctx, ALL_LEVELS) }, 'Save file'),
           epilogueReady ? h('button', {
@@ -378,6 +380,7 @@ export function levelSelect(root, ctx, focus = null) {
     if (!lay || !tiles.classList.contains('fan') || tiles.classList.contains('moving')) return;
     const kids = [...tiles.children];
     const k = card ? kids.indexOf(card) : -1;
+    if (k >= 0 && !card.classList.contains('shown')) play('card', { gain: 0.35 });
     kids.forEach((el, j) => {
       const open = k >= 0 && j > k && lay.places[j].row === lay.places[k].row;
       el.style.setProperty('--brk', open ? `${lay.gap.toFixed(1)}px` : '0px');
@@ -1184,6 +1187,7 @@ export function adventSelect(root, ctx) {
         h('div', { class: 'advent-top-nav' },
           h('a', { class: 'btn ghost small', href: '#/' }, '← All floors'),
           h('button', { class: 'btn ghost small', onclick: () => ctx.help() }, '? How to play'),
+          soundButton(),
           cloud ? accountButton(cloud) : null,
           h('button', { class: 'btn ghost small', title: 'Download your progress, or load a save file', onclick: () => saveFileDialog(ctx, ALL_LEVELS) }, 'Save file'),
           channelBadge()),

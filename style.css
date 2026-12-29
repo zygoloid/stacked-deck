@@ -1055,6 +1055,17 @@ svg.arrow path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linec
 /* (Its stroke closes the hairlines between the hexes.) */
 .carpet { fill: url(#carpet); stroke: url(#carpet); stroke-width: 4; }
 .room-bare .carpet { fill: url(#boards); stroke: url(#boards); }
+/* Sound on or off (sound.js). */
+.sound-btn {
+  flex: none; display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border-radius: 0.5rem; vertical-align: middle;
+  border: 1px solid transparent; background: none; color: var(--ink-2); cursor: pointer;
+}
+.sound-btn:hover { color: var(--ink); border-color: var(--gold-soft); }
+.sound-btn svg { width: 1.25rem; height: 1.25rem; }
+.sound-btn :is(.waves, .cross) { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.sound-btn:not(.off) .cross, .sound-btn.off .waves { display: none; }
+.sound-btn.off { color: var(--muted); }
+.title-sound { position: absolute; right: 0.75rem; top: 0.75rem; }
 /* The clear: the floor is stamped. */
 .floor-stamp {
   position: absolute; left: 50%; top: 50%; width: min(56%, 21rem); aspect-ratio: 120 / 52; background: url(assets/stamp-gold.svg) center / contain no-repeat; pointer-events: none; z-index: 6;
@@ -1408,7 +1419,10 @@ svg.placing .hex.floor:hover { fill: rgba(242, 193, 78, 0.08); }
      step aside for a selected croupier): a floor that grew into their place
      would take a tap meant for them. */
   .board-wrap { flex: none; height: 50vh; }
-  .topbar { flex-wrap: wrap; }
+  .topbar { flex-wrap: wrap; position: relative; }
+  /* (In the corner, by the title, so as not to need a row of its own.) */
+  .topbar .sound-btn { position: absolute; right: 0.5rem; top: 0.5rem; }
+  .topbar .title { margin-right: 2.25rem; }
   .brief { flex-basis: 100%; order: 5; }
   .pal-item kbd { display: none; }
   /* Croupiers are placed by tapping an empty hex (the picker), so no palette. */
