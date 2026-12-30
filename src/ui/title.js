@@ -258,7 +258,7 @@ export function showTitle(host, { progress = null, onClose = () => {} } = {}) {
           { ...opts, fill: 'both' })).finished.then(() => back.remove(), () => back.remove());
       }
       flights.push(track(card.animate(frames, opts)).finished);
-      play('card', { gain: 0.6, after: (i * gap + FLY_MS * 0.6) / 1000 });
+      play('card', { gain: 0.45 + 0.3 * Math.random(), after: (i * gap + FLY_MS * 0.25) / 1000 });
     });
     // The felt and the machine go at once, the desk as the first cards leave it.
     if (deskEl) {

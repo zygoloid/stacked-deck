@@ -544,7 +544,7 @@ it off, kept in this browser (`stacked-deck-sound`).
 
 * `play(name, { gain, after, speed })` plays one. The same sound twice at once
   is played once.
-* `playRound` is a round of a run: a flick or few for the cards that moved
+* `playRound` is a round of a run: a slide or two for the cards that moved
   (`Board.moved`), a shuffle or a clash if one was seen (`Board.acts`), a chip
   for a payout. Too fast to animate, it is a steady patter however fast the run.
 * `editSound` in the editor finds what an edit sounds like from what it changed.

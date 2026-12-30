@@ -22,6 +22,13 @@ for (const [name, { variants = 1, make }] of Object.entries(SOUNDS)) {
     check(Math.abs(dc / d.length) < 0.01, `${id}: off centre by ${(dc / d.length).toFixed(3)}`);
     check(Math.abs(d[0]) < 0.02 && Math.abs(d[d.length - 1]) < 0.02, `${id}: starts or ends with a click (${d[0].toFixed(3)}, ${d[d.length - 1].toFixed(3)})`);
     check(secs <= 3, `${id}: ${secs.toFixed(1)} s long`);
+    if (name === 'card') {
+      // A card slides: it swells over a while. (A sharp start sounds like a key.)
+      const env = []; for (let i = 0; i + 88 <= d.length; i += 88) env.push(Math.hypot(...d.slice(i, i + 88)));
+      const top = Math.max(...env), rise = 2 * (env.findIndex((e) => e > top * 0.8) - env.findIndex((e) => e > top * 0.1));
+      check(rise >= 14, `${id}: rises in ${rise} ms`);
+      if (process.argv.includes('-v')) console.log(`          rises in ${rise} ms, peak to loudness ${(peak / rms).toFixed(1)}`);
+    }
     seen.add(d.slice(0, 2000).join());
     if (process.argv.includes('-v')) {
       // Its middle frequency, by how often it crosses zero.

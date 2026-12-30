@@ -36,14 +36,17 @@ class Clip {
   // (twice over, for steep sides).
   hiss(at, secs, hz, q, rnd, opts) {
     const [f0, f1] = Array.isArray(hz) ? hz : [hz, hz];
-    let lo = 0, band = 0, lo2 = 0, band2 = 0;
+    const s = [0, 0, 0, 0]; // (a filter that is steady at any pitch and width)
     return this.add(at, secs, (t, u) => {
-      const f = 2 * Math.sin((Math.PI * Math.min(lerp(f0, f1, u), RATE / 7)) / RATE);
-      lo += f * band;
-      band += f * (rnd() - lo - band / q);
-      lo2 += f * band2;
-      band2 += f * (band - lo2 - band2 / q);
-      return band2;
+      const g = Math.tan((Math.PI * lerp(f0, f1, u)) / RATE), a = 1 / (1 + g * (g + 1 / q));
+      let x = rnd();
+      for (let k = 0; k < 4; k += 2) {
+        const band = a * (s[k] + g * (x - s[k + 1])), low = s[k + 1] + g * band;
+        s[k] = 2 * band - s[k];
+        s[k + 1] = 2 * low - s[k + 1];
+        x = band;
+      }
+      return x;
     }, opts);
   }
 
@@ -56,12 +59,24 @@ class Clip {
   }
 }
 
-// One card: the slide off the last, and the snap as it lands.
-function flick(clip, at, rnd, gain = 1, pitch = 1) {
-  return clip.hiss(at, 0.055, [2600 * pitch, 4600 * pitch], 1.1, rnd, { gain: gain * 0.55, attack: 0.012 })
-    .hiss(at + 0.03, 0.03, 3300 * pitch, 1.6, rnd, { gain, attack: 0.0008 })
-    .hiss(at + 0.03, 0.04, 520 * pitch, 1.2, rnd, { gain: gain * 0.5, attack: 0.001 });
+// One card sliding over others or the cloth: a breath of paper that swells and
+// dies away, uneven as it goes, and settles. Nothing in it starts sharply: a
+// snap, however small, makes a run of cards sound like typing.
+function slide(clip, at, secs, rnd, gain = 1, pitch = 1) {
+  const waver = [0, 1, 2].map(() => [9 + 14 * Math.abs(rnd()), 3 * rnd()]);
+  const part = new Clip(secs + 0.09);
+  part.hiss(0, secs, [1300 * pitch, 2500 * pitch], 0.8, rnd, { attack: secs * 0.4, curve: 0.4 })
+    .hiss(0, secs * 0.9, [3600 * pitch, 4800 * pitch], 0.9, rnd, { gain: 0.25, attack: secs * 0.45, curve: 0.4 })
+    .hiss(secs * 0.6, 0.09, 620 * pitch, 0.6, rnd, { gain: 0.35, attack: 0.022, curve: 0.7 });
+  const i0 = Math.round(at * RATE);
+  for (let i = 0; i < part.data.length && i0 + i < clip.data.length; i++) {
+    const t = i / RATE;
+    clip.data[i0 + i] += gain * part.data[i] * (1 + 0.16 * waver.reduce((a, [hz, ph]) => a + Math.sin(2 * Math.PI * hz * t + ph), 0));
+  }
+  return clip;
 }
+// The edge of a card let go in a shuffle: short, but soft.
+const flutter = (clip, at, rnd, gain, pitch) => clip.hiss(at, 0.05, [2300 * pitch, 3300 * pitch], 0.6, rnd, { gain, attack: 0.009, curve: 0.7 });
 // Two clay chips meeting.
 const clink = (clip, at, gain, k = 1) => clip.ring(at, [[2350 * k, 1, 0.07], [3720 * k, 0.75, 0.055], [5480 * k, 0.4, 0.035], [980 * k, 0.35, 0.03]], gain);
 // Wood on boards, through a carpet.
@@ -75,16 +90,16 @@ const bar = (clip, at, hz, gain, secs = 1.4) => clip.ring(at, [[hz, 1, secs], [h
 const N = (midi) => 440 * 2 ** ((midi - 69) / 12);
 export const SOUNDS = {
   // Cards.
-  card: { variants: 5, make: (v) => flick(new Clip(0.09), 0, noise(11 + v), 1, 0.9 + v * 0.055).to(0.5) },
+  card: { variants: 7, make: (v) => slide(new Clip(0.31), 0, 0.17 + 0.05 * ((v * 3) % 7) / 6, noise(11 + v * 7), 1, 0.88 + 0.24 * ((v * 5) % 7) / 6).to(0.3) },
   drop: { variants: 3, make: (v) => new Clip(0.17).hiss(0, 0.15, [1100, 500], 0.8, noise(31 + v), { attack: 0.02 }).hiss(0.05, 0.1, 230, 1, noise(37 + v), { gain: 1.2 }).to(0.4) },
   riffle: {
     make: () => {
       const c = new Clip(0.62), rnd = noise(5);
-      for (let i = 0, t = 0; i < 20; i++, t += 0.034 - i * 0.0009) flick(c, t, rnd, 0.55 + 0.3 * Math.sin(i * 2.4) ** 2, 0.85 + i * 0.012);
-      return c.to(0.45);
+      for (let i = 0, t = 0; i < 24; i++, t += 0.028 - i * 0.0007 + 0.003 * rnd()) flutter(c, t, rnd, 0.6 + 0.3 * Math.sin(i * 2.4) ** 2, 0.85 + i * 0.012);
+      return slide(c, 0.4, 0.16, rnd, 0.8).to(0.32);
     },
   },
-  clash: { make: () => { const c = new Clip(0.2), rnd = noise(41); flick(c, 0, rnd, 1, 0.75); flick(c, 0.018, rnd, 1, 0.62); return thock(c, 0.034, 0.35, rnd, 1.5).to(0.5); } },
+  clash: { make: () => { const c = new Clip(0.2), rnd = noise(41); slide(c, 0, 0.09, rnd, 1, 0.8); return c.hiss(0.05, 0.12, [1300, 600], 0.6, rnd, { gain: 1.6, attack: 0.008 }).to(0.4); } },
   page: { make: () => new Clip(0.4).hiss(0, 0.3, [900, 2600], 0.7, noise(51), { attack: 0.09, curve: 0.6 }).hiss(0.2, 0.16, [2400, 1300], 0.8, noise(53), { gain: 0.7, attack: 0.02 }).to(0.3) },
   // Chips.
   chip: { variants: 4, make: (v) => clink(clink(new Clip(0.17), 0, 1, 1 + v * 0.03), 0.042 + v * 0.006, 0.55, 1.07 + v * 0.02).to(0.5) },

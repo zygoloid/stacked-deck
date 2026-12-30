@@ -380,7 +380,7 @@ export function levelSelect(root, ctx, focus = null) {
     if (!lay || !tiles.classList.contains('fan') || tiles.classList.contains('moving')) return;
     const kids = [...tiles.children];
     const k = card ? kids.indexOf(card) : -1;
-    if (k >= 0 && !card.classList.contains('shown')) play('card', { gain: 0.35 });
+    if (k >= 0 && !card.classList.contains('shown')) play('card', { gain: 0.5, speed: 1.2 });
     kids.forEach((el, j) => {
       const open = k >= 0 && j > k && lay.places[j].row === lay.places[k].row;
       el.style.setProperty('--brk', open ? `${lay.gap.toFixed(1)}px` : '0px');

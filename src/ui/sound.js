@@ -59,7 +59,7 @@ export function play(name, { gain = 1, after = 0, speed = 1 } = {}) {
   if (heard.length > 200) heard.shift();
   const src = audio.createBufferSource(), g = audio.createGain();
   src.buffer = clip(name);
-  src.playbackRate.value = speed * (0.97 + Math.random() * 0.06);
+  src.playbackRate.value = speed * (0.95 + Math.random() * 0.1);
   g.gain.value = gain;
   src.connect(g).connect(out);
   src.start(audio.currentTime + after);
@@ -72,13 +72,17 @@ export function play(name, { gain = 1, after = 0, speed = 1 } = {}) {
 let lastRound = -Infinity;
 export function playRound({ moved, dropped = 0, paid = 0, acts = [], secs = 0, back = false }) {
   const now = performance.now();
-  if (!secs && now - lastRound < 95) return;
+  if (!secs && now - lastRound < 130) return;
   lastRound = now;
   const land = secs * 0.55;
   if (acts.includes('riffle')) play('riffle', { gain: 0.6 });
-  if (acts.includes('war')) play('clash', { gain: 0.7, after: secs * 0.4 - 0.03 });
-  const n = Math.min(secs ? 4 : 1, Math.ceil(moved / 3));
-  for (let i = 0; i < n; i++) play('card', { gain: (back ? 0.4 : 0.55) * (secs ? 1 : 0.6), after: land * (i + 1) / n * 0.9, speed: back ? 0.85 : 1 });
+  if (acts.includes('war')) play('clash', { gain: 0.7, after: Math.max(0, secs * 0.4 - 0.05) });
+  // One slide as they go, a second over it if there are many: never a beat
+  // for each card, and no two rounds quite alike.
+  const vary = () => 0.7 + 0.5 * Math.random();
+  const loud = (back ? 0.6 : 0.85) * (secs ? 1 : 0.6), speed = back ? 0.88 : secs && secs < 0.3 ? 1.15 : 1;
+  if (moved) play('card', { gain: loud * vary(), after: secs * 0.15 * Math.random(), speed });
+  if (moved > 6 && secs) play('card', { gain: loud * 0.6 * vary(), after: secs * (0.25 + 0.2 * Math.random()), speed: speed * 0.9 });
   if (dropped) play('drop', { gain: 0.7, after: land });
   if (paid) play('chip', { gain: secs ? 0.9 : 0.5, after: secs * 0.85 });
 }
